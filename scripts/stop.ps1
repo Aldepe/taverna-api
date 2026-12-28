@@ -1,0 +1,13 @@
+# Stops the server and then the database. The data stays.
+. (Join-Path $PSScriptRoot 'common.ps1')
+
+Invoke-Main {
+    $settings = Get-Settings
+    if (Get-Server) {
+        Write-Step 'Stopping the server'
+        Stop-Server
+    }
+    Write-Step 'Stopping the database'
+    Stop-Database $settings
+    Write-Host 'Taverna is stopped.'
+}
