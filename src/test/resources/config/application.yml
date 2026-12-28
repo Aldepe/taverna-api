@@ -1,0 +1,4 @@
+# Added on top of the real configuration in every test.
+springdoc:
+  api-docs:
+    enabled: true
