@@ -27,6 +27,10 @@ function Get-Text([string]$Path) { (curl.exe --silent --max-time 15 "http://loca
 function Get-Status { Get-Text '/api/v1/status' | ConvertFrom-Json }
 function Get-Database { docker ps --quiet --filter "label=com.docker.compose.project=$Instance" }
 
+# The address of this PC in its network, or nothing when it is not connected to any.
+$network = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+function Test-Network { ((curl.exe --silent --max-time 5 "http://${network}:$port/") -join "") -match '<app-root>' }
+
 $problem = $null
 $listener = $null
 try {
@@ -39,6 +43,8 @@ try {
     Assert-That 'any screen can be opened by its address' ((Get-Text '/campaigns/1') -match '<app-root>')
     Assert-That 'the server saved its first start' ((Get-Status).starts -eq 1)
     Assert-That 'the database only listens on this PC' ((docker port (Get-Database)) -match '-> 127\.0\.0\.1:' -and -not ((docker port (Get-Database)) -match '0\.0\.0\.0|\[::\]'))
+
+    if ($network) { Assert-That 'other devices cannot open it' (-not (Test-Network)) }
 
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
@@ -59,9 +65,11 @@ try {
     Assert-That 'the server had time to finish what it was doing' ((Get-Content $LogFile -Raw) -match 'graceful shutdown')
 
     Remove-Item $PasswordFile
+    Add-Content $SettingsFile 'LOCAL_NETWORK=true'
     $restart = Invoke-Script start '-NoBrowser'
     Assert-That 'it starts again, even without the password of the database' $restart.Worked
     Assert-That 'the data is still there' ((Get-Status).starts -eq 2)
+    if ($network) { Assert-That 'with the local network allowed, they can' ((Test-Network) -and $restart.Text.Contains("http://${network}:$port")) }
     Assert-That 'and stops again' (Invoke-Script stop).Worked
 
     $listener = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
