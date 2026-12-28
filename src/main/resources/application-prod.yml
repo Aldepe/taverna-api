@@ -1,0 +1,18 @@
+# scripts/start.ps1 gives all these values. Without them the server does not start.
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${TAVERNA_DB_PORT}/taverna
+    username: taverna
+    password: ${TAVERNA_DB_PASSWORD}
+
+taverna:
+  web-root: ${TAVERNA_WEB_ROOT}
+
+logging:
+  file:
+    name: ${TAVERNA_LOG_DIR}/taverna.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 200MB

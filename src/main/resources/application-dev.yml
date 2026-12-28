@@ -1,0 +1,9 @@
+server:
+  # Not the port of the real one, so both can run at the same time.
+  port: ${TAVERNA_PORT:8110}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

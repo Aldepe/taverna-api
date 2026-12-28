@@ -1,0 +1,18 @@
+# Database for development. ./mvnw spring-boot:run starts it and stops it by itself.
+# The password protects nothing: only this PC can connect.
+name: taverna-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: taverna
+      POSTGRES_USER: taverna
+      POSTGRES_PASSWORD: development-only
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - data:/var/lib/postgresql
+
+volumes:
+  data:

@@ -1,0 +1,29 @@
+# Database of the Taverna you play with. scripts/start.ps1 gives it the port and the password.
+name: taverna
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: taverna
+      POSTGRES_USER: taverna
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    ports:
+      - "127.0.0.1:${TAVERNA_DB_PORT:?}:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      # Through the network, because while it prepares a new database it only answers inside the container.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taverna", "-d", "taverna"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+secrets:
+  db_password:
+    file: ${TAVERNA_DB_PASSWORD_FILE:?}
+
+volumes:
+  data:
