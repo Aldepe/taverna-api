@@ -19,6 +19,7 @@ $LogFile = Join-Path $LogDir 'taverna.log'
 $PidFile = Join-Path $TavernaHome 'taverna.pid'
 $SettingsFile = Join-Path $ConfigDir 'settings.txt'
 $PasswordFile = Join-Path $ConfigDir 'db-password.txt'
+$MailPasswordFile = Join-Path $ConfigDir 'mail-password.txt'
 
 $DockerTimeout = 120
 $StartTimeout = 90
@@ -40,7 +41,7 @@ function Invoke-Main([scriptblock]$Main) {
 # Sets variables only while something runs. Left behind, they would point development at the real data.
 function Use-Environment([hashtable]$Variables, [scriptblock]$Action) {
     foreach ($name in $Variables.Keys) { Set-Item "env:$name" $Variables[$name] }
-    try { & $Action } finally { foreach ($name in $Variables.Keys) { Remove-Item "env:$name" } }
+    try { & $Action } finally { foreach ($name in $Variables.Keys) { Remove-Item "env:$name" -ErrorAction Ignore } }
 }
 
 function Get-Settings {
@@ -57,10 +58,23 @@ DB_PORT=5440
 
 # With true, other devices in your network can open Taverna.
 LOCAL_NETWORK=false
+
+# The address of the links that Taverna sends. When it is empty, it is the one of this PC.
+# Only needed if the players come in through another one, for example with Tailscale: http://my-pc:8100
+PUBLIC_ADDRESS=
+
+# The account that sends the messages. When MAIL_HOST is empty, the next start asks for another one.
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USER=
+MAIL_FROM=
 '@
     }
-    $settings = @{ PORT = '8100'; DB_PORT = '5440'; LOCAL_NETWORK = 'false' }
-    foreach ($line in Get-Content $SettingsFile) {
+    $settings = @{
+        PORT = '8100'; DB_PORT = '5440'; LOCAL_NETWORK = 'false'; PUBLIC_ADDRESS = ''
+        MAIL_HOST = ''; MAIL_PORT = '587'; MAIL_USER = ''; MAIL_FROM = ''
+    }
+    foreach ($line in Get-Content $SettingsFile -Encoding utf8) {
         if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$') { $settings[$Matches[1]] = $Matches[2] }
     }
     foreach ($name in 'PORT', 'DB_PORT') {
@@ -69,7 +83,31 @@ LOCAL_NETWORK=false
             throw "$name has to be a number between 1024 and 65535. It is '$($settings[$name])' in $SettingsFile"
         }
     }
+    if ($settings.PUBLIC_ADDRESS -and $settings.PUBLIC_ADDRESS -notmatch '^https?://[^/\s]+/?$') {
+        throw "PUBLIC_ADDRESS has to look like http://my-pc:8100. It is '$($settings.PUBLIC_ADDRESS)' in $SettingsFile"
+    }
     return $settings
+}
+
+function Set-Setting([string]$Name, [string]$Value) {
+    $lines = @(Get-Content $SettingsFile -Encoding utf8)
+    $found = $false
+    $lines = @(foreach ($line in $lines) { if ($line -match "^\s*$Name\s*=") { "$Name=$Value"; $found = $true } else { $line } })
+    if (-not $found) { $lines += "$Name=$Value" }
+    Set-Content $SettingsFile -Encoding utf8 -Value $lines
+}
+
+# The address of this PC in its network, or nothing when it is not connected to any.
+function Get-NetworkAddress {
+    Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+}
+
+# Where the links of the messages and of the invitations lead.
+function Get-PublicAddress([hashtable]$Settings) {
+    if ($Settings.PUBLIC_ADDRESS) { return $Settings.PUBLIC_ADDRESS }
+    $name = if ($Settings.LOCAL_NETWORK -eq 'true') { Get-NetworkAddress }
+    if (-not $name) { $name = 'localhost' }
+    return "http://${name}:$($Settings.PORT)"
 }
 
 function Get-Java {
@@ -148,6 +186,118 @@ function Stop-Database([hashtable]$Settings) {
     if (Test-Docker) { Invoke-Compose $Settings @('stop') }
 }
 
+# --- The mail
+
+# Windows encrypts the password, and only this user can read it, in this PC. Nothing when there is none to read.
+function Get-MailPassword {
+    if (-not (Test-Path $MailPasswordFile)) { return $null }
+    try { return Get-Content $MailPasswordFile | ConvertTo-SecureString } catch { return $null }
+}
+
+# The password never travels without encryption, except to a mail server that is in this same PC.
+function Test-MailEncrypted([string]$MailHost) { $MailHost -notin 'localhost', '127.0.0.1' }
+
+function Send-TestMessage([hashtable]$Mail) {
+    # The PowerShell that comes with Windows can still offer versions of TLS that nobody accepts any more.
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $client = New-Object Net.Mail.SmtpClient $Mail.Host, ([int]$Mail.Port)
+    try {
+        $client.EnableSsl = Test-MailEncrypted $Mail.Host
+        $client.Timeout = 20000
+        $client.Credentials = New-Object Net.NetworkCredential $Mail.User, $Mail.Password
+        $client.Send($Mail.From, $Mail.From, 'Taverna ya puede enviar mensajes', 'Es una prueba. No hay que hacer nada.')
+    } finally {
+        $client.Dispose()
+    }
+}
+
+function Save-Mail([hashtable]$Mail) {
+    $Mail.Password | ConvertFrom-SecureString | Set-Content $MailPasswordFile -Encoding ascii
+    Set-Setting MAIL_PORT $Mail.Port
+    Set-Setting MAIL_USER $Mail.User
+    Set-Setting MAIL_FROM $Mail.From
+    Set-Setting MAIL_HOST $Mail.Host
+}
+
+function Read-Answer([string]$Question, [string]$Usual) {
+    if ($Usual) { $Question = "$Question [$Usual]" }
+    while ($true) {
+        $answer = Read-Host $Question
+        if ($null -eq $answer) { throw 'Taverna needs to ask for a mail account, and nobody can answer here. Open start.bat with a double click.' }
+        if ($answer.Trim()) { return $answer.Trim() }
+        if ($Usual) { return $Usual }
+    }
+}
+
+function Write-Hint([string]$Text) { Write-Host $Text -ForegroundColor Yellow }
+
+# What was answered the last time only has to be accepted with Enter, except for the password.
+function Read-MailAccount([hashtable]$Last) {
+    while ($true) {
+        $from = Read-Answer 'Address that will send the messages' $Last.From
+        if ($from -match '@(outlook|hotmail|live|msn)\.(com?\.)?[a-z]{2,3}$') {
+            Write-Hint 'The personal accounts of Outlook no longer let programs send messages with a password. Another one is needed.'
+        } elseif ($from -match '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
+            break
+        } else {
+            Write-Hint 'That is not an email address.'
+        }
+    }
+    $gmail = $from -match '@(gmail|googlemail)\.com$'
+    if ($gmail) {
+        Write-Host 'Gmail needs an app password, which is not the one you use every day. It is created here:'
+        Write-Host '  https://myaccount.google.com/apppasswords'
+        Write-Host 'If that page says that it is not available, turn on the verification in two steps first.'
+        $mail = @{ From = $from; Host = 'smtp.gmail.com'; Port = '587'; User = $from }
+    } else {
+        $sameAddress = $from -eq $Last.From
+        $mail = @{ From = $from }
+        $mail.Host = Read-Answer 'Mail server' $(if ($sameAddress) { $Last.Host } else { "smtp.$(($from -split '@')[1])" })
+        $mail.Port = Read-Answer 'Port' '587'
+        while ($mail.Port -notmatch '^\d+$' -or $mail.Port -eq '465') {
+            Write-Hint 'It has to be the port that uses STARTTLS, which is nearly always 587.'
+            $mail.Port = Read-Answer 'Port' '587'
+        }
+        $mail.User = Read-Answer 'Name of the user' $(if ($sameAddress) { $Last.User } else { $from })
+    }
+    $mail.Password = Read-Host "$(if ($gmail) { 'App password' } else { 'Password' }) (it is not shown while you write it)" -AsSecureString
+    if ($gmail) {
+        # Google shows it in groups of four letters.
+        $plain = (New-Object Net.NetworkCredential '', $mail.Password).Password -replace '\s'
+        $mail.Password = New-Object Security.SecureString
+        foreach ($letter in $plain.ToCharArray()) { $mail.Password.AppendChar($letter) }
+    }
+    return $mail
+}
+
+# Asks for the account that sends the messages, and saves it only after a message has really been sent.
+function Initialize-Mail([hashtable]$Settings) {
+    if ($Settings.MAIL_HOST -and $Settings.MAIL_USER -and $Settings.MAIL_FROM -and (Get-MailPassword)) { return }
+    Write-Host ''
+    Write-Host 'Taverna sends a link by email to open an account and to recover a password,'
+    Write-Host 'so it needs an account that can send messages. A free one of Gmail is enough,'
+    Write-Host 'and a new one only for this is better than your own.'
+    Write-Host ''
+    $mail = @{ From = ''; Host = ''; User = '' }
+    while ($true) {
+        $mail = Read-MailAccount $mail
+        Write-Step "Sending a test message to $($mail.From)"
+        try {
+            Send-TestMessage $mail
+            break
+        } catch {
+            $reason = $_.Exception
+            while ($reason.InnerException) { $reason = $reason.InnerException }
+            Write-Host ''
+            Write-Host "It could not be sent, so nothing has been saved: $($reason.Message)" -ForegroundColor Red
+            Write-Host 'Look at the answers and try again, or close this window to leave it for later.'
+            Write-Host ''
+        }
+    }
+    Save-Mail $mail
+    Write-Step 'It has been sent, and the account is saved'
+}
+
 # --- The server
 
 # The running server, or nothing.
@@ -170,6 +320,13 @@ function Start-Server([hashtable]$Settings) {
         TAVERNA_DB_PASSWORD    = Get-Content $PasswordFile
         TAVERNA_WEB_ROOT       = Join-Path $AppDir 'web'
         TAVERNA_LOG_DIR        = $LogDir
+        TAVERNA_PUBLIC_URL     = Get-PublicAddress $Settings
+        TAVERNA_MAIL_HOST      = $Settings.MAIL_HOST
+        TAVERNA_MAIL_PORT      = $Settings.MAIL_PORT
+        TAVERNA_MAIL_USER      = $Settings.MAIL_USER
+        TAVERNA_MAIL_PASSWORD  = (New-Object Net.NetworkCredential '', (Get-MailPassword)).Password
+        TAVERNA_MAIL_FROM      = $Settings.MAIL_FROM
+        TAVERNA_MAIL_ENCRYPTED = "$(Test-MailEncrypted $Settings.MAIL_HOST)".ToLower()
     }
     $java = Get-Java
     # Whoever opened this script may have turned Ctrl+C off, and the server would inherit it and never hear Stop-Server.

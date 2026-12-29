@@ -12,13 +12,14 @@
 
     <groupId>io.github.aldepe</groupId>
     <artifactId>taverna-api</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>taverna-api</name>
     <description>Backend of Taverna, a campaign manager and virtual tabletop</description>
 
     <properties>
         <java.version>21</java.version>
         <archunit.version>1.5.1</archunit.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <springdoc.version>3.3.1</springdoc.version>
         <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
@@ -35,6 +36,28 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-session-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Spring Security needs it for Argon2. -->
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

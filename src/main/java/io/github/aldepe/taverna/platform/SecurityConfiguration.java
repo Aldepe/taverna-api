@@ -8,9 +8,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /** The API is closed unless it is listed here. */
@@ -19,6 +20,19 @@ class SecurityConfiguration {
 
     private static final String[] API_DOCS = {"/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**"};
 
+    private static final String[] OPEN_TO_READ = {"/api/v1/status", "/api/v1/session", "/actuator/health/**"};
+
+    /** What people do before they are signed in. Each one checks a password or a secret, or limits how often it works. */
+    private static final String[] OPEN_TO_SEND = {
+        "/api/v1/session",
+        "/api/v1/sign-ups",
+        "/api/v1/accounts",
+        "/api/v1/email-links/check",
+        "/api/v1/password-resets",
+        "/api/v1/password-resets/completion",
+        "/api/v1/invitations/preview"
+    };
+
     /** Angular writes the styles of each component into the page, so inline styles have to be allowed. */
     private static final String CONTENT_POLICY =
             "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -26,11 +40,18 @@ class SecurityConfiguration {
                     + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean
-    SecurityFilterChain http(HttpSecurity http, @Value("${springdoc.api-docs.enabled}") boolean docs) throws Exception {
+    SecurityFilterChain http(
+            HttpSecurity http,
+            SecurityContextRepository whoIsSignedIn,
+            @Value("${springdoc.api-docs.enabled}") boolean docs)
+            throws Exception {
         return http.authorizeHttpRequests(requests -> {
                     // An error page must keep its own status instead of turning into a 401.
                     requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
-                    requests.requestMatchers(HttpMethod.GET, "/api/v1/status", "/actuator/health/**")
+                    requests.requestMatchers(HttpMethod.GET, OPEN_TO_READ).permitAll();
+                    requests.requestMatchers(HttpMethod.POST, OPEN_TO_SEND).permitAll();
+                    // Signing out twice is not an error.
+                    requests.requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                             .permitAll();
                     if (docs) {
                         requests.requestMatchers(HttpMethod.GET, API_DOCS).permitAll();
@@ -41,13 +62,21 @@ class SecurityConfiguration {
                     requests.requestMatchers(HttpMethod.GET, "/**").permitAll();
                     requests.anyRequest().authenticated();
                 })
+                .securityContext(context -> context.securityContextRepository(whoIsSignedIn))
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie()))
                 .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(CONTENT_POLICY))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
                 .exceptionHandling(
                         errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** The web reads this cookie and repeats it in a header, which another website cannot do. */
+    private static CookieCsrfTokenRepository csrfCookie() {
+        var repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie.sameSite("Strict"));
+        return repository;
     }
 }

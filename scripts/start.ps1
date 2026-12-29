@@ -13,6 +13,9 @@ Invoke-Main {
 
     Get-Java | Out-Null
     Assert-PortFree $settings.PORT 'PORT'
+    # The questions go first, because what comes next takes a while and does not need anybody.
+    Initialize-Mail $settings
+    $settings = Get-Settings
     Start-Docker
     if (-not (Test-Path (Join-Path $AppDir 'version.txt'))) {
         Install-Taverna
@@ -33,10 +36,7 @@ Invoke-Main {
 
     Write-Host ''
     Write-Host "Taverna is running: $address" -ForegroundColor Green
-    if ($settings.LOCAL_NETWORK -eq 'true') {
-        Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object {
-            Write-Host "From other devices in your network: http://$($_.IPv4Address.IPAddress):$($settings.PORT)"
-        }
-    }
+    $shared = Get-PublicAddress $settings
+    if ($shared -ne $address) { Write-Host "From other devices: $shared" }
     if (-not $NoBrowser) { Start-Process $address }
 }

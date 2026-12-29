@@ -1,6 +1,21 @@
+spring:
+  mail:
+    # Mailpit, from compose.yaml. It shows the messages at http://localhost:8125 and never delivers them.
+    host: 127.0.0.1
+    port: 1125
+
 server:
   # Not the port of the real one, so both can run at the same time.
   port: ${TAVERNA_PORT:8110}
+  servlet:
+    session:
+      cookie:
+        # The browser shares the cookies between ports, and signing in here must not sign out of the real one.
+        name: taverna_dev_session
+
+taverna:
+  public-url: http://localhost:4210
+  mail-from: taverna@localhost
 
 springdoc:
   api-docs:

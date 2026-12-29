@@ -4,9 +4,21 @@ spring:
     url: jdbc:postgresql://127.0.0.1:${TAVERNA_DB_PORT}/taverna
     username: taverna
     password: ${TAVERNA_DB_PASSWORD}
+  mail:
+    host: ${TAVERNA_MAIL_HOST}
+    port: ${TAVERNA_MAIL_PORT}
+    username: ${TAVERNA_MAIL_USER}
+    password: ${TAVERNA_MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      # The password never travels without encryption, except to a mail server that is in this same PC.
+      mail.smtp.starttls.required: ${TAVERNA_MAIL_ENCRYPTED:true}
 
 taverna:
   web-root: ${TAVERNA_WEB_ROOT}
+  public-url: ${TAVERNA_PUBLIC_URL}
+  mail-from: ${TAVERNA_MAIL_FROM}
 
 logging:
   file:
