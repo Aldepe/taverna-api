@@ -36,7 +36,7 @@
             "description" : "A rule does not allow it"
           }
         },
-        "summary" : "Delete the account for ever",
+        "summary" : "Delete the account for ever. Not while it is the DM of a campaign",
         "tags" : [ "account" ]
       }
     },
@@ -233,6 +233,328 @@
         "tags" : [ "sign-up" ]
       }
     },
+    "/api/v1/campaigns" : {
+      "get" : {
+        "operationId" : "listCampaigns",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CampaignSummaryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "The campaigns of whoever is asking",
+        "tags" : [ "campaigns" ]
+      },
+      "post" : {
+        "operationId" : "createCampaign",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCampaignRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignCreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "Create a campaign and be its DM",
+        "tags" : [ "campaigns" ]
+      }
+    },
+    "/api/v1/campaigns/{id}" : {
+      "delete" : {
+        "operationId" : "deleteCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "Delete the campaign for ever. Only the DM",
+        "tags" : [ "campaigns" ]
+      },
+      "get" : {
+        "operationId" : "getCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "One of those campaigns, with who is in it",
+        "tags" : [ "campaigns" ]
+      },
+      "put" : {
+        "operationId" : "editCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EditCampaignRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "Change the name and the description. Only the DM",
+        "tags" : [ "campaigns" ]
+      }
+    },
+    "/api/v1/campaigns/{id}/invitation" : {
+      "delete" : {
+        "operationId" : "cancelInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or the invitation does not work"
+          }
+        },
+        "summary" : "The link stops working at once. Only the DM",
+        "tags" : [ "invitations" ]
+      },
+      "post" : {
+        "operationId" : "createInvitation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or the invitation does not work"
+          }
+        },
+        "summary" : "Create the link to join. If there was another one, it stops working. Only the DM",
+        "tags" : [ "invitations" ]
+      }
+    },
+    "/api/v1/campaigns/{id}/membership" : {
+      "delete" : {
+        "operationId" : "leaveCampaign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "Stop being a player. The DM cannot",
+        "tags" : [ "campaigns" ]
+      }
+    },
+    "/api/v1/campaigns/{id}/players/{account}" : {
+      "delete" : {
+        "operationId" : "removePlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "account",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such campaign for whoever is asking"
+          }
+        },
+        "summary" : "Take a player out. Only the DM",
+        "tags" : [ "campaigns" ]
+      }
+    },
     "/api/v1/email-links/check" : {
       "post" : {
         "operationId" : "checkEmailLink",
@@ -270,6 +592,84 @@
         },
         "summary" : "What a link that was sent by email is for, without using it",
         "tags" : [ "sign-up" ]
+      }
+    },
+    "/api/v1/invitations/acceptance" : {
+      "post" : {
+        "operationId" : "acceptInvitation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JoinedResponse"
+                }
+              }
+            },
+            "description" : "Also for whoever was in it already"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or the invitation does not work"
+          }
+        },
+        "summary" : "Join the campaign as a player",
+        "tags" : [ "invitations" ]
+      }
+    },
+    "/api/v1/invitations/preview" : {
+      "post" : {
+        "operationId" : "previewInvitation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CampaignProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or the invitation does not work"
+          }
+        },
+        "summary" : "Which campaign a link is for. It does not need an account",
+        "tags" : [ "invitations" ]
       }
     },
     "/api/v1/password-resets" : {
@@ -503,6 +903,101 @@
         },
         "required" : [ "email", "id", "name" ]
       },
+      "CampaignCreatedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "CampaignProblem" : {
+        "type" : "string",
+        "enum" : [ "CAMPAIGN_NOT_FOUND", "ONLY_THE_DM", "PLAYER_NOT_FOUND", "DM_CANNOT_LEAVE", "STILL_A_DM", "CHANGED_MEANWHILE", "INVITATION_NOT_VALID", "INVITATION_LIMITS", "NAME_NOT_VALID", "DESCRIPTION_TOO_LONG" ]
+      },
+      "CampaignProblemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "$ref" : "#/components/schemas/CampaignProblem",
+            "description" : "Only when a rule refused it"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "CampaignResponse" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invitation" : {
+            "$ref" : "#/components/schemas/InvitationResponse",
+            "description" : "Only the DM gets it, and only if there is one"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MemberResponse"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role",
+            "description" : "Of whoever is asking"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "To send back when it is edited"
+          }
+        },
+        "required" : [ "description", "id", "members", "name", "role", "version" ]
+      },
+      "CampaignSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "dm" : {
+            "type" : "string",
+            "description" : "The name of the DM"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "players" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many, without the DM"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role",
+            "description" : "Of whoever is asking"
+          }
+        },
+        "required" : [ "description", "dm", "id", "name", "players", "role" ]
+      },
       "CreateAccountRequest" : {
         "type" : "object",
         "properties" : {
@@ -530,6 +1025,38 @@
         },
         "required" : [ "name", "password", "secret" ]
       },
+      "CreateCampaignRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "description", "name" ]
+      },
+      "CreateInvitationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long it lasts"
+          },
+          "people" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many can use it"
+          }
+        },
+        "required" : [ "days", "people" ]
+      },
       "DeletionRequest" : {
         "type" : "object",
         "properties" : {
@@ -540,6 +1067,26 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "EditCampaignRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "description", "name", "version" ]
       },
       "EmailLinkRequest" : {
         "type" : "object",
@@ -564,6 +1111,76 @@
           }
         },
         "required" : [ "email", "purpose" ]
+      },
+      "InvitationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "invitation" : {
+            "type" : "string",
+            "maxLength" : 43,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "invitation" ]
+      },
+      "InvitationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "maxUses" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "uses" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "works" : {
+            "type" : "boolean",
+            "description" : "False when it has expired or has been used up"
+          }
+        },
+        "required" : [ "expiresAt", "link", "maxUses", "uses", "works" ]
+      },
+      "JoinedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "campaign" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "campaign" ]
+      },
+      "MemberResponse" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "joinedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "me" : {
+            "type" : "boolean",
+            "description" : "Whether it is whoever is asking"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "$ref" : "#/components/schemas/Role"
+          }
+        },
+        "required" : [ "account", "joinedAt", "me", "name", "role" ]
       },
       "NameRequest" : {
         "type" : "object",
@@ -591,6 +1208,25 @@
           }
         },
         "required" : [ "password", "secret" ]
+      },
+      "OfferResponse" : {
+        "type" : "object",
+        "properties" : {
+          "alreadyIn" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The campaign itself, for whoever is in it already"
+          },
+          "campaign" : {
+            "type" : "string",
+            "description" : "The name of the campaign"
+          },
+          "dm" : {
+            "type" : "string",
+            "description" : "The name of who invites"
+          }
+        },
+        "required" : [ "campaign", "dm" ]
       },
       "OpenSessionResponse" : {
         "type" : "object",
@@ -671,6 +1307,10 @@
             "format" : "uri"
           }
         }
+      },
+      "Role" : {
+        "type" : "string",
+        "enum" : [ "DM", "PLAYER" ]
       },
       "SessionResponse" : {
         "type" : "object",
