@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.aldepe.taverna.status.application.ReadServerHistory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,16 +15,30 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.web.context.NullSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest
-@Import({SecurityConfiguration.class, WebClientConfiguration.class})
+@WebMvcTest(controllers = WebClientTest.NoController.class)
+@Import({SecurityConfiguration.class, WebClientConfiguration.class, WebClientTest.NobodyIsSignedIn.class})
 class WebClientTest {
+
+    static class NoController {}
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class NobodyIsSignedIn {
+
+        @Bean
+        SecurityContextRepository whoIsSignedIn() {
+            return new NullSecurityContextRepository();
+        }
+    }
 
     private static final String PAGE = "<title>Taverna</title>";
 
@@ -34,9 +47,6 @@ class WebClientTest {
 
     @Autowired
     MockMvc mvc;
-
-    @MockitoBean
-    ReadServerHistory readServerHistory;
 
     @DynamicPropertySource
     static void aBuiltWeb(DynamicPropertyRegistry properties) throws IOException {

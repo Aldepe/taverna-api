@@ -1,4 +1,4 @@
-# Database for development. ./mvnw spring-boot:run starts it and stops it by itself.
+# Database and mail for development. ./mvnw spring-boot:run starts them and stops them by itself.
 # The password protects nothing: only this PC can connect.
 name: taverna-dev
 
@@ -13,6 +13,13 @@ services:
       - "127.0.0.1::5432"
     volumes:
       - data:/var/lib/postgresql
+
+  # Every message ends here, whoever it is for. They can be read at http://localhost:8125
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1125:1025"
+      - "127.0.0.1:8125:8025"
 
 volumes:
   data:
