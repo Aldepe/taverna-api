@@ -116,7 +116,7 @@ class ImageController {
     @GetMapping("/images/{image}")
     @Operation(
             operationId = "getImage",
-            summary = "The image itself. The players only get the ones that are on the table")
+            summary = "The image itself. The players only get the ones that they are being shown")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/*"))
     ResponseEntity<Resource> read(@AuthenticationPrincipal SignedInAccount me, @PathVariable UUID image) {
         var found = readImage.execute(new ImageId(image), me.id());
@@ -124,7 +124,7 @@ class ImageController {
     }
 
     @GetMapping("/images/{image}/small")
-    @Operation(operationId = "getSmallImage", summary = "The image of a map, small enough for a list")
+    @Operation(operationId = "getSmallImage", summary = "The image of a map or a picture, small enough for a list")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/*"))
     ResponseEntity<Resource> readSmall(@AuthenticationPrincipal SignedInAccount me, @PathVariable UUID image) {
         var found = readImage.execute(new ImageId(image), me.id());
