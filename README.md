@@ -2,17 +2,33 @@
 
 Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs on your own PC. It keeps the data, decides who can see and do what, and gives the web to the browser. The web has its own repository, `taverna-web`.
 
-**Where it is now:** the foundations. It starts, stops, updates and keeps its data. There are no accounts or campaigns yet.
+**Where it is now:** accounts and campaigns. Everybody has an account, a DM creates campaigns and invites the players with a link, and nobody sees a campaign they are not in. There are no maps, dice or characters yet.
 
 ## Play with it
 
-You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https://adoptium.net) and [Node.js 24](https://nodejs.org), and the two repositories in the same folder.
+You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https://adoptium.net) and [Node.js 24](https://nodejs.org), the two repositories in the same folder, and an email account that can send messages.
 
 | Double click on | What it does |
 |---|---|
 | `start.bat` | Starts the database and the server and opens the browser. The first time it also builds everything, which takes a minute or two. |
 | `stop.bat` | Closes the server and the database. The data stays. |
 | `update.bat` | Builds the code you have now and installs it. Until then, changes in the code do not reach the Taverna you play with. |
+
+The first person to open an account needs no invitation, and the others do. So open yours, create a campaign, and invite the rest from there.
+
+### The email account
+
+Taverna sends a link to open an account and to recover a password. The first time, `start.bat` asks which account has to send it, tries it with a message to that same address, and saves nothing until that works.
+
+- **Gmail** needs an [app password](https://myaccount.google.com/apppasswords), and Google only gives one to accounts with the verification in two steps.
+- **The personal accounts of Outlook** do not work, because they [no longer let programs send with a password](https://support.microsoft.com/en-us/office/f4202ebf-89c6-4a8a-bec3-3d60cf7deaef).
+- **Any other** works if its server uses STARTTLS, which is nearly always the port 587.
+
+A new account only for Taverna is better than your own, because a program with that password could also read its messages. Windows encrypts it, so only your user can read it, and only in this PC.
+
+To use another account, leave `MAIL_HOST` empty in the settings and start again.
+
+### Where things are
 
 Nothing important is inside the repositories, so you can move or delete them without losing a campaign:
 
@@ -30,12 +46,18 @@ They are in `C:\Users\<you>\Taverna\config\settings.txt`. Stop Taverna and start
 | `PORT` | 8100 | Where the browser finds Taverna |
 | `DB_PORT` | 5440 | The database. Only this PC can reach it |
 | `LOCAL_NETWORK` | false | With `true`, other devices in your network can open Taverna |
+| `PUBLIC_ADDRESS` | empty | Where the links lead. Empty means the address of this PC. It is only needed when the players come in through another one, for example with Tailscale |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` | what you answered | The account that sends the messages |
 
-Leave `LOCAL_NETWORK` in false when you are in a network you do not trust, such as the one of a bar or a hotel. The first time you allow it, Windows may ask whether Java can accept connections: only private networks are needed.
+### Playing from other devices
+
+With `LOCAL_NETWORK=true`, `start.bat` says which address the others have to open, and the invitations lead to it. If you had already copied one, copy it again.
+
+Do it only at home. Inside the network everything travels without encryption, passwords included, so somebody in the same Wi-Fi of a bar or a hotel could read it. Windows may ask whether Java can accept connections, and only the private networks are needed. If it does not ask, Java already had permission, maybe for the public ones too.
 
 ### When something goes wrong
 
-The scripts say what happened and what to do. The rest is in `C:\Users\<you>\Taverna\logs`: `taverna.log` for the server and `build-server.log` or `build-web.log` for an update that failed. Problems that already have a known cause are in [docs/troubleshooting.md](docs/troubleshooting.md).
+The scripts say what happened and what to do. The logs are in `C:\Users\<you>\Taverna\logs`: `taverna.log` for the server, which also says why a message could not be sent, and `build-server.log` or `build-web.log` for an update that failed. Problems that already have a known cause are in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Change it
 
@@ -45,6 +67,7 @@ The scripts say what happened and what to do. The rest is in `C:\Users\<you>\Tav
 |---|---|
 | Web | http://localhost:4210 |
 | Documentation of the API | http://localhost:8110/swagger-ui.html |
+| The messages it sends, which never leave this PC | http://localhost:8125 |
 
 To debug from an editor, run `TavernaApplication` with the profile `dev`.
 
@@ -54,14 +77,14 @@ To debug from an editor, run `TavernaApplication` with the profile `dev`.
 | `./mvnw test -DexcludedGroups=integration` | Only the quick tests, without Docker |
 | `./mvnw spotless:apply` | Fixes the format |
 | `./mvnw test -Dtest=ApiContractTest -Dcontract.update=true` | Accepts a change in the API and writes it to `docs/openapi.json` |
-| `powershell scripts\smoke-test.ps1` | Builds, starts, breaks and stops a separate copy of everything, in about a minute |
+| `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks and stops a separate copy of everything, in about a minute |
 
 ### How the code is organised
 
 Each package under `io.github.aldepe.taverna` is a module, and all of them have the same three layers:
 
 ```
-status/
+campaigns/
   domain/          what is always true. Plain Java
   application/     what can be asked for, and the ports it needs to do it
   infrastructure/  REST, the database and everything else that touches the outside
@@ -69,6 +92,8 @@ status/
 
 | Module | What it does |
 |---|---|
+| `identity` | Accounts, sessions, and the links that arrive by email |
+| `campaigns` | Campaigns, who is in each of them, and the invitations |
 | `status` | Says which version is running and since when |
 | `platform` | What every module needs from Spring: security, errors, transactions and giving the web to the browser |
 | `shared` | The few types that any module can use |
