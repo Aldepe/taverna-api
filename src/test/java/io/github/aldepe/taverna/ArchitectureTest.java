@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -12,6 +13,9 @@ import com.tngtech.archunit.lang.ArchRule;
 @AnalyzeClasses(packages = "io.github.aldepe.taverna", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
+    /** What a module offers to the others is directly in its package. */
+    private static final String[] OFFERED_BY_THE_MODULES = {"io.github.aldepe.taverna.identity"};
+
     @ArchTest
     static final ArchRule THE_DOMAIN_ONLY_KNOWS_JAVA = classes()
             .that()
@@ -21,12 +25,21 @@ class ArchitectureTest {
             .resideInAnyPackage("java..", "..taverna..domain..", "..taverna.shared..");
 
     @ArchTest
-    static final ArchRule USE_CASES_ONLY_KNOW_THE_DOMAIN = classes()
+    static final ArchRule USE_CASES_ONLY_KNOW_THE_DOMAIN_AND_WHAT_OTHER_MODULES_OFFER = classes()
             .that()
             .resideInAPackage("..taverna..application..")
             .should()
-            .onlyDependOnClassesThat()
-            .resideInAnyPackage("java..", "..taverna..domain..", "..taverna..application..", "..taverna.shared..");
+            .onlyDependOnClassesThat(resideInAnyPackage(
+                            "java..", "..taverna..domain..", "..taverna..application..", "..taverna.shared..")
+                    .or(resideInAnyPackage(OFFERED_BY_THE_MODULES)));
+
+    @ArchTest
+    static final ArchRule WHAT_A_MODULE_OFFERS_ONLY_KNOWS_JAVA = classes()
+            .that()
+            .resideInAnyPackage(OFFERED_BY_THE_MODULES)
+            .should()
+            .onlyDependOnClassesThat(
+                    resideInAnyPackage("java..", "..taverna.shared..").or(resideInAnyPackage(OFFERED_BY_THE_MODULES)));
 
     @ArchTest
     static final ArchRule WHAT_IS_SHARED_ONLY_KNOWS_JAVA = classes()
