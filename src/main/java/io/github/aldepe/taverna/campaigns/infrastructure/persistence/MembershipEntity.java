@@ -1,9 +1,9 @@
 package io.github.aldepe.taverna.campaigns.infrastructure.persistence;
 
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Membership;
 import io.github.aldepe.taverna.campaigns.domain.Role;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EmbeddedId;

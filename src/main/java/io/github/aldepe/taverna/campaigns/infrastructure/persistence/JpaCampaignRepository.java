@@ -2,8 +2,8 @@ package io.github.aldepe.taverna.campaigns.infrastructure.persistence;
 
 import io.github.aldepe.taverna.campaigns.application.CampaignRepositoryPort;
 import io.github.aldepe.taverna.campaigns.domain.Campaign;
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.CampaignProblem;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.OptimisticLockException;

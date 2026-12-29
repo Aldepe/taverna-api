@@ -14,7 +14,9 @@ import com.tngtech.archunit.lang.ArchRule;
 class ArchitectureTest {
 
     /** What a module offers to the others is directly in its package. */
-    private static final String[] OFFERED_BY_THE_MODULES = {"io.github.aldepe.taverna.identity"};
+    private static final String[] OFFERED_BY_THE_MODULES = {
+        "io.github.aldepe.taverna.identity", "io.github.aldepe.taverna.campaigns"
+    };
 
     @ArchTest
     static final ArchRule THE_DOMAIN_ONLY_KNOWS_JAVA = classes()

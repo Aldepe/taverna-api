@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.campaigns.domain;
 
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.Texts;
 import java.time.Instant;
 import java.util.Objects;
