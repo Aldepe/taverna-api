@@ -23,7 +23,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @IntegrationTest
 class LiveConnectionTest {
 
-    private static final int SIGNED_OUT = 4001;
+    private static final int SIGNED_OUT = 4401;
     private static final int THROWN_OUT = 1008;
 
     @Autowired

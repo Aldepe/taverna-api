@@ -20,7 +20,7 @@ import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 class Devices implements SessionEnd {
 
     /** The web knows that with this one it has to ask for the password, and not to connect again. */
-    static final CloseStatus SIGNED_OUT = new CloseStatus(4001, "Signed out");
+    static final CloseStatus SIGNED_OUT = new CloseStatus(4401, "Signed out");
 
     private static final Logger LOG = LoggerFactory.getLogger(Devices.class);
 

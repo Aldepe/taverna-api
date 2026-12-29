@@ -35,7 +35,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     static final String ADDRESS = "/api/v1/live";
 
     /** After three of these without a sign of life, the device is not there any more. */
-    private static final long HEARTBEAT = 5_000;
+    private static final long HEARTBEAT = 3_000;
 
     /** The longest drawing takes up less than half. */
     private static final int LONGEST_MESSAGE = 64 * 1024;
