@@ -41,3 +41,4 @@ All of it is decided next to the same row that already puts the changes of a tab
 - The module of the table is the biggest one by far. What is inside is separated by what it is about, and the day that something else needs the combat without a map, it will have to come out.
 - The whole combat travels each time that something changes in it. With thirty people fighting it is about two kilobytes.
 - If the turn goes back, a state that had just ended does not return by itself.
+- Whoever ends their turn and sees that nobody comes next can guess that somebody hidden is playing. Their screen says that they have finished, and not that anybody else has begun.
