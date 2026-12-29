@@ -15,8 +15,11 @@ public interface PageRepositoryPort {
 
     Optional<Page> find(CampaignId campaign, PageId id);
 
-    /** The ones of each kind are in their order. */
+    /** The ones of each kind are in the order in which the story tells them, from the first act to what is loose. */
     List<Page> in(CampaignId campaign);
+
+    /** All the pages of a kind, wherever they are, in the same order. */
+    List<Page> in(CampaignId campaign, PageKind kind);
 
     /** The pages of a kind that are inside the same one, or in none, in their order. */
     List<Page> row(CampaignId campaign, PageKind kind, Optional<PageId> parent);

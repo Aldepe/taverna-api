@@ -137,8 +137,18 @@ final class WritingDesk {
         public List<Page> in(CampaignId campaign) {
             return saved.values().stream()
                     .filter(page -> page.campaign().equals(campaign))
-                    .sorted(Comparator.comparing(Page::place))
+                    .sorted(Comparator.comparing(this::path))
                     .toList();
+        }
+
+        /** As in the database: what is in an act or in a chapter goes before what is loose. */
+        private String path(Page page) {
+            return page.parent().map(saved::get).map(this::path).orElse("9") + " %03d".formatted(page.place());
+        }
+
+        @Override
+        public List<Page> in(CampaignId campaign, PageKind kind) {
+            return in(campaign).stream().filter(page -> page.kind() == kind).toList();
         }
 
         @Override

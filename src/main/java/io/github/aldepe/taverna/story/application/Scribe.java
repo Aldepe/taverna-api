@@ -76,17 +76,18 @@ final class Scribe {
 
     OpenPage open(Page page) {
         var inside = pieces.of(page.id());
+        var alike = pages.in(page.campaign(), page.kind());
         return new OpenPage(
                 page,
                 inside,
                 page.kind() == PageKind.SESSION ? stages.guestsOf(page.id()) : Set.of(),
-                pages.row(page.campaign(), page.kind(), page.parent()),
-                pages.readersOf(page.campaign(), pointedAtBy(page, inside)));
+                alike,
+                pages.readersOf(page.campaign(), pointedAtBy(alike, inside)));
     }
 
-    private static Set<PageId> pointedAtBy(Page page, List<Piece> inside) {
+    private static Set<PageId> pointedAtBy(List<Page> alike, List<Piece> inside) {
         var others = new LinkedHashSet<PageId>();
-        page.parent().ifPresent(others::add);
+        alike.forEach(page -> page.parent().ifPresent(others::add));
         for (var piece : inside) {
             piece.link().ifPresent(others::add);
             others.addAll(piece.content().text().mentions());

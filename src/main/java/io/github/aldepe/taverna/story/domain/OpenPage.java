@@ -10,16 +10,16 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A page with everything that is needed to know what each one sees of it: its pieces, the pages around it in their
- * order, and who can read the ones that it points at.
+ * A page with everything that is needed to know what each one sees of it: its pieces, all the pages of
+ * its kind in the order of the story, and who can read the ones that it points at or that these are in.
  */
-public record OpenPage(Page page, List<Piece> pieces, Set<AccountId> guests, List<Page> row, Shown shown) {
+public record OpenPage(Page page, List<Piece> pieces, Set<AccountId> guests, List<Page> alike, Shown shown) {
 
     public OpenPage {
         Objects.requireNonNull(page, "page");
         pieces = List.copyOf(pieces);
         guests = Set.copyOf(guests);
-        row = List.copyOf(row);
+        alike = List.copyOf(alike);
         Objects.requireNonNull(shown, "shown");
     }
 
@@ -65,12 +65,20 @@ public record OpenPage(Page page, List<Piece> pieces, Set<AccountId> guests, Lis
                         .filter(it -> viewer.dm()));
     }
 
-    /** Somebody who does not see all of them gets the one before among the ones that they see, and no gap. */
+    /**
+     * Somebody who does not see all of them gets the one before among the ones that they see, and no gap. If they do not
+     * know the chapter of a scene, for them it is loose, together with the others whose chapter they do not know.
+     */
     private Optional<PageId> theOneBefore(Viewer viewer) {
-        return row.stream()
+        return alike.stream()
                 .takeWhile(other -> !other.id().equals(id()))
-                .filter(other -> other.visibleTo(viewer))
+                .filter(other ->
+                        other.visibleTo(viewer) && whereIsIt(viewer, other).equals(whereIsIt(viewer, page)))
                 .reduce((first, second) -> second)
                 .map(Page::id);
+    }
+
+    private Optional<PageId> whereIsIt(Viewer viewer, Page it) {
+        return it.parent().filter(parent -> shown.to(viewer, parent));
     }
 }

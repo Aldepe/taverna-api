@@ -173,6 +173,31 @@ class OpenPageTest {
     }
 
     @Test
+    void whoeverDoesNotKnowTheChaptersStillGetsTheScenesInOrder() {
+        var chapters = List.of(page(PageKind.CHAPTER, "Uno"), page(PageKind.CHAPTER, "Dos"));
+        var one = scene("Primera").in(Optional.of(chapters.get(0).id()), 0).shownTo(EVERYBODY);
+        var two = scene("Segunda").in(Optional.of(chapters.get(1).id()), 0).shownTo(EVERYBODY);
+        var hidden = new Shown(Map.of());
+        var known = new Shown(Map.of(chapters.get(1).id(), EVERYBODY));
+
+        assertThat(new OpenPage(two, List.of(), Set.of(), List.of(one, two), hidden)
+                        .seenBy(JON)
+                        .orElseThrow()
+                        .after())
+                .contains(one.id());
+        assertThat(new OpenPage(two, List.of(), Set.of(), List.of(one, two), known)
+                        .seenBy(JON)
+                        .orElseThrow()
+                        .after())
+                .isEmpty();
+        assertThat(new OpenPage(two, List.of(), Set.of(), List.of(one, two), hidden)
+                        .seenBy(DM)
+                        .orElseThrow()
+                        .after())
+                .isEmpty();
+    }
+
+    @Test
     void thatSomethingIsADraftIsAMatterOfTheDm() {
         var door = scene("La puerta").shownTo(EVERYBODY);
         var quest = page(PageKind.QUEST, "Que alumbre al mar").shownTo(EVERYBODY);

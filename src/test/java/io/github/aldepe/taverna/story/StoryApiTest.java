@@ -209,6 +209,33 @@ class StoryApiTest {
                 .andExpect(jsonPath("$").value(empty()));
     }
 
+    @Test
+    void theIndexTellsTheStoryInItsOrder() throws Exception {
+        var loose = addPage(dm, campaign, "SCENE", "Suelta");
+        var free = addPage(dm, campaign, "CHAPTER", "Capítulo sin acto");
+        var act = addPage(dm, campaign, "ACT", "Acto");
+        var second = addPage(dm, campaign, "CHAPTER", "Capítulo segundo", act);
+        var first = addPage(dm, campaign, "CHAPTER", "Capítulo primero", act);
+        dm.put(page(campaign, first) + "/place", Map.of("parent", act)).andExpect(status().isNoContent());
+        var scenes = List.of(
+                addPage(dm, campaign, "SCENE", "Uno", first),
+                addPage(dm, campaign, "SCENE", "Dos", second),
+                addPage(dm, campaign, "SCENE", "Tres", free),
+                loose);
+        for (var scene : scenes) {
+            show(dm, campaign, scene, EVERYBODY);
+        }
+
+        for (var who : List.of(dm, player)) {
+            who.get(address(campaign) + "/story")
+                    .andExpect(jsonPath("$.covers[?(@.kind == 'SCENE')].title")
+                            .value(contains("Uno", "Dos", "Tres", "Suelta")));
+        }
+        player.get(page(campaign, scenes.get(1)))
+                .andExpect(jsonPath("$.page.after").value(scenes.get(0).toString()));
+        dm.get(page(campaign, scenes.get(1))).andExpect(jsonPath("$.page.after").doesNotExist());
+    }
+
     // Pictures
 
     @Test

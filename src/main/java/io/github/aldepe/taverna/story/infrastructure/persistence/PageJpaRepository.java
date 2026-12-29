@@ -10,7 +10,16 @@ import org.springframework.data.jpa.repository.Query;
 
 interface PageJpaRepository extends JpaRepository<PageEntity, UUID> {
 
-    List<PageEntity> findByCampaignIdOrderByPlaceAscIdAsc(UUID campaignId);
+    /** What is in an act goes before what is not, and the same with the chapters. */
+    String IN_THE_ORDER_OF_THE_STORY = """
+            left join PageEntity up on up.id = p.parentId
+            left join PageEntity top on top.id = up.parentId
+            where p.campaignId = :campaign and p.kind in :kinds
+            order by case when up.id is null then 1 else 0 end, case when top.id is null then 1 else 0 end,
+                     top.place, up.place, p.place, p.id""";
+
+    @Query("select p from PageEntity p " + IN_THE_ORDER_OF_THE_STORY)
+    List<PageEntity> findInOrder(UUID campaign, Collection<PageKind> kinds);
 
     List<PageEntity> findByCampaignIdAndKindAndParentIdIsNullOrderByPlaceAscIdAsc(UUID campaignId, PageKind kind);
 

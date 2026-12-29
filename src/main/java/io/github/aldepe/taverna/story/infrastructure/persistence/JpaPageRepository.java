@@ -12,9 +12,11 @@ import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.Shown;
 import jakarta.persistence.EntityManager;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -37,7 +39,12 @@ class JpaPageRepository implements PageRepositoryPort {
 
     @Override
     public List<Page> in(CampaignId campaign) {
-        return toPages(pages.findByCampaignIdOrderByPlaceAscIdAsc(campaign.value()));
+        return toPages(pages.findInOrder(campaign.value(), EnumSet.allOf(PageKind.class)));
+    }
+
+    @Override
+    public List<Page> in(CampaignId campaign, PageKind kind) {
+        return toPages(pages.findInOrder(campaign.value(), Set.of(kind)));
     }
 
     @Override
