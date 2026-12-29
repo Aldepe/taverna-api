@@ -28,7 +28,7 @@ For the notes that a player does not share:
 
 - Each page and each piece knows its **readers**: nobody, everybody, or some players. A player sees a piece when both the piece and its page have been shown to them. The DM sees everything.
 - **The diary is not a copy.** It is the same story, read by somebody who only sees a part. If the DM corrects a text or takes it back, it changes in the diary too.
-- What is only for one player says so on their screen, so that they do not read it aloud by accident. The others get nothing at all, not even a message without content.
+- What is not for everybody says so on the screen, so that nobody reads it aloud by accident. It does not say who else has it, or a player would notice when somebody else is told. The others get nothing at all, not even a message without content.
 - **Showing a link also shows the page it leads to**: the title for the players and the picture, and the rest stays closed. A document is shown with everything that is written in it.
 - A text can mention a page that a player does not know yet. For them the name is only a word, without an identifier behind it.
 - The **stage** is what is on the screen of everybody: one scene, or none, and then the map is there. Putting a map on the table takes the scene away, in the same transaction, so "to the map" is one click. The table only says that it has a new map. It does not know what a scene is.
