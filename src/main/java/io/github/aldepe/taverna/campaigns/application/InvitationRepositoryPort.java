@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.campaigns.application;
 
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Invitation;
+import io.github.aldepe.taverna.shared.CampaignId;
 import java.util.Optional;
 
 public interface InvitationRepositoryPort {

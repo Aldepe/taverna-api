@@ -19,6 +19,7 @@ taverna:
   web-root: ${TAVERNA_WEB_ROOT}
   public-url: ${TAVERNA_PUBLIC_URL}
   mail-from: ${TAVERNA_MAIL_FROM}
+  images-dir: ${TAVERNA_IMAGES_DIR}
 
 logging:
   file:

@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.campaigns.application;
 
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Membership;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.identity.infrastructure.session;
 
+import io.github.aldepe.taverna.identity.SessionEnd;
 import io.github.aldepe.taverna.identity.application.OpenSessionsPort;
 import io.github.aldepe.taverna.shared.AccountId;
 import java.util.Comparator;
@@ -15,9 +16,11 @@ import org.springframework.stereotype.Component;
 public class OpenSessions implements OpenSessionsPort {
 
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
+    private final List<SessionEnd> others;
 
-    OpenSessions(FindByIndexNameSessionRepository<? extends Session> sessions) {
+    OpenSessions(FindByIndexNameSessionRepository<? extends Session> sessions, List<SessionEnd> others) {
         this.sessions = sessions;
+        this.others = List.copyOf(others);
     }
 
     /** The one that was used last goes first. */
@@ -47,11 +50,14 @@ public class OpenSessions implements OpenSessionsPort {
     }
 
     private void closeIf(AccountId account, Predicate<UUID> chosen) {
-        sessions.findByPrincipalName(account.toString()).values().stream()
-                .filter(session -> chosen.test(publicIdOf(session)))
-                .map(Session::getId)
-                .toList()
-                .forEach(sessions::deleteById);
+        for (var session :
+                List.copyOf(sessions.findByPrincipalName(account.toString()).values())) {
+            var id = publicIdOf(session);
+            if (chosen.test(id)) {
+                sessions.deleteById(session.getId());
+                others.forEach(module -> module.ended(id));
+            }
+        }
     }
 
     private static UUID publicIdOf(Session session) {

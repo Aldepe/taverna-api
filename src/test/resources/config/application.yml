@@ -14,3 +14,4 @@ spring:
 taverna:
   public-url: http://192.168.1.20:8100
   mail-from: taverna@example.com
+  images-dir: target/test-images

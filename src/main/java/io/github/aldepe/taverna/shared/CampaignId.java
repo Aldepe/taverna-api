@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.campaigns.domain;
+package io.github.aldepe.taverna.shared;
 
 import java.util.Objects;
 import java.util.UUID;

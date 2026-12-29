@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
 @Tag("integration")
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@Import({TestDatabase.class, TestMail.class, People.class})
+@Import({TestDatabase.class, TestMail.class, People.class, Campaigns.class})
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface IntegrationTest {}

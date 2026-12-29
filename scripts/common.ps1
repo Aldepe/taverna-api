@@ -15,6 +15,7 @@ $Instance = if ($env:TAVERNA_INSTANCE) { $env:TAVERNA_INSTANCE } else { 'taverna
 $AppDir = Join-Path $TavernaHome 'app'
 $ConfigDir = Join-Path $TavernaHome 'config'
 $LogDir = Join-Path $TavernaHome 'logs'
+$ImagesDir = Join-Path $TavernaHome 'images'
 $LogFile = Join-Path $LogDir 'taverna.log'
 $PidFile = Join-Path $TavernaHome 'taverna.pid'
 $SettingsFile = Join-Path $ConfigDir 'settings.txt'
@@ -320,6 +321,7 @@ function Start-Server([hashtable]$Settings) {
         TAVERNA_DB_PASSWORD    = Get-Content $PasswordFile
         TAVERNA_WEB_ROOT       = Join-Path $AppDir 'web'
         TAVERNA_LOG_DIR        = $LogDir
+        TAVERNA_IMAGES_DIR     = $ImagesDir
         TAVERNA_PUBLIC_URL     = Get-PublicAddress $Settings
         TAVERNA_MAIL_HOST      = $Settings.MAIL_HOST
         TAVERNA_MAIL_PORT      = $Settings.MAIL_PORT
