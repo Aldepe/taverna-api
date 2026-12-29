@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static io.github.aldepe.taverna.tabletop.application.PlayTable.CLOCK;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.DM;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.JON;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.LUCIA;
@@ -52,9 +53,6 @@ import io.github.aldepe.taverna.tabletop.domain.Thickness;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.Viewer;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,7 +67,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 /** Who can do what on the table, and above all what each one gets to know. */
 class TableRulesTest {
 
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-29T18:00:00Z"), ZoneOffset.UTC);
     private static final Grid GRID = new Grid(GridKind.SQUARE, 100, new Point(0, 0), true, 5);
     private static final Point HERE = new Point(150, 250);
     private static final Point THERE = new Point(950, 850);
@@ -99,13 +96,11 @@ class TableRulesTest {
                 thing(
                         "delete a map",
                         (test, who) -> new DeleteMap(
-                                        test.table.seats,
-                                        test.table.tables,
+                                        test.table.desk,
                                         test.table.maps,
                                         test.table.hands,
                                         test.table.images,
-                                        test.table.told::add,
-                                        CLOCK)
+                                        test.table.told::add)
                                 .execute(test.campaign, test.coast, who)),
                 thing("put another map on the table", (test, who) -> test.show(who, test.cave)),
                 thing("let the players draw", (test, who) -> test.letPlayersDraw(who, false)),
@@ -434,7 +429,7 @@ class TableRulesTest {
         take(hand(JON), coast, token);
         table.told.clear();
 
-        new LeaveTokensBehind(table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
+        new LeaveTokensBehind(table.heldTokens, table.tables, table.maps, table.tokens, table.told::add, CLOCK)
                 .left(campaign, JON);
 
         assertThat(table.tokens.find(token))
@@ -483,8 +478,7 @@ class TableRulesTest {
     void deletingTheMapThatIsOnTheTableClearsTheTable() {
         var image = table.maps.find(campaign, coast).orElseThrow().image();
 
-        new DeleteMap(table.seats, table.tables, table.maps, table.hands, table.images, table.told::add, CLOCK)
-                .execute(campaign, coast, DM);
+        new DeleteMap(table.desk, table.maps, table.hands, table.images, table.told::add).execute(campaign, coast, DM);
 
         assertThat(heardBy(JON))
                 .singleElement()
@@ -509,27 +503,23 @@ class TableRulesTest {
     }
 
     private void editMap(AccountId who, int version) {
-        new EditMap(table.seats, table.tables, table.maps, table.told::add, CLOCK)
-                .execute(campaign, coast, who, "El faro", GRID, version);
+        new EditMap(table.desk, table.maps, table.told::add).execute(campaign, coast, who, "El faro", GRID, version);
     }
 
     private void show(AccountId who, MapId map) {
-        new ShowMap(table.seats, table.tables, table.maps, table.hands, table.told::add, CLOCK)
-                .execute(campaign, who, Optional.of(map));
+        new ShowMap(table.desk, table.heldTokens, table.told::add).execute(campaign, who, Optional.of(map));
     }
 
     private void letPlayersDraw(AccountId who, boolean allowed) {
-        new LetPlayersDraw(table.seats, table.tables, table.maps, table.told::add, CLOCK)
-                .execute(campaign, who, allowed);
+        new LetPlayersDraw(table.desk, table.told::add).execute(campaign, who, allowed);
     }
 
     private MapContents read(AccountId who, MapId map) {
-        return new ReadMap(table.seats, table.tables, table.maps, table.tokens, table.drawings, CLOCK)
-                .execute(campaign, map, who);
+        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings).execute(campaign, map, who);
     }
 
     private PutToken put() {
-        return new PutToken(table.seats, table.tables, table.maps, table.tokens, table.images, table.told::add, CLOCK);
+        return new PutToken(table.desk, table.looks, table.tokens, table.told::add);
     }
 
     private static NewToken newToken(String name, AccountId owner, boolean hidden) {
@@ -549,15 +539,7 @@ class TableRulesTest {
 
     private void edit(AccountId who, TokenId id, AccountId owner, boolean hidden) {
         var token = table.tokens.find(id).orElseThrow();
-        new EditToken(
-                        table.seats,
-                        table.tables,
-                        table.maps,
-                        table.tokens,
-                        table.hands,
-                        table.images,
-                        table.told::add,
-                        CLOCK)
+        new EditToken(table.desk, table.looks, table.heldTokens, table.tokens, table.told::add)
                 .execute(
                         campaign,
                         token.map(),
@@ -573,13 +555,11 @@ class TableRulesTest {
     }
 
     private void turn(AccountId who, TokenId token, int degrees, int version) {
-        new TurnToken(table.seats, table.tables, table.maps, table.tokens, table.told::add, CLOCK)
-                .execute(campaign, coast, who, token, degrees, version);
+        new TurnToken(table.desk, table.tokens, table.told::add).execute(campaign, coast, who, token, degrees, version);
     }
 
     private void remove(AccountId who, TokenId token) {
-        new RemoveToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
-                .execute(campaign, coast, who, token);
+        new RemoveToken(table.desk, table.tokens, table.hands, table.told::add).execute(campaign, coast, who, token);
     }
 
     private static Hand hand(AccountId account) {
@@ -587,7 +567,7 @@ class TableRulesTest {
     }
 
     private HoldToken hold() {
-        return new HoldToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK);
+        return new HoldToken(table.desk, table.tokens, table.hands, table.told::add);
     }
 
     private void take(Hand who, MapId map, TokenId token) {
@@ -599,12 +579,12 @@ class TableRulesTest {
     }
 
     private void move(Hand who, MapId map, TokenId token, Point to, int version) {
-        new MoveToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
+        new MoveToken(table.desk, table.tokens, table.hands, table.told::add)
                 .execute(campaign, map, who, token, to, version);
     }
 
     private Draw draw() {
-        return new Draw(table.seats, table.tables, table.maps, table.drawings, table.told::add, CLOCK);
+        return new Draw(table.desk, table.drawings, table.told::add, CLOCK);
     }
 
     private static NewDrawing newDrawing(boolean hidden) {
@@ -624,11 +604,11 @@ class TableRulesTest {
     }
 
     private Erase erase() {
-        return new Erase(table.seats, table.tables, table.maps, table.drawings, table.told::add, CLOCK);
+        return new Erase(table.desk, table.drawings, table.told::add);
     }
 
     private void point(AccountId who, MapId map) {
-        new PointAt(table.seats, table.tables, table.maps, table.told::add, CLOCK).execute(campaign, map, who, THERE);
+        new PointAt(table.desk, table.told::add).execute(campaign, map, who, THERE);
     }
 
     /** What has been told, as it gets to this person. */

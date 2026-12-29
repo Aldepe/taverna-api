@@ -1,7 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
-import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
@@ -9,7 +7,6 @@ import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.time.Clock;
 import java.util.Optional;
 
 /** What only the DM decides about a token. Hiding it takes it away from the screens of the players. */
@@ -22,19 +19,11 @@ public class EditToken {
     private final HeldTokens heldTokens;
     private final TableEventsPort events;
 
-    public EditToken(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            HandsPort hands,
-            ImageLibrary images,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    EditToken(Desk desk, TokenLooks looks, HeldTokens heldTokens, TokenRepositoryPort tokens, TableEventsPort events) {
+        this.desk = desk;
         this.tokens = tokens;
-        this.looks = new TokenLooks(seats, images);
-        this.heldTokens = new HeldTokens(hands, events);
+        this.looks = looks;
+        this.heldTokens = heldTokens;
         this.events = events;
     }
 

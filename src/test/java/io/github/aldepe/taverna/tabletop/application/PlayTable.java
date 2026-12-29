@@ -17,6 +17,9 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -54,6 +57,8 @@ final class PlayTable {
         }
     }
 
+    static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-29T18:00:00Z"), ZoneOffset.UTC);
+
     final Seats seats = new Seats();
     final Tables tables = new Tables();
     final Maps maps = new Maps();
@@ -63,6 +68,10 @@ final class PlayTable {
     final Images images = new Images();
     /** What has been told, before deciding who can know it. */
     final List<TableEvent> told = new ArrayList<>();
+
+    final Desk desk = new Desk(seats, tables, maps, CLOCK);
+    final TokenLooks looks = new TokenLooks(seats, images);
+    final HeldTokens heldTokens = new HeldTokens(hands, told::add);
 
     static final class Seats implements CampaignSeats {
 

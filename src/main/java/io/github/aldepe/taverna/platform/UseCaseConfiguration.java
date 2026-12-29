@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.platform;
 
+import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.time.Clock;
 import org.springframework.aop.Advisor;
@@ -16,12 +17,12 @@ import org.springframework.context.annotation.Role;
 import org.springframework.transaction.interceptor.MatchAlwaysTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
-/** Creates the use cases and gives each call its transaction, so that they know nothing about Spring. */
+/** Creates the use cases with their helpers, and gives each call its transaction, so that they know nothing about Spring. */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan(
         basePackages = "io.github.aldepe.taverna",
         useDefaultFilters = false,
-        includeFilters = @Filter(UseCase.class),
+        includeFilters = @Filter({UseCase.class, Helper.class}),
         nameGenerator = FullyQualifiedAnnotationBeanNameGenerator.class)
 class UseCaseConfiguration {
 

@@ -1,7 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
-import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
@@ -13,7 +11,6 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.time.Clock;
 import java.util.Optional;
 
 /** The web chooses the identifier, so sending it twice, because the first answer got lost, puts only one. */
@@ -27,17 +24,10 @@ public class PutToken {
     private final TokenLooks looks;
     private final TableEventsPort events;
 
-    public PutToken(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            ImageLibrary images,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    PutToken(Desk desk, TokenLooks looks, TokenRepositoryPort tokens, TableEventsPort events) {
+        this.desk = desk;
         this.tokens = tokens;
-        this.looks = new TokenLooks(seats, images);
+        this.looks = looks;
         this.events = events;
     }
 

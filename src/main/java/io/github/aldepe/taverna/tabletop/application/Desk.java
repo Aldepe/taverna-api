@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.util.function.UnaryOperator;
 
 /** Where every use case of the table begins: who is asking, and what they can see. */
+@Helper
 final class Desk {
 
     private final CampaignSeats seats;

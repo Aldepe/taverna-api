@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -12,7 +11,6 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenHeld;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.time.Clock;
 
 /**
  * What happens between taking a token and putting it down. The others see it go by, and nothing is saved. Who can do it
@@ -26,15 +24,8 @@ public class HoldToken {
     private final HandsPort hands;
     private final TableEventsPort events;
 
-    public HoldToken(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            HandsPort hands,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    HoldToken(Desk desk, TokenRepositoryPort tokens, HandsPort hands, TableEventsPort events) {
+        this.desk = desk;
         this.tokens = tokens;
         this.hands = hands;
         this.events = events;

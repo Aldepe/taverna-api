@@ -1,12 +1,10 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.MapContents;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
-import java.time.Clock;
 
 /** A map with everything that this person can see on it. */
 @UseCase
@@ -17,14 +15,8 @@ public class ReadMap {
     private final TokenRepositoryPort tokens;
     private final DrawingRepositoryPort drawings;
 
-    public ReadMap(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            DrawingRepositoryPort drawings,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    ReadMap(Desk desk, GameTableRepositoryPort tables, TokenRepositoryPort tokens, DrawingRepositoryPort drawings) {
+        this.desk = desk;
         this.tables = tables;
         this.tokens = tokens;
         this.drawings = drawings;

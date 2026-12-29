@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -11,7 +10,6 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.time.Clock;
 import java.util.Optional;
 
 /** Puts a token down in another place, and lets go of it. */
@@ -23,15 +21,8 @@ public class MoveToken {
     private final HandsPort hands;
     private final TableEventsPort events;
 
-    public MoveToken(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            HandsPort hands,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    MoveToken(Desk desk, TokenRepositoryPort tokens, HandsPort hands, TableEventsPort events) {
+        this.desk = desk;
         this.tokens = tokens;
         this.hands = hands;
         this.events = events;

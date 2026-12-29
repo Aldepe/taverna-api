@@ -4,12 +4,14 @@ import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import java.util.Optional;
 
 /** The image and the owner of a token have to be of the same campaign. */
+@Helper
 final class TokenLooks {
 
     private final CampaignSeats seats;

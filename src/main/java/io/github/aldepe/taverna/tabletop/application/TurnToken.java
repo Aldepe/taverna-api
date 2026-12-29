@@ -1,13 +1,11 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.time.Clock;
 import java.util.Optional;
 
 /** Makes it look somewhere else. Whoever plays with a token can also do it. */
@@ -18,14 +16,8 @@ public class TurnToken {
     private final TokenRepositoryPort tokens;
     private final TableEventsPort events;
 
-    public TurnToken(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            TokenRepositoryPort tokens,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    TurnToken(Desk desk, TokenRepositoryPort tokens, TableEventsPort events) {
+        this.desk = desk;
         this.tokens = tokens;
         this.events = events;
     }

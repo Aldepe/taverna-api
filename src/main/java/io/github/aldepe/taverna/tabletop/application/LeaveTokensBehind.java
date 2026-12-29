@@ -20,17 +20,17 @@ public class LeaveTokensBehind implements CampaignChanges {
     private final TableEventsPort events;
     private final Clock clock;
 
-    public LeaveTokensBehind(
+    LeaveTokensBehind(
+            HeldTokens heldTokens,
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
             TokenRepositoryPort tokens,
-            HandsPort hands,
             TableEventsPort events,
             Clock clock) {
         this.tables = tables;
         this.maps = maps;
         this.tokens = tokens;
-        this.heldTokens = new HeldTokens(hands, events);
+        this.heldTokens = heldTokens;
         this.events = events;
         this.clock = clock;
     }
