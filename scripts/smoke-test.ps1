@@ -1,10 +1,11 @@
 # Checks that everything works together: it builds, starts, breaks and stops a separate copy of Taverna.
-# The copy has its own ports and data, so the one you play with is not touched. It takes about a minute.
+# The copy has its own ports, data and mail server, so the one you play with is not touched. It takes about a minute.
 $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-$port, $dbPort = 8190, 5490
+$port, $dbPort, $smtpPort, $mailboxPort = 8190, 5490, 1190, 8191
+$mailServer = "$Instance-mail"
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
 function Assert-That([string]$What, [bool]$IsTrue) {
@@ -25,17 +26,75 @@ function Invoke-Script([string]$Name, [string]$Arguments = '') {
 # curl gives the answer also when it is an error, which Invoke-WebRequest does not.
 function Get-Text([string]$Path) { (curl.exe --silent --max-time 15 "http://localhost:$port$Path") -join "`n" }
 function Get-Status { Get-Text '/api/v1/status' | ConvertFrom-Json }
+function Test-Mailbox { curl.exe --silent --fail --max-time 2 "http://localhost:$mailboxPort/readyz" | Out-Null; $LASTEXITCODE -eq 0 }
 function Get-Database { docker ps --quiet --filter "label=com.docker.compose.project=$Instance" }
 
-# The address of this PC in its network, or nothing when it is not connected to any.
-$network = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+$network = Get-NetworkAddress
 function Test-Network { ((curl.exe --silent --max-time 5 "http://${network}:$port/") -join "") -match '<app-root>' }
+
+# Somebody with their own browser, which has already opened the web and has its cookies.
+function New-Person([string]$Email) {
+    $browser = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    $person = @{ Email = $Email; Password = [guid]::NewGuid().ToString(); Browser = $browser }
+    Invoke-Api $person GET '/session' | Out-Null
+    return $person
+}
+
+function Invoke-Api([hashtable]$Person, [string]$Method, [string]$Path, [hashtable]$Body) {
+    $web = "http://localhost:$port"
+    $token = $Person.Browser.Cookies.GetCookies($web)['XSRF-TOKEN']
+    $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 20 }
+    if ($token) { $request.Headers = @{ 'X-XSRF-TOKEN' = $token.Value } }
+    if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body }
+    Invoke-RestMethod @request
+}
+
+# What the server answers when it does not allow something, or nothing when it does.
+function Get-Refusal([scriptblock]$Request) {
+    try {
+        & $Request | Out-Null
+        return ''
+    } catch [Net.WebException] {
+        return (New-Object IO.StreamReader $_.Exception.Response.GetResponseStream()).ReadToEnd()
+    }
+}
+
+# The text of the last message that somebody has received.
+function Get-LastMessage([string]$Email) {
+    $mailbox = "http://localhost:$mailboxPort/api/v1"
+    $found = (Invoke-RestMethod "$mailbox/search?query=to:$Email" -UseBasicParsing).messages
+    if (-not $found) { return '' }
+    return (Invoke-RestMethod "$mailbox/message/$($found[0].ID)" -UseBasicParsing).Text
+}
+
+# Asks for an account, opens the link of the message and chooses a name and a password.
+function New-Account([hashtable]$Person, [string]$Name, [string]$Invitation) {
+    $request = @{ email = $Person.Email }
+    if ($Invitation) { $request.invitation = $Invitation }
+    Invoke-Api $Person POST '/sign-ups' $request | Out-Null
+    if ((Get-LastMessage $Person.Email) -notmatch '/cuenta-nueva#([\w-]+)') { throw "No link arrived for $($Person.Email)" }
+    $account = @{ secret = $Matches[1]; name = $Name; password = $Person.Password }
+    if ($Invitation) { $account.invitation = $Invitation }
+    Invoke-Api $Person POST '/accounts' $account
+}
 
 $problem = $null
 $listener = $null
 try {
     New-Item -ItemType Directory -Force $ConfigDir | Out-Null
     Set-Content $SettingsFile "PORT=$port", "DB_PORT=$dbPort"
+
+    Start-Docker
+    $image = (Select-String (Join-Path $ApiRepo 'compose.yaml') -Pattern 'image: (axllent\S+)').Matches[0].Groups[1].Value
+    docker run --detach --rm --name $mailServer --publish "127.0.0.1:${smtpPort}:1025" --publish "127.0.0.1:${mailboxPort}:8025" `
+        --env MP_SMTP_AUTH_ACCEPT_ANY=1 --env MP_SMTP_AUTH_ALLOW_INSECURE=1 $image | Out-Null
+    $deadline = (Get-Date).AddSeconds(20)
+    while (-not (Test-Mailbox) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    $mailPassword = [guid]::NewGuid().ToString()
+    $mail = @{ Host = '127.0.0.1'; Port = $smtpPort; User = 'taverna'; From = 'taverna@example.com'; Password = ConvertTo-SecureString $mailPassword -AsPlainText -Force }
+    Send-TestMessage $mail
+    Save-Mail $mail
+    Assert-That 'the test message arrives' ((Get-LastMessage $mail.From) -match 'Es una prueba')
 
     $start = Invoke-Script start '-NoBrowser'
     Assert-That "the first start builds and opens everything`n$($start.Text)" $start.Worked
@@ -45,6 +104,17 @@ try {
     Assert-That 'the database only listens on this PC' ((docker port (Get-Database)) -match '-> 127\.0\.0\.1:' -and -not ((docker port (Get-Database)) -match '0\.0\.0\.0|\[::\]'))
 
     if ($network) { Assert-That 'other devices cannot open it' (-not (Test-Network)) }
+
+    $dm, $player = (New-Person 'dm@example.com'), (New-Person 'player@example.com')
+    New-Account $dm 'Nerea' | Out-Null
+    $campaign = Invoke-Api $dm POST '/campaigns' @{ name = 'La sombra del faro'; description = '' }
+    Assert-That 'the first person opens an account with the link of a message, and creates a campaign' ([bool]$campaign.id)
+    $refusal = Get-Refusal { Invoke-Api $player POST '/sign-ups' @{ email = $player.Email } }
+    Assert-That 'nobody else opens an account without an invitation' ($refusal -match 'INVITATION_NEEDED')
+    $secret = ((Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }).link -split '#')[1]
+    New-Account $player 'Jon' $secret | Out-Null
+    Invoke-Api $player POST '/invitations/acceptance' @{ invitation = $secret } | Out-Null
+    Assert-That 'a player gets in with the link of the DM' (@(Invoke-Api $dm GET '/campaigns')[0].players -eq 1)
 
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
@@ -65,11 +135,21 @@ try {
     Assert-That 'the server had time to finish what it was doing' ((Get-Content $LogFile -Raw) -match 'graceful shutdown')
 
     Remove-Item $PasswordFile
+    docker kill $mailServer | Out-Null
     Add-Content $SettingsFile 'LOCAL_NETWORK=true'
     $restart = Invoke-Script start '-NoBrowser'
-    Assert-That 'it starts again, even without the password of the database' $restart.Worked
+    Assert-That 'it starts again, even without the password of the database and with the mail server down' $restart.Worked
     Assert-That 'the data is still there' ((Get-Status).starts -eq 2)
-    if ($network) { Assert-That 'with the local network allowed, they can' ((Test-Network) -and $restart.Text.Contains("http://${network}:$port")) }
+    Assert-That 'nobody has to sign in again' (@(Invoke-Api $player GET '/campaigns')[0].name -eq 'La sombra del faro')
+    $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
+    $late = New-Person 'late@example.com'
+    $refusal = Get-Refusal { Invoke-Api $late POST '/sign-ups' @{ email = $late.Email; invitation = ($invitation.link -split '#')[1] } }
+    Assert-That 'only the new accounts have to wait for the mail server' ($refusal -match 'MAIL_NOT_SENT')
+    Assert-That 'the password of the mail is not in the settings nor in the logs' (-not (Get-ChildItem $ConfigDir, $LogDir | Select-String $mailPassword -SimpleMatch))
+    if ($network) {
+        Assert-That 'with the local network allowed, other devices can open it' ((Test-Network) -and $restart.Text.Contains("http://${network}:$port"))
+        Assert-That 'and the invitations lead to this PC' $invitation.link.StartsWith("http://${network}:$port/unirse#")
+    }
     Assert-That 'and stops again' (Invoke-Script stop).Worked
 
     $listener = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
@@ -81,6 +161,7 @@ try {
 } finally {
     if ($listener) { $listener.Stop() }
     Stop-Server
+    cmd /c "docker rm --force $mailServer >nul 2>&1"
     # Only the data of this test: its project has a name of its own.
     if (Test-Path $PasswordFile) { Invoke-Compose @{ DB_PORT = $dbPort } @('down', '--volumes') }
     if (-not $problem) { Remove-Item $TavernaHome -Recurse -Force }

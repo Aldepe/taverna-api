@@ -10,10 +10,10 @@ spring:
     username: ${TAVERNA_MAIL_USER}
     password: ${TAVERNA_MAIL_PASSWORD}
     properties:
-      # The password of the mail account never travels without encryption.
       mail.smtp.auth: true
-      mail.smtp.starttls.required: ${TAVERNA_MAIL_ENCRYPTED:true}
       mail.smtp.starttls.enable: true
+      # The password never travels without encryption, except to a mail server that is in this same PC.
+      mail.smtp.starttls.required: ${TAVERNA_MAIL_ENCRYPTED:true}
 
 taverna:
   web-root: ${TAVERNA_WEB_ROOT}

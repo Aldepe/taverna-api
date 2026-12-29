@@ -17,5 +17,6 @@ Invoke-Main {
     Write-Host 'Two windows are opening. When both are ready:'
     Write-Host '  the web                http://localhost:4210'
     Write-Host '  the API documentation  http://localhost:8110/swagger-ui.html'
+    Write-Host '  the messages it sends  http://localhost:8125'
     Write-Host 'Close them with Ctrl+C.'
 }
