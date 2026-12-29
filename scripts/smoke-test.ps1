@@ -194,6 +194,18 @@ try {
     Send-Command $desk "$address/combat" @{ type = 'STRIKE'; kind = 'HURT'; amount = 4; targets = @($target) }
     Assert-That 'a blow is told to the player with a word, and not with the numbers' (Test-News $table '"wounds":"BLOODIED"')
 
+    $story, $scene, $aloud = "/campaigns/$($campaign.id)", [guid]::NewGuid(), [guid]::NewGuid()
+    Invoke-Api $dm POST "$story/pages" @{ id = $scene; kind = 'SCENE'; title = 'La puerta del faro' } | Out-Null
+    foreach ($piece in @{ id = $aloud; kind = 'TEXT'; text = 'La puerta se abre' }, @{ id = [guid]::NewGuid(); kind = 'NOTE'; text = 'Es una trampa' }) {
+        Invoke-Api $dm POST "$story/pages/$scene/pieces" ($piece + @{ title = ''; cue = '' }) | Out-Null
+    }
+    Assert-That 'the DM prepares a scene, and the player does not know about it' ((Invoke-Api $player GET "$story/story").covers.Count -eq 0)
+    Invoke-Api $dm PUT "$story/stage/scene" @{ scene = $scene } | Out-Null
+    Assert-That 'the scene goes to the screen of the player' (Test-News $table "`"type`":`"STAGE`".*$scene")
+    Invoke-Api $dm PUT "$story/pages/$scene/pieces/$aloud/readers" @{ everybody = $true; players = @() } | Out-Null
+    Assert-That 'and what the DM reads appears on it' (Test-News $table 'La puerta se abre')
+    Assert-That 'each one finds what they can read, and nothing else' ((Invoke-Api $dm GET "$story/search?words=trampa").Count -eq 1 -and (Invoke-Api $player GET "$story/search?words=trampa").Count -eq 0 -and (Invoke-Api $player GET "$story/search?words=puerta").Count -eq 1)
+
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
     Assert-That 'starting twice keeps the one that is running' ($again.Worked -and $again.Text -match 'already running' -and (Get-Server).Id -eq $server.Id)
@@ -224,6 +236,8 @@ try {
     Assert-That 'the map is still on the table, with its image' ($answer.Headers['Content-Type'] -eq 'image/png' -and $answer.RawContentLength -gt 100)
     $seen = Invoke-Api $dm GET "/campaigns/$address"
     Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $seen.tokens[0].creature.health.current -eq 3)
+    $page = (Invoke-Api $player GET "$story/pages/$scene").page
+    Assert-That 'the scene is still on the screen, with what was shown and nothing else' ((Invoke-Api $player GET "$story/story").stage.scene -eq $scene -and $page.pieces.Count -eq 1 -and $page.pieces[0].text -eq 'La puerta se abre')
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
     $late = New-Person 'late@example.com'
     $refusal = Get-Refusal { Invoke-Api $late POST '/sign-ups' @{ email = $late.Email; invitation = ($invitation.link -split '#')[1] } }

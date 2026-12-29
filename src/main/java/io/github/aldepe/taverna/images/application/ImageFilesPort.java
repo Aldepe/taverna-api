@@ -9,7 +9,7 @@ public interface ImageFilesPort {
 
     enum Version {
         WHOLE,
-        /** For the lists. Only the maps have one. */
+        /** For the lists. The images of the tokens are already small. */
         SMALL
     }
 

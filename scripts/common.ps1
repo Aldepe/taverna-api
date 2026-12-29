@@ -389,9 +389,10 @@ function Assert-SameContract {
     }
 }
 
+# The command can be several, and the log needs what all of them say.
 function Start-Build([string]$Name, [string]$Directory, [string]$Command) {
     $log = Join-Path $LogDir "build-$Name.log"
-    $process = Start-Process cmd.exe -ArgumentList '/c', "$Command > `"$log`" 2>&1" -WorkingDirectory $Directory -WindowStyle Hidden -PassThru
+    $process = Start-Process cmd.exe -ArgumentList '/c', "($Command) > `"$log`" 2>&1" -WorkingDirectory $Directory -WindowStyle Hidden -PassThru
     $null = $process.Handle # Without this, Windows PowerShell forgets the exit code.
     return @{ Name = $Name; Process = $process; Log = $log }
 }

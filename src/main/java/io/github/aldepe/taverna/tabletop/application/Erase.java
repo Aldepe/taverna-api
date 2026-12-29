@@ -2,11 +2,11 @@ package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.Drawing;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingsErased;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;

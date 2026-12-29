@@ -1,12 +1,12 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
 import io.github.aldepe.taverna.tabletop.domain.Drawing;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
 import jakarta.persistence.Column;

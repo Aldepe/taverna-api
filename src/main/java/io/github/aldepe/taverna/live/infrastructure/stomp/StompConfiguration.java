@@ -40,6 +40,9 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     /** The longest drawing takes up less than half. */
     private static final int LONGEST_MESSAGE = 64 * 1024;
 
+    /** What can be on its way to a slow device before giving it up for lost. The longest page takes up half of it. */
+    private static final int MOST_ON_THE_WAY = 2 * 1024 * 1024;
+
     private final Devices devices;
     private final Doorkeeper doorkeeper;
     private final Pace pace;
@@ -85,6 +88,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration transport) {
         transport.setMessageSizeLimit(LONGEST_MESSAGE);
+        transport.setSendBufferSizeLimit(MOST_ON_THE_WAY);
         transport.addDecoratorFactory(devices::watching);
     }
 

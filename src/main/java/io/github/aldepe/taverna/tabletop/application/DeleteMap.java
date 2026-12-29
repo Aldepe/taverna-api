@@ -3,8 +3,8 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.UseCase;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TableChanged;
 import java.util.Optional;
 

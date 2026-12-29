@@ -1,6 +1,8 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.Viewer;
 import java.util.Objects;
 
 /** A map in use. The DM can have any of them open, and the players only see the one that is on the table. */

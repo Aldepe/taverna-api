@@ -2,10 +2,10 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
 import io.github.aldepe.taverna.tabletop.domain.Grid;
 import io.github.aldepe.taverna.tabletop.domain.GridKind;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

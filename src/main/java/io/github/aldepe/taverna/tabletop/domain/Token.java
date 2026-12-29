@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
+import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.Viewer;
 import java.util.Objects;
 
 /** Stands for a creature on a map. The place is the one of its centre. */

@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.application.PlayTable.Campaigns;
@@ -37,7 +38,6 @@ import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthRules;
 import io.github.aldepe.taverna.tabletop.domain.HealthSeen;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenCombat;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
@@ -80,7 +80,7 @@ class CombatRulesTest {
     void fourOfThemOnTheMapThatIsOnTheTable() {
         coast = addMap();
         cave = addMap();
-        new ShowMap(table.desk, table.heldTokens, table.told::add).execute(campaign, DM, Optional.of(coast));
+        new ShowMap(table.desk, table.heldTokens, table.told::add, List.of()).execute(campaign, DM, Optional.of(coast));
         aldric = put(coast, Creatures.character(campaign, "Sir Aldric", JON, 44, 1), false);
         lia = put(coast, Creatures.character(campaign, "Lía", LUCIA, 28, 4), false);
         goblin = put(coast, Creatures.monster(campaign, "Trasgo", 20, 2), false);

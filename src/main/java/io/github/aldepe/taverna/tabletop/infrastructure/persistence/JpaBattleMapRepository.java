@@ -1,10 +1,10 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.application.BattleMapRepositoryPort;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import jakarta.persistence.EntityManager;
 import java.util.List;

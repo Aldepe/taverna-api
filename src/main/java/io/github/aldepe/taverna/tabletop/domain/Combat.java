@@ -1,6 +1,8 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.Viewer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

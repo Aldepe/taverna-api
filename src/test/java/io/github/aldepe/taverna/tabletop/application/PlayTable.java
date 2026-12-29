@@ -8,8 +8,10 @@ import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
 import io.github.aldepe.taverna.tabletop.domain.Blow;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
@@ -20,13 +22,11 @@ import io.github.aldepe.taverna.tabletop.domain.Drawing;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent;
 import io.github.aldepe.taverna.tabletop.domain.TableNews;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import io.github.aldepe.taverna.tabletop.domain.Viewer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -83,6 +83,8 @@ final class PlayTable {
     final Drawings drawings = new Drawings();
     final Hands hands = new Hands();
     final Images images = new Images();
+    /** The campaigns where another module has been told that there is a map in front of everybody. */
+    final List<CampaignId> mapShown = new ArrayList<>();
     /** What has been told, before deciding who can know it. */
     final List<TableEvent> told = new ArrayList<>();
 
@@ -444,6 +446,11 @@ final class PlayTable {
         @Override
         public MapImage keepMap(CampaignId campaign, String name, byte[] image, byte[] small) {
             return new MapImage(ImageId.random(), 2400, 1500);
+        }
+
+        @Override
+        public ImageId keepPicture(CampaignId campaign, String name, byte[] image, byte[] small) {
+            throw new UnsupportedOperationException("The table has no pictures");
         }
 
         @Override
