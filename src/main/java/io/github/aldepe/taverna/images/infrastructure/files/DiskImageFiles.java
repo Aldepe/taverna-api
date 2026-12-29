@@ -19,7 +19,7 @@ import org.springframework.util.FileSystemUtils;
 
 /** A folder for each campaign. The names are identifiers, so nothing that somebody writes ends up in a path. */
 @Component
-class DiskImageFiles implements ImageFilesPort {
+final class DiskImageFiles implements ImageFilesPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(DiskImageFiles.class);
 
