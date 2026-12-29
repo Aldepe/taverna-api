@@ -35,3 +35,9 @@
 **Cause.** With `LOCAL_NETWORK=false` the links lead to `localhost`, which in each device is that same device. The other possibility is that the router has given this PC another address since the link was copied.
 
 **Solution.** Allow the local network if it was closed, start Taverna again and copy the link again. The invitation is still the same, and only its address changes.
+
+## The web could not be built, and its log says EPERM
+
+**Cause.** The windows of `dev.bat` are open. When a new version needs other libraries, npm has to replace files that the development web is using, and Windows does not allow it.
+
+**Solution.** Close those two windows and run `update.bat` again. What was installed keeps working meanwhile.
