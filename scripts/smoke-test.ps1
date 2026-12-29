@@ -78,8 +78,56 @@ function New-Account([hashtable]$Person, [string]$Name, [string]$Invitation) {
     Invoke-Api $Person POST '/accounts' $account
 }
 
+# Sends a map with a picture made here, as the browser of a DM would.
+function Send-Map([hashtable]$Person, [string]$Campaign) {
+    Add-Type -AssemblyName System.Drawing
+    $picture, $about = (Join-Path $TavernaHome 'map.png'), (Join-Path $TavernaHome 'map.json')
+    $drawing = New-Object Drawing.Bitmap 300, 200
+    $drawing.Save($picture, [Drawing.Imaging.ImageFormat]::Png)
+    $drawing.Dispose()
+    $grid = @{ kind = 'SQUARE'; size = 50; x = 0; y = 0; visible = $true; feet = 5 }
+    [IO.File]::WriteAllText($about, (ConvertTo-Json @{ name = 'La costa'; grid = $grid }))
+    $web = "http://localhost:$port"
+    $cookies = $Person.Browser.Cookies.GetCookies($web)
+    $answer = curl.exe --silent --max-time 20 --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
+        --cookie (($cookies | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ') `
+        --form "image=@$picture;type=image/png" --form "small=@$picture;type=image/png" `
+        --form "map=<$about;type=application/json" "$web/api/v1/campaigns/$Campaign/maps"
+    return ($answer | ConvertFrom-Json).id
+}
+
+# Sits somebody at the table of a campaign, with a live connection.
+function Open-Table([hashtable]$Person, [string]$Campaign) {
+    $table = New-Object Net.WebSockets.ClientWebSocket
+    $table.Options.Cookies = $Person.Browser.Cookies
+    $table.Options.AddSubProtocol('v12.stomp')
+    if (-not $table.ConnectAsync("ws://localhost:$port/api/v1/live", [Threading.CancellationToken]::None).Wait(5000)) { throw 'The table did not open' }
+    $token = $Person.Browser.Cookies.GetCookies("http://localhost:$port")['XSRF-TOKEN'].Value
+    foreach ($frame in "CONNECT`naccept-version:1.2`nhost:localhost`nX-XSRF-TOKEN:$token`n`n",
+        "SUBSCRIBE`nid:0`ndestination:/user/queue/news`n`n",
+        "SEND`ndestination:/app/campaigns/$Campaign/enter`n`n{}") {
+        $bytes = [Text.Encoding]::UTF8.GetBytes("$frame`0")
+        $table.SendAsync([ArraySegment[byte]]$bytes, 'Text', $true, [Threading.CancellationToken]::None).Wait(5000) | Out-Null
+    }
+    return $table
+}
+
+# Whether they hear something like this in the next seconds.
+function Test-News([Net.WebSockets.ClientWebSocket]$Table, [string]$Pattern) {
+    $buffer = [ArraySegment[byte]](New-Object byte[] 65536)
+    $heard = ''
+    $deadline = (Get-Date).AddSeconds(8)
+    while ($heard -notmatch $Pattern -and (Get-Date) -lt $deadline) {
+        $next = $Table.ReceiveAsync($buffer, [Threading.CancellationToken]::None)
+        if (-not $next.Wait(8000)) { break }
+        $heard += [Text.Encoding]::UTF8.GetString($buffer.Array, 0, $next.Result.Count)
+    }
+    return $heard -match $Pattern
+}
+
 $problem = $null
 $listener = $null
+$table = $null
 try {
     New-Item -ItemType Directory -Force $ConfigDir | Out-Null
     Set-Content $SettingsFile "PORT=$port", "DB_PORT=$dbPort"
@@ -116,6 +164,14 @@ try {
     Invoke-Api $player POST '/invitations/acceptance' @{ invitation = $secret } | Out-Null
     Assert-That 'a player gets in with the link of the DM' (@(Invoke-Api $dm GET '/campaigns')[0].players -eq 1)
 
+    $map = Send-Map $dm $campaign.id
+    Assert-That 'the DM uploads a map' ([bool]$map)
+    $table = Open-Table $player $campaign.id
+    Assert-That 'the player sits down at the table' (Test-News $table '"type":"PEOPLE"')
+    Assert-That 'and still does not know about the map' ((Get-Refusal { Invoke-Api $player GET "/campaigns/$($campaign.id)/maps/$map" }) -match 'MAP_NOT_FOUND')
+    Invoke-Api $dm PUT "/campaigns/$($campaign.id)/table/map" @{ map = $map } | Out-Null
+    Assert-That 'until it is on the table, and then hears it at once' (Test-News $table "`"type`":`"TABLE`".*$map")
+
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
     Assert-That 'starting twice keeps the one that is running' ($again.Worked -and $again.Text -match 'already running' -and (Get-Server).Id -eq $server.Id)
@@ -141,6 +197,9 @@ try {
     Assert-That 'it starts again, even without the password of the database and with the mail server down' $restart.Worked
     Assert-That 'the data is still there' ((Get-Status).starts -eq 2)
     Assert-That 'nobody has to sign in again' (@(Invoke-Api $player GET '/campaigns')[0].name -eq 'La sombra del faro')
+    $image = (Invoke-Api $player GET "/campaigns/$($campaign.id)/maps/$map").image
+    $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $player.Browser -UseBasicParsing
+    Assert-That 'the map is still on the table, with its image' ($answer.Headers['Content-Type'] -eq 'image/png' -and $answer.RawContentLength -gt 100)
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
     $late = New-Person 'late@example.com'
     $refusal = Get-Refusal { Invoke-Api $late POST '/sign-ups' @{ email = $late.Email; invitation = ($invitation.link -split '#')[1] } }
@@ -160,6 +219,7 @@ try {
     $problem = $_.Exception.Message
 } finally {
     if ($listener) { $listener.Stop() }
+    if ($table) { $table.Dispose() }
     Stop-Server
     cmd /c "docker rm --force $mailServer >nul 2>&1"
     # Only the data of this test: its project has a name of its own.
