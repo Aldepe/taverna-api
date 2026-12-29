@@ -7,6 +7,7 @@ import jakarta.servlet.http.Cookie;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -101,6 +102,11 @@ public class Browser {
             }
         }
         return result;
+    }
+
+    /** For the connections that do not go through the simulated requests. */
+    public Map<String, String> cookies() {
+        return cookies.values().stream().collect(Collectors.toMap(Cookie::getName, Cookie::getValue));
     }
 
     private static String randomAddress() {
