@@ -20,7 +20,7 @@ Somebody signs in once and plays for hours, often from a tablet that other peopl
 - The cookie is `HttpOnly` and `SameSite=Strict`. It is `Secure` when the request arrives through HTTPS.
 - A session ends after 30 days without use and, whatever happens, the browser forgets it after 90.
 - Signing in always creates a new session. Changing the password closes the other ones, and resetting it closes all of them.
-- A session only stores plain texts: who it belongs to, the browser and the time. The rest is read from the database in each request, so an account that is deleted stops working at once, and an update of Spring cannot leave behind sessions that nobody is able to read.
+- A session only stores plain texts: who it belongs to, the browser and an identifier that can be shown. An update of Spring cannot leave behind sessions that nobody is able to read. Deleting an account closes all of them.
 - Every change needs a header that repeats the value of a second cookie, which another website cannot read. Spring checks it and Angular sends it.
 
 ## Why
