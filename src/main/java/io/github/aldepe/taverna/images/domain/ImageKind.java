@@ -3,7 +3,9 @@ package io.github.aldepe.taverna.images.domain;
 /** What an image is for, which says how big it can be. */
 public enum ImageKind {
     MAP(8192, 20),
-    TOKEN(1024, 2);
+    TOKEN(1024, 2),
+    /** Something to look at, such as a landscape, a letter or the door of a tomb. */
+    PICTURE(4096, 10);
 
     private static final int MEGABYTE = 1024 * 1024;
 

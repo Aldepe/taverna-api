@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.CreatureId;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.List;

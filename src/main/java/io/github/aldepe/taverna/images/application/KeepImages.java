@@ -27,13 +27,23 @@ public class KeepImages implements ImageLibrary {
 
     @Override
     public MapImage keepMap(CampaignId campaign, String name, byte[] content, byte[] small) {
-        var image = newImages.keep(campaign, ImageKind.MAP, name, content);
+        var image = keep(campaign, ImageKind.MAP, name, content, small);
+        return new MapImage(image.id(), image.file().width(), image.file().height());
+    }
+
+    @Override
+    public ImageId keepPicture(CampaignId campaign, String name, byte[] content, byte[] small) {
+        return keep(campaign, ImageKind.PICTURE, name, content, small).id();
+    }
+
+    private Image keep(CampaignId campaign, ImageKind kind, String name, byte[] content, byte[] small) {
+        var image = newImages.keep(campaign, kind, name, content);
         // The small one is given to the browsers too, and with the type of the other one.
         if (Image.checked(ImageKind.TOKEN, small).format() != image.file().format()) {
             throw new RefusedException(ImageProblem.NOT_AN_IMAGE);
         }
         files.save(image, Version.SMALL, small);
-        return new MapImage(image.id(), image.file().width(), image.file().height());
+        return image;
     }
 
     @Override

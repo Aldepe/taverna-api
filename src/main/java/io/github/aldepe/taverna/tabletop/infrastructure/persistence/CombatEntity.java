@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;

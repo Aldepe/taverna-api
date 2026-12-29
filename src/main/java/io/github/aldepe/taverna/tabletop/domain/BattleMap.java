@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.tabletop.domain;
 
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Texts;
 import java.time.Instant;
 import java.util.Objects;

@@ -18,7 +18,8 @@ class ArchitectureTest {
         "io.github.aldepe.taverna.identity",
         "io.github.aldepe.taverna.campaigns",
         "io.github.aldepe.taverna.images",
-        "io.github.aldepe.taverna.live"
+        "io.github.aldepe.taverna.live",
+        "io.github.aldepe.taverna.tabletop"
     };
 
     @ArchTest

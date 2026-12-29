@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.application.Draw.NewDrawing;
@@ -40,7 +41,6 @@ import io.github.aldepe.taverna.tabletop.domain.HealthRules;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.Look;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
 import io.github.aldepe.taverna.tabletop.domain.SeenToken;
@@ -553,7 +553,8 @@ class TableRulesTest {
     }
 
     private void show(AccountId who, MapId map) {
-        new ShowMap(table.desk, table.heldTokens, table.told::add).execute(campaign, who, Optional.of(map));
+        new ShowMap(table.desk, table.heldTokens, table.told::add, List.of(table.mapShown::add))
+                .execute(campaign, who, Optional.of(map));
     }
 
     private void letPlayersDraw(AccountId who, boolean allowed) {
