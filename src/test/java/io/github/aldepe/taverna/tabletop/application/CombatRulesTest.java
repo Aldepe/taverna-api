@@ -433,6 +433,23 @@ class CombatRulesTest {
     }
 
     @Test
+    void whatIsOfAnotherCampaignCannotBeTouchedFromThisOne() {
+        var foreign = Creatures.monster(CampaignId.random(), "Dragón", 200, 0);
+        var struck = foreign.struck(new BlowId(UUID.randomUUID()), BlowKind.HURT, 50, STRANGER, CLOCK.instant());
+        table.creatures.add(struck.creature());
+        table.blows.add(foreign, struck.blow());
+
+        strike().undo(campaign, coast, DM, List.of(struck.blow().id()));
+        new DeleteCharacter(table.desk, table.pieces, table.creatures, table.tokens)
+                .execute(campaign, DM, foreign.id());
+
+        // Not even with an error, which would say that there is such a thing.
+        assertThat(table.creatures.find(foreign.id())).contains(struck.creature());
+        assertThat(table.blows.find(struck.blow().id())).get().matches(blow -> !blow.undone());
+        assertThat(table.told).isEmpty();
+    }
+
+    @Test
     void takingATokenAwayInItsTurnGivesTheTurnToTheNextOne() {
         begin();
         pass(DM, null, 0);
