@@ -2,3 +2,15 @@
 springdoc:
   api-docs:
     enabled: true
+
+spring:
+  mail:
+    # TestMail replaces it, but there has to be something here for Spring to prepare the mail.
+    host: localhost
+  testcontainers:
+    beans:
+      startup: parallel
+
+taverna:
+  public-url: http://192.168.1.20:8100
+  mail-from: taverna@example.com

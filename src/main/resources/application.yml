@@ -12,18 +12,42 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  session:
+    timeout: 30d
+    jdbc:
+      # Flyway creates the tables.
+      initialize-schema: never
+      cleanup-cron: "0 0 * * * *"
+  mail:
+    properties:
+      # Without these limits, a mail server that does not answer would keep people waiting forever.
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 server:
   port: ${TAVERNA_PORT:8100}
   # Only this PC can connect, unless the local network is allowed in the settings.
   address: ${TAVERNA_ADDRESS:127.0.0.1}
   shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        name: taverna_session
+        http-only: true
+        same-site: strict
+        # The server closes a session after 30 days without use. This is the limit even if it is used every day.
+        max-age: 90d
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+  health:
+    mail:
+      # Anybody can ask for the health, and each time it would sign in to the mail server.
+      enabled: false
   endpoint:
     health:
       show-details: never
