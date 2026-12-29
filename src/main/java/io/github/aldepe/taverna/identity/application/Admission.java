@@ -15,10 +15,15 @@ final class Admission {
         this.invitations = invitations;
     }
 
-    void check(String invitation) {
-        if (!hasInvitation(invitation) && !accounts.isEmpty()) {
+    /** Gives back the invitation only if it works, because it goes in the message. */
+    String check(String invitation) {
+        if (hasInvitation(invitation)) {
+            return invitation;
+        }
+        if (!accounts.isEmpty()) {
             throw new RefusedException(AccountProblem.INVITATION_NEEDED);
         }
+        return null;
     }
 
     /** Two people who arrive at the same time cannot both be the first. */
