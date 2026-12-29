@@ -35,8 +35,13 @@ The other ways of hiding things ask the web not to show them, and that is not hi
 
 Asking for the whole map again looks wasteful, but it is some hundreds of kilobytes at most, because the images are already in the browser. A list of missed changes would be a second way of getting to the same place, and one day they would not agree.
 
+## How it goes
+
+With six people moving tokens at once on the PC where this was written, the others see each step of a token after 4 ms, and where it is finally left, once it is saved, after 35. Nineteen times out of twenty it is less than 8 and 56.
+
 ## What it costs
 
 - Who is at the table and what is in each hand lives in the memory of the server. If it restarts, everybody comes back by themselves in a few seconds. With several servers, both would have to go to something shared, such as Redis, and the simple broker would give way to RabbitMQ.
 - Five people at a table mean up to five messages for each change. They are small, and it is the price of not having to trust anybody.
+- A connection that freezes without closing takes about ten seconds to be noticed, because that is only known when three heartbeats are missing.
 - What somebody was doing at the exact moment of the cut can be refused when they come back, if another person has touched the same token meanwhile.

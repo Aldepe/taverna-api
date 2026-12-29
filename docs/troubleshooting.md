@@ -24,6 +24,12 @@
 
 **Solution.** Create another app password, leave `MAIL_HOST` empty in `config\settings.txt` and start Taverna: it asks for the account again. The accounts, the sessions and the campaigns are not affected.
 
+## The table says that this browser cannot draw the map
+
+**Cause.** The map is drawn by the graphics card, and the browser is not using it. In Edge and in Chrome that happens with the setting "Use graphics acceleration when available" turned off, or with a very old driver.
+
+**Solution.** Turn that setting on, in the section System, and open the browser again. The page `edge://gpu` or `chrome://gpu` has to say that WebGL is accelerated.
+
 ## An invitation does not open in another device
 
 **Cause.** With `LOCAL_NETWORK=false` the links lead to `localhost`, which in each device is that same device. The other possibility is that the router has given this PC another address since the link was copied.

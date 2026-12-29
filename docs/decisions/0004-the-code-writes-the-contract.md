@@ -27,4 +27,4 @@ One person writes both sides, so there is nobody to negotiate a contract with be
 ## What it costs
 
 - A change in the API takes two steps: accept it here and bring it to the web with `npm run api:update`.
-- It covers REST. The messages in real time will need their own answer when they exist.
+- OpenAPI only knows about requests and answers. The messages in real time (0008) are in the file too, among the types, so the web also generates them from there. What the file cannot say is where each one travels.
