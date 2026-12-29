@@ -2,6 +2,9 @@ package io.github.aldepe.taverna.tabletop.domain;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CombatSeen;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.SeenBlow;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,13 +14,13 @@ public sealed interface TableEvent {
     CampaignId campaign();
 
     /**
-     * What this person gets to know about it: the same, something else or nothing. Everything that is kept from the
-     * players is kept here and in {@link MapContents#seenBy}.
+     * What this person gets to know about it: all of it, a part or nothing. Everything that is kept from the players is
+     * kept here and in {@link MapContents#seenBy}.
      */
-    Optional<? extends TableEvent> seenBy(Viewer viewer);
+    Optional<? extends TableNews> seenBy(Viewer viewer);
 
-    /** There is another map on the table, or none, or the DM has changed who can draw. */
-    record TableChanged(GameTable table) implements TableEvent {
+    /** There is another map on the table, or none, or the DM has changed what is allowed. */
+    record TableChanged(GameTable table) implements TableEvent, TableNews {
 
         @Override
         public CampaignId campaign() {
@@ -42,7 +45,7 @@ public sealed interface TableEvent {
     }
 
     /** It has another name or another grid. */
-    record MapChanged(OpenMap map, long stamp) implements MapEvent {
+    record MapChanged(OpenMap map, long stamp) implements MapEvent, TableNews {
 
         @Override
         public Optional<MapChanged> seenBy(Viewer viewer) {
@@ -50,23 +53,63 @@ public sealed interface TableEvent {
         }
     }
 
-    /** There is a new token, or one has changed. Without a before, it is new. */
-    record TokenChanged(OpenMap map, long stamp, AccountId by, Optional<Token> before, Token token)
+    /**
+     * There is a new token, or something has changed about one or about its creature. Without a before, it is new. If a
+     * blow has changed it, here it is.
+     */
+    record TokenChanged(
+            OpenMap map,
+            long stamp,
+            AccountId by,
+            Optional<Token> before,
+            Token token,
+            HealthRules rules,
+            Optional<Blow> blow)
             implements MapEvent {
 
+        /** Whoever would see the same as before does not even find out that something has changed. */
         @Override
-        public Optional<MapEvent> seenBy(Viewer viewer) {
+        public Optional<TableNews> seenBy(Viewer viewer) {
             if (!map.visibleTo(viewer)) {
                 return Optional.empty();
             }
-            if (token.visibleTo(viewer)) {
-                return Optional.of(this);
+            var old = before.filter(it -> it.visibleTo(viewer));
+            if (!token.visibleTo(viewer)) {
+                return old.map(it -> new TokenGone(map, stamp, by, it));
             }
-            return before.filter(old -> old.visibleTo(viewer)).map(old -> new TokenGone(map, stamp, by, old));
+            var seen = token.seenBy(viewer, rules);
+            var strike = blow.flatMap(it -> seenBy(viewer, it));
+            var isTheSame = strike.isEmpty()
+                    && old.filter(it -> it.seenBy(viewer, rules).equals(seen)).isPresent();
+            return isTheSame ? Optional.empty() : Optional.of(new TokenSeen(map, stamp, by, seen, strike));
+        }
+
+        private Optional<SeenBlow> seenBy(Viewer viewer, Blow it) {
+            return switch (token.creature().howItIsShownTo(viewer, rules)) {
+                case NOTHING -> Optional.empty();
+                case WORD, BAR -> Optional.of(new SeenBlow(it.kind(), Optional.empty()));
+                case NUMBERS -> Optional.of(new SeenBlow(it.kind(), Optional.of(it.amount())));
+            };
         }
     }
 
-    record TokenGone(OpenMap map, long stamp, AccountId by, Token token) implements MapEvent {
+    /** Nothing has happened to the token, but now the DM lets the players know more about its health, or less. */
+    record HealthRulesChanged(OpenMap map, long stamp, AccountId by, Token token, HealthRules before, HealthRules rules)
+            implements MapEvent {
+
+        @Override
+        public Optional<TableNews> seenBy(Viewer viewer) {
+            if (!map.visibleTo(viewer) || !token.visibleTo(viewer)) {
+                return Optional.empty();
+            }
+            var seen = token.seenBy(viewer, rules);
+            return seen.equals(token.seenBy(viewer, before))
+                    ? Optional.empty()
+                    : Optional.of(new TokenSeen(map, stamp, by, seen, Optional.empty()));
+        }
+    }
+
+    record TokenGone(OpenMap map, long stamp, AccountId by, Token token) implements MapEvent, TableNews {
 
         @Override
         public Optional<TokenGone> seenBy(Viewer viewer) {
@@ -75,7 +118,7 @@ public sealed interface TableEvent {
     }
 
     /** Somebody has it in the hand, and by now it is there. Nothing is saved until they put it down. */
-    record TokenHeld(OpenMap map, AccountId by, Token token, Point at) implements MapEvent {
+    record TokenHeld(OpenMap map, AccountId by, Token token, Point at) implements MapEvent, TableNews {
 
         @Override
         public Optional<TokenHeld> seenBy(Viewer viewer) {
@@ -83,7 +126,7 @@ public sealed interface TableEvent {
         }
     }
 
-    record TokenLetGo(OpenMap map, Token token) implements MapEvent {
+    record TokenLetGo(OpenMap map, Token token) implements MapEvent, TableNews {
 
         @Override
         public Optional<TokenLetGo> seenBy(Viewer viewer) {
@@ -91,7 +134,20 @@ public sealed interface TableEvent {
         }
     }
 
-    record DrawingAdded(OpenMap map, long stamp, Drawing drawing) implements MapEvent {
+    /** It has begun, it has ended or something is different in it. */
+    record CombatChanged(OpenMap map, long stamp, Optional<Combat> before, Optional<Combat> after) implements MapEvent {
+
+        /** A player gets nothing about what happens among the ones who are hidden. */
+        @Override
+        public Optional<CombatSeen> seenBy(Viewer viewer) {
+            var seen = after.flatMap(combat -> combat.seenBy(viewer));
+            return map.visibleTo(viewer) && !seen.equals(before.flatMap(combat -> combat.seenBy(viewer)))
+                    ? Optional.of(new CombatSeen(map, stamp, seen))
+                    : Optional.empty();
+        }
+    }
+
+    record DrawingAdded(OpenMap map, long stamp, Drawing drawing) implements MapEvent, TableNews {
 
         @Override
         public Optional<DrawingAdded> seenBy(Viewer viewer) {
@@ -99,7 +155,7 @@ public sealed interface TableEvent {
         }
     }
 
-    record DrawingsErased(OpenMap map, long stamp, List<Drawing> drawings) implements MapEvent {
+    record DrawingsErased(OpenMap map, long stamp, List<Drawing> drawings) implements MapEvent, TableNews {
 
         public DrawingsErased {
             drawings = List.copyOf(drawings);
@@ -116,7 +172,7 @@ public sealed interface TableEvent {
     }
 
     /** Somebody wants the others to look there. It is not saved. */
-    record PlacePointed(OpenMap map, AccountId by, Point at) implements MapEvent {
+    record PlacePointed(OpenMap map, AccountId by, Point at) implements MapEvent, TableNews {
 
         @Override
         public Optional<PlacePointed> seenBy(Viewer viewer) {

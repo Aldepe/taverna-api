@@ -4,31 +4,24 @@ import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
-import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.util.Optional;
 
 /** Makes it look somewhere else. Whoever plays with a token can also do it. */
 @UseCase
 public class TurnToken {
 
     private final Desk desk;
-    private final TokenRepositoryPort tokens;
-    private final TableEventsPort events;
+    private final Pieces pieces;
 
-    TurnToken(Desk desk, TokenRepositoryPort tokens, TableEventsPort events) {
+    TurnToken(Desk desk, Pieces pieces) {
         this.desk = desk;
-        this.tokens = tokens;
-        this.events = events;
+        this.pieces = pieces;
     }
 
     public void execute(CampaignId campaign, MapId id, AccountId who, TokenId which, int degrees, int version) {
         var turn = desk.turnOf(campaign, who);
-        var map = turn.open(id);
-        var token = Desk.tokenOn(map, which, turn.viewer(), tokens);
-        Desk.mustObey(token, turn.viewer());
-        Desk.mustBeVersion(token, version);
-        var saved = tokens.save(token.turnedTo(degrees));
-        events.publish(new TokenChanged(map, turn.stamp(), who, Optional.of(token), saved));
+        var token = turn.ownTokenOn(turn.open(id), which);
+        Desk.mustBeVersion(token.version(), version);
+        pieces.save(turn, token, token.turnedTo(degrees));
     }
 }

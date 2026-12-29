@@ -1,0 +1,86 @@
+package io.github.aldepe.taverna.tabletop.infrastructure.view;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
+import io.github.aldepe.taverna.tabletop.domain.CreatureId;
+import io.github.aldepe.taverna.tabletop.domain.Look;
+import io.github.aldepe.taverna.tabletop.domain.SeenCreature;
+import io.github.aldepe.taverna.tabletop.domain.Stats;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Whoever cannot know something about it does not get it. */
+@JsonInclude(Include.NON_NULL)
+public record CreatureView(
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "The web chooses it") @NotNull
+        UUID id,
+
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 200)
+        String name,
+
+        @Schema(description = "Missing when it only has its letter")
+        UUID image,
+
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "How many squares it takes up on each side")
+        double size,
+
+        @Schema(description = "The account that plays with it. When it is missing, only the DM does")
+        UUID owner,
+
+        @Schema(description = "Missing when nobody counts it, or when whoever asks cannot know anything about it")
+        HealthView health,
+
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Without any points left. Everybody can tell")
+        boolean fallen,
+
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 15)
+        List<@NotNull @Valid StateView> states,
+
+        @Valid SheetView sheet) {
+
+    public static CreatureView of(SeenCreature seen) {
+        return new CreatureView(
+                seen.id().value(),
+                seen.look().name(),
+                seen.look().image().map(ImageId::value).orElse(null),
+                seen.look().size(),
+                seen.look().owner().map(AccountId::value).orElse(null),
+                seen.health().map(HealthView::of).orElse(null),
+                seen.fallen(),
+                seen.states().stream().map(StateView::of).toList(),
+                seen.sheet().map(SheetView::of).orElse(null));
+    }
+
+    /** The other way round, for a new one or for one that comes back. */
+    public Creature toCreature(CampaignId campaign) {
+        var secrets = Optional.ofNullable(sheet).map(SheetView::secrets);
+        return new Creature(
+                new CreatureId(id),
+                campaign,
+                look(name, image, size, owner),
+                Optional.ofNullable(health).map(HealthView::toHealth),
+                Optional.ofNullable(sheet).map(SheetView::toStats).orElse(Stats.UNKNOWN),
+                states.stream().map(StateView::toState).toList(),
+                secrets.map(SheetView.SecretsView::notes).orElse(""),
+                secrets.map(SheetView.SecretsView::shown),
+                0);
+    }
+
+    public static Look look(String name, UUID image, double size, UUID owner) {
+        return new Look(
+                name,
+                Optional.ofNullable(image).map(ImageId::new),
+                size,
+                Optional.ofNullable(owner).map(AccountId::new));
+    }
+}

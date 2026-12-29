@@ -9,12 +9,14 @@ import org.springframework.data.jpa.repository.Query;
 interface TokenJpaRepository extends JpaRepository<TokenEntity, UUID> {
 
     /** Always in the same order, so that two tokens on the same square do not take turns on top. */
-    List<TokenEntity> findByMapIdOrderById(UUID mapId);
+    @Query("select t from TokenEntity t join fetch t.creature where t.mapId = :map order by t.id")
+    List<TokenEntity> findOn(UUID map);
 
-    @Query("""
-            select t from TokenEntity t join BattleMapEntity m on m.id = t.mapId
-            where m.campaignId = :campaign and t.ownerId = :owner""")
-    List<TokenEntity> findByCampaignAndOwner(UUID campaign, UUID owner);
+    @Query("select t from TokenEntity t join fetch t.creature where t.id in :ids")
+    List<TokenEntity> findThese(List<UUID> ids);
+
+    @Query("select t from TokenEntity t join fetch t.creature c where c.id = :creature order by t.id")
+    List<TokenEntity> findOf(UUID creature);
 
     int countByMapId(UUID mapId);
 

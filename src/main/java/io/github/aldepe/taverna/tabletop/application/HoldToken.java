@@ -20,13 +20,11 @@ import io.github.aldepe.taverna.tabletop.domain.TokenId;
 public class HoldToken {
 
     private final Desk desk;
-    private final TokenRepositoryPort tokens;
     private final HandsPort hands;
     private final TableEventsPort events;
 
-    HoldToken(Desk desk, TokenRepositoryPort tokens, HandsPort hands, TableEventsPort events) {
+    HoldToken(Desk desk, HandsPort hands, TableEventsPort events) {
         this.desk = desk;
-        this.tokens = tokens;
         this.hands = hands;
         this.events = events;
     }
@@ -34,11 +32,9 @@ public class HoldToken {
     /** It waits for its turn like the changes, so that nothing about the token changes while it is being taken. */
     public void take(CampaignId campaign, MapId id, Hand who, TokenId which) {
         var turn = desk.turnOf(campaign, who.account());
-        var viewer = turn.viewer();
         var map = turn.open(id);
-        var token = Desk.tokenOn(map, which, viewer, tokens);
-        Desk.mustObey(token, viewer);
-        if (!hands.take(new Held(map, token, who, viewer))) {
+        var token = turn.ownTokenOn(map, which);
+        if (!hands.take(new Held(map, token, who, turn.viewer()))) {
             throw new RefusedException(TabletopProblem.TOKEN_IN_ANOTHER_HAND);
         }
         events.publish(new TokenHeld(map, who.account(), token, token.at()));

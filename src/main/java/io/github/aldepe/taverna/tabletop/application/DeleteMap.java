@@ -8,19 +8,27 @@ import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TableChanged;
 import java.util.Optional;
 
-/** With its image, its tokens and its drawings. If it was on the table, the table stays empty. */
+/** With its image, its drawings and its tokens, although the characters stay in the campaign. If it was on the table, the table stays empty. */
 @UseCase
 public class DeleteMap {
 
     private final Desk desk;
     private final BattleMapRepositoryPort maps;
+    private final CreatureRepositoryPort creatures;
     private final HandsPort hands;
     private final ImageLibrary images;
     private final TableEventsPort events;
 
-    DeleteMap(Desk desk, BattleMapRepositoryPort maps, HandsPort hands, ImageLibrary images, TableEventsPort events) {
+    DeleteMap(
+            Desk desk,
+            BattleMapRepositoryPort maps,
+            CreatureRepositoryPort creatures,
+            HandsPort hands,
+            ImageLibrary images,
+            TableEventsPort events) {
         this.desk = desk;
         this.maps = maps;
+        this.creatures = creatures;
         this.hands = hands;
         this.images = images;
         this.events = events;
@@ -36,6 +44,7 @@ public class DeleteMap {
                 .filter(held -> held.map().id().equals(id))
                 .forEach(held -> hands.letGo(held.token().id()));
         maps.delete(id);
+        creatures.deleteAbandoned(campaign);
         images.delete(open.map().image());
     }
 }

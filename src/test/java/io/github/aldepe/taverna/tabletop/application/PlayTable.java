@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.campaigns.Seat;
 import io.github.aldepe.taverna.images.ImageLibrary;
@@ -9,23 +11,34 @@ import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
+import io.github.aldepe.taverna.tabletop.domain.Blow;
+import io.github.aldepe.taverna.tabletop.domain.BlowId;
+import io.github.aldepe.taverna.tabletop.domain.Combat;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
+import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Drawing;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
+import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent;
+import io.github.aldepe.taverna.tabletop.domain.TableNews;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
+import io.github.aldepe.taverna.tabletop.domain.Viewer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** A table for the tests of the rules: a campaign with its DM and two players, and everything in memory. */
 final class PlayTable {
@@ -62,16 +75,29 @@ final class PlayTable {
     final Seats seats = new Seats();
     final Tables tables = new Tables();
     final Maps maps = new Maps();
+    final Creatures creatures = new Creatures();
     final Tokens tokens = new Tokens();
+    final Combats combats = new Combats();
+    final Blows blows = new Blows();
+    final Dice dice = new Dice();
     final Drawings drawings = new Drawings();
     final Hands hands = new Hands();
     final Images images = new Images();
     /** What has been told, before deciding who can know it. */
     final List<TableEvent> told = new ArrayList<>();
 
-    final Desk desk = new Desk(seats, tables, maps, CLOCK);
-    final TokenLooks looks = new TokenLooks(seats, images);
+    final Desk desk = new Desk(seats, tables, maps, tokens, CLOCK);
+    final Looks looks = new Looks(seats, images);
     final HeldTokens heldTokens = new HeldTokens(hands, told::add);
+    final Pieces pieces = new Pieces(tokens, creatures, combats, hands, heldTokens, told::add);
+
+    /** What has been told, as it gets to this person. */
+    List<TableNews> heardBy(AccountId who) {
+        var viewer = new Viewer(who, who.equals(DM));
+        return told.stream()
+                .<TableNews>flatMap(event -> event.seenBy(viewer).stream())
+                .toList();
+    }
 
     static final class Seats implements CampaignSeats {
 
@@ -171,27 +197,80 @@ final class PlayTable {
         }
     }
 
-    static final class Tokens implements TokenRepositoryPort {
+    final class Creatures implements CreatureRepositoryPort {
 
-        private final Map<TokenId, Token> saved = new LinkedHashMap<>();
+        private final Map<CreatureId, Creature> saved = new LinkedHashMap<>();
 
         @Override
-        public Optional<Token> find(TokenId id) {
+        public Optional<Creature> find(CreatureId id) {
             return Optional.ofNullable(saved.get(id));
         }
 
         @Override
-        public List<Token> on(MapId map) {
+        public List<Creature> charactersIn(CampaignId campaign) {
+            return saved.values().stream().filter(Creature::isCharacter).toList();
+        }
+
+        @Override
+        public List<Creature> of(CampaignId campaign, AccountId owner) {
             return saved.values().stream()
-                    .filter(token -> token.map().equals(map))
+                    .filter(creature -> creature.belongsTo(owner))
                     .toList();
         }
 
         @Override
-        public List<Token> of(CampaignId campaign, AccountId owner) {
+        public int count(CampaignId campaign) {
+            return saved.size();
+        }
+
+        @Override
+        public void add(Creature creature) {
+            saved.put(creature.id(), creature);
+        }
+
+        @Override
+        public void save(Creature creature) {
+            assertThat(saved.replace(creature.id(), creature)).isNotNull();
+        }
+
+        @Override
+        public void delete(CreatureId id) {
+            saved.remove(id);
+            tokens.saved.values().removeIf(token -> token.creature().id().equals(id));
+        }
+
+        @Override
+        public void deleteAbandoned(CampaignId campaign) {
+            saved.values()
+                    .removeIf(creature ->
+                            !creature.isCharacter() && tokens.of(creature.id()).isEmpty());
+        }
+    }
+
+    /** As in the database, a token always comes with its creature as it is now. */
+    final class Tokens implements TokenRepositoryPort {
+
+        private final Map<TokenId, Token> saved = new LinkedHashMap<>();
+
+        private Stream<Token> all() {
             return saved.values().stream()
-                    .filter(token -> token.owner().filter(owner::equals).isPresent())
-                    .toList();
+                    .map(token -> token.standingFor(
+                            creatures.find(token.creature().id()).orElseThrow()));
+        }
+
+        @Override
+        public Optional<Token> find(TokenId id) {
+            return all().filter(token -> token.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<Token> on(MapId map) {
+            return all().filter(token -> token.map().equals(map)).toList();
+        }
+
+        @Override
+        public List<Token> of(CreatureId creature) {
+            return all().filter(token -> token.creature().id().equals(creature)).toList();
         }
 
         @Override
@@ -209,12 +288,9 @@ final class PlayTable {
             var next = new Token(
                     token.id(),
                     token.map(),
-                    token.name(),
-                    token.image(),
+                    token.creature(),
                     token.at(),
-                    token.size(),
                     token.rotation(),
-                    token.owner(),
                     token.hidden(),
                     token.version() + 1);
             saved.put(token.id(), next);
@@ -224,6 +300,64 @@ final class PlayTable {
         @Override
         public void delete(TokenId id) {
             saved.remove(id);
+        }
+    }
+
+    final class Combats implements CombatRepositoryPort {
+
+        private final Map<MapId, Combat> saved = new HashMap<>();
+
+        @Override
+        public Optional<Combat> on(MapId map) {
+            return Optional.ofNullable(saved.get(map))
+                    .map(combat -> new Combat(
+                            map,
+                            combat.fighters().stream()
+                                    .map(fighter -> new Fighter(
+                                            tokens.find(fighter.token().id()).orElseThrow(), fighter.initiative()))
+                                    .toList(),
+                            combat.turns()));
+        }
+
+        @Override
+        public void save(Combat combat) {
+            saved.put(combat.map(), combat);
+        }
+
+        @Override
+        public void delete(MapId map) {
+            saved.remove(map);
+        }
+    }
+
+    static final class Blows implements BlowRepositoryPort {
+
+        final Map<BlowId, Blow> saved = new LinkedHashMap<>();
+
+        @Override
+        public Optional<Blow> find(BlowId id) {
+            return Optional.ofNullable(saved.get(id));
+        }
+
+        @Override
+        public void add(Creature creature, Blow blow) {
+            assertThat(saved.put(blow.id(), blow)).isNull();
+        }
+
+        @Override
+        public void undo(BlowId id) {
+            saved.computeIfPresent(id, (same, blow) -> blow.undoneNow());
+        }
+    }
+
+    /** It gives these numbers one after the other. */
+    static final class Dice implements DicePort {
+
+        final Deque<Integer> next = new ArrayDeque<>();
+
+        @Override
+        public int d20() {
+            return next.removeFirst();
         }
     }
 

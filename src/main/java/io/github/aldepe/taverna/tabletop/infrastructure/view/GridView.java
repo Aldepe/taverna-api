@@ -21,15 +21,15 @@ public record GridView(
         @Schema(requiredMode = RequiredMode.REQUIRED) double y,
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean visible,
 
-        @Schema(requiredMode = RequiredMode.REQUIRED, description = "How many feet each one is in the game")
-        int feet) {
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "How many metres each one is in the game")
+        double metres) {
 
     public static GridView of(Grid grid) {
         return new GridView(
-                grid.kind(), grid.size(), grid.start().x(), grid.start().y(), grid.visible(), grid.feet());
+                grid.kind(), grid.size(), grid.start().x(), grid.start().y(), grid.visible(), grid.metres());
     }
 
     public Grid toGrid() {
-        return new Grid(kind, size, new Point(x, y), visible, feet);
+        return new Grid(kind, size, new Point(x, y), visible, metres);
     }
 }

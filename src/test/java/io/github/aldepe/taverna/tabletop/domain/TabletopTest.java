@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TabletopTest {
 
     private static final Instant NOW = Instant.parse("2026-12-29T18:00:00Z");
-    private static final Grid GRID = new Grid(GridKind.SQUARE, 100, new Point(0, 0), true, 5);
+    private static final Grid GRID = new Grid(GridKind.SQUARE, 100, new Point(0, 0), true, 1.5);
 
     @ParameterizedTest
     @CsvSource({"500, 300, 500, 300", "-20, 300, 0, 300", "2500, 1501, 2400, 1500"})
@@ -42,34 +42,37 @@ class TabletopTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0, 5", "7.9, 5", "4097, 5", "NaN, 5", "100, 0", "100, 6000"})
-    void aGridHasToFitTheMap(double size, int feet) {
-        refused(() -> new Grid(GridKind.HEX_ROWS, size, new Point(0, 0), true, feet), GRID_NOT_VALID);
+    @CsvSource({"0, 1.5", "7.9, 1.5", "4097, 1.5", "NaN, 1.5", "100, 0", "100, -1.5", "100, 10001", "100, NaN"})
+    void aGridHasToFitTheMap(double size, double metres) {
+        refused(() -> new Grid(GridKind.HEX_ROWS, size, new Point(0, 0), true, metres), GRID_NOT_VALID);
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0.5, 1, 2, 3, 4, 10})
     void aTokenTakesUpHalfASquareOrSeveral(double size) {
-        assertThat(token("Trasgo", size, 0).size()).isEqualTo(size);
+        assertThat(look("Trasgo", size).size()).isEqualTo(size);
     }
 
     @ParameterizedTest
     @ValueSource(doubles = {0, -1, 0.25, 1.5, 11, Double.NaN})
     void butNotAnyOtherSize(double size) {
-        refused(() -> token("Trasgo", size, 0), TOKEN_NOT_VALID);
+        refused(() -> look("Trasgo", size), TOKEN_NOT_VALID);
     }
 
     @Test
     void aTokenNeedsAShortName() {
-        refused(() -> token("  ", 1, 0), TOKEN_NOT_VALID);
-        refused(() -> token("x".repeat(41), 1, 0), TOKEN_NOT_VALID);
-        assertThat(token("  Sir   Aldric ", 1, 0).name()).isEqualTo("Sir Aldric");
+        refused(() -> look("  ", 1), TOKEN_NOT_VALID);
+        refused(() -> look("x".repeat(41), 1), TOKEN_NOT_VALID);
+        assertThat(look("  Sir   Aldric ", 1).name()).isEqualTo("Sir Aldric");
     }
 
     @ParameterizedTest
     @CsvSource({"45, 45", "360, 0", "405, 45", "-90, 270"})
     void aTurnIsAlwaysLessThanAFullOne(int degrees, int rotation) {
-        assertThat(token("Trasgo", 1, degrees).rotation()).isEqualTo(rotation);
+        var token = Creatures.on(
+                new MapId(UUID.randomUUID()), Creatures.monster(CampaignId.random(), "Trasgo", 7, 2), false);
+
+        assertThat(token.turnedTo(degrees).rotation()).isEqualTo(rotation);
     }
 
     @ParameterizedTest
@@ -106,18 +109,8 @@ class TabletopTest {
         assertThat(second.stamp()).isEqualTo(first.stamp() + 1);
     }
 
-    private static Token token(String name, double size, int rotation) {
-        return new Token(
-                new TokenId(UUID.randomUUID()),
-                new MapId(UUID.randomUUID()),
-                name,
-                Optional.empty(),
-                new Point(50, 50),
-                size,
-                rotation,
-                Optional.empty(),
-                false,
-                0);
+    private static Look look(String name, double size) {
+        return new Look(name, Optional.empty(), size, Optional.empty());
     }
 
     private static Drawing drawing(DrawingKind kind, int points, String words) {

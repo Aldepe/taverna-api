@@ -1,0 +1,133 @@
+package io.github.aldepe.taverna.tabletop.application;
+
+import io.github.aldepe.taverna.shared.Helper;
+import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.tabletop.domain.Blow;
+import io.github.aldepe.taverna.tabletop.domain.Combat;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
+import io.github.aldepe.taverna.tabletop.domain.OpenMap;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.CombatChanged;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenGone;
+import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
+import io.github.aldepe.taverna.tabletop.domain.Token;
+import java.util.Optional;
+
+/**
+ * Saves what changes about a creature, a token or a combat and tells it wherever it can be seen. The three of them hang
+ * together: a creature has a token on each map, the token can be in somebody's hand, and a combat only shows to each
+ * player the ones that they can see.
+ */
+@Helper
+final class Pieces {
+
+    private final TokenRepositoryPort tokens;
+    private final CreatureRepositoryPort creatures;
+    private final CombatRepositoryPort combats;
+    private final HandsPort hands;
+    private final HeldTokens heldTokens;
+    private final TableEventsPort events;
+
+    Pieces(
+            TokenRepositoryPort tokens,
+            CreatureRepositoryPort creatures,
+            CombatRepositoryPort combats,
+            HandsPort hands,
+            HeldTokens heldTokens,
+            TableEventsPort events) {
+        this.tokens = tokens;
+        this.creatures = creatures;
+        this.combats = combats;
+        this.hands = hands;
+        this.heldTokens = heldTokens;
+        this.events = events;
+    }
+
+    void save(Desk.Turn turn, Creature before, Creature after) {
+        save(turn, before, after, Optional.empty());
+    }
+
+    void save(Desk.Turn turn, Creature before, Creature after, Optional<Blow> blow) {
+        if (before.equals(after) && blow.isEmpty()) {
+            return;
+        }
+        creatures.save(after);
+        for (var token : tokens.of(after.id())) {
+            tell(turn, token.standingFor(before), token.standingFor(after), blow);
+        }
+    }
+
+    void save(Desk.Turn turn, Token before, Token after) {
+        tell(turn, before, tokens.save(after), Optional.empty());
+    }
+
+    private void tell(Desk.Turn turn, Token before, Token after, Optional<Blow> blow) {
+        var map = turn.mapOf(after);
+        heldTokens.changed(map, after);
+        events.publish(new TokenChanged(
+                map,
+                turn.stamp(),
+                turn.viewer().account(),
+                Optional.of(before),
+                after,
+                turn.table().healthRules(),
+                blow));
+        var otherEyes = before.hidden() != after.hidden()
+                || !before.creature()
+                        .look()
+                        .owner()
+                        .equals(after.creature().look().owner());
+        if (otherEyes) {
+            combats.on(map.id())
+                    .ifPresent(combat ->
+                            save(turn, map, Optional.of(combat.with(before)), Optional.of(combat.with(after))));
+        }
+    }
+
+    void put(Desk.Turn turn, OpenMap map, Token token) {
+        tokens.add(token);
+        events.publish(new TokenChanged(
+                map,
+                turn.stamp(),
+                turn.viewer().account(),
+                Optional.empty(),
+                token,
+                turn.table().healthRules(),
+                Optional.empty()));
+    }
+
+    /** It also leaves the combat. If nobody plays with the creature, it goes with its last token. */
+    void takeAway(Desk.Turn turn, Token token) {
+        var map = turn.mapOf(token);
+        leaveTheCombat(turn, map, token);
+        tokens.delete(token.id());
+        hands.letGo(token.id());
+        events.publish(new TokenGone(map, turn.stamp(), turn.viewer().account(), token));
+        creatures.deleteAbandoned(map.campaign());
+    }
+
+    /** For a player who cannot see anybody in it, there is no combat. */
+    Combat combatOn(Desk.Turn turn, OpenMap map) {
+        return combats.on(map.id())
+                .filter(combat -> combat.seenBy(turn.viewer()).isPresent())
+                .orElseThrow(() -> new RefusedException(TabletopProblem.NO_COMBAT));
+    }
+
+    void leaveTheCombat(Desk.Turn turn, OpenMap map, Token token) {
+        combats.on(map.id())
+                .filter(combat -> combat.fighter(token.id()).isPresent())
+                .ifPresent(combat -> {
+                    save(turn, map, Optional.of(combat), Optional.of(combat.without(token.id())));
+                    save(turn, token.creature(), token.creature().afterTheCombat());
+                });
+    }
+
+    /** Without an after, it ends. */
+    void save(Desk.Turn turn, OpenMap map, Optional<Combat> before, Optional<Combat> after) {
+        if (before.equals(after)) {
+            return;
+        }
+        after.ifPresentOrElse(combats::save, () -> combats.delete(map.id()));
+        events.publish(new CombatChanged(map, turn.stamp(), before, after));
+    }
+}

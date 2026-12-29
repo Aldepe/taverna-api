@@ -6,24 +6,22 @@ import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
-import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import java.util.Optional;
 
 /** Puts a token down in another place, and lets go of it. */
 @UseCase
 public class MoveToken {
 
     private final Desk desk;
-    private final TokenRepositoryPort tokens;
+    private final Pieces pieces;
     private final HandsPort hands;
     private final TableEventsPort events;
 
-    MoveToken(Desk desk, TokenRepositoryPort tokens, HandsPort hands, TableEventsPort events) {
+    MoveToken(Desk desk, Pieces pieces, HandsPort hands, TableEventsPort events) {
         this.desk = desk;
-        this.tokens = tokens;
+        this.pieces = pieces;
         this.hands = hands;
         this.events = events;
     }
@@ -32,21 +30,20 @@ public class MoveToken {
     public void execute(CampaignId campaign, MapId id, Hand who, TokenId which, Point to, int version) {
         var turn = desk.turnOf(campaign, who.account());
         var map = turn.open(id);
-        var token = Desk.tokenOn(map, which, turn.viewer(), tokens);
-        Desk.mustObey(token, turn.viewer());
+        var token = turn.ownTokenOn(map, which);
         var holding = hands.holding(which);
         if (holding.isPresent()) {
             if (!holding.get().hand().equals(who)) {
                 throw new RefusedException(TabletopProblem.TOKEN_IN_ANOTHER_HAND);
             }
         } else {
-            Desk.mustBeVersion(token, version);
+            Desk.mustBeVersion(token.version(), version);
         }
-        var saved = tokens.save(token.movedTo(map.map().inside(to)));
-        events.publish(new TokenChanged(map, turn.stamp(), who.account(), Optional.of(token), saved));
+        var moved = token.movedTo(map.map().inside(to));
+        pieces.save(turn, token, moved);
         if (holding.isPresent()) {
             hands.letGo(which);
-            events.publish(new TokenLetGo(map, saved));
+            events.publish(new TokenLetGo(map, moved));
         }
     }
 }

@@ -1,8 +1,7 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
-import io.github.aldepe.taverna.shared.AccountId;
-import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.tabletop.application.TokenRepositoryPort;
+import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
@@ -29,12 +28,12 @@ class JpaTokenRepository implements TokenRepositoryPort {
 
     @Override
     public List<Token> on(MapId map) {
-        return toTokens(tokens.findByMapIdOrderById(map.value()));
+        return toTokens(tokens.findOn(map.value()));
     }
 
     @Override
-    public List<Token> of(CampaignId campaign, AccountId owner) {
-        return toTokens(tokens.findByCampaignAndOwner(campaign.value(), owner.value()));
+    public List<Token> of(CreatureId creature) {
+        return toTokens(tokens.findOf(creature.value()));
     }
 
     @Override
@@ -44,7 +43,9 @@ class JpaTokenRepository implements TokenRepositoryPort {
 
     @Override
     public void add(Token token) {
-        entities.persist(new TokenEntity(token));
+        var creature = entities.getReference(
+                CreatureEntity.class, token.creature().id().value());
+        entities.persist(new TokenEntity(token, creature));
     }
 
     @Override

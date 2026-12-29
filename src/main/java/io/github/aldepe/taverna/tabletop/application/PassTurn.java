@@ -1,0 +1,60 @@
+package io.github.aldepe.taverna.tabletop.application;
+
+import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.UseCase;
+import io.github.aldepe.taverna.tabletop.domain.Combat;
+import io.github.aldepe.taverna.tabletop.domain.Fighter;
+import io.github.aldepe.taverna.tabletop.domain.MapId;
+import io.github.aldepe.taverna.tabletop.domain.OpenMap;
+import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
+import io.github.aldepe.taverna.tabletop.domain.TokenId;
+import java.util.Optional;
+import java.util.function.UnaryOperator;
+
+/**
+ * Whoever asks says which turn they are looking at. If it is not that one any more, somebody else has been quicker or
+ * the message has arrived twice, and there is nothing left to do. Before the first round, the turn is nobody's.
+ */
+@UseCase
+public class PassTurn {
+
+    private final Desk desk;
+    private final Pieces pieces;
+
+    PassTurn(Desk desk, Pieces pieces) {
+        this.desk = desk;
+        this.pieces = pieces;
+    }
+
+    /** The DM can end any turn, and each player the one of their character. */
+    public void execute(CampaignId campaign, MapId id, AccountId who, Optional<TokenId> whose, int round) {
+        var turn = desk.turnOf(campaign, who);
+        var map = turn.open(id);
+        if (!turn.viewer().dm()) {
+            whose.map(token -> turn.ownTokenOn(map, token))
+                    .orElseThrow(() -> new RefusedException(TabletopProblem.NOT_YOUR_TURN));
+        }
+        change(turn, map, whose, round, Combat::passed)
+                .map(fighter -> fighter.token().creature())
+                .ifPresent(creature -> pieces.save(turn, creature, creature.afterItsTurn(round)));
+    }
+
+    /** For when somebody has gone too fast. The states that ended with the turn do not come back. */
+    public void goBack(CampaignId campaign, MapId id, AccountId who, Optional<TokenId> whose, int round) {
+        var turn = desk.turnOfDm(campaign, who);
+        change(turn, turn.open(id), whose, round, Combat::wentBack);
+    }
+
+    /** Says who was playing, if something has changed. */
+    private Optional<Fighter> change(
+            Desk.Turn turn, OpenMap map, Optional<TokenId> whose, int round, UnaryOperator<Combat> how) {
+        var combat = pieces.combatOn(turn, map);
+        if (!combat.isTheTurnOf(whose, round)) {
+            return Optional.empty();
+        }
+        pieces.save(turn, map, Optional.of(combat), Optional.of(how.apply(combat)));
+        return combat.playing();
+    }
+}

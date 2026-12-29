@@ -6,8 +6,10 @@ import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.tabletop.application.LetPlayersDraw;
 import io.github.aldepe.taverna.tabletop.application.ReadTable;
+import io.github.aldepe.taverna.tabletop.application.ShowHealth;
 import io.github.aldepe.taverna.tabletop.application.ShowMap;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.HealthRulesView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -44,11 +46,13 @@ class TableController {
     private final ReadTable readTable;
     private final ShowMap showMap;
     private final LetPlayersDraw letPlayersDraw;
+    private final ShowHealth showHealth;
 
-    TableController(ReadTable readTable, ShowMap showMap, LetPlayersDraw letPlayersDraw) {
+    TableController(ReadTable readTable, ShowMap showMap, LetPlayersDraw letPlayersDraw, ShowHealth showHealth) {
         this.readTable = readTable;
         this.showMap = showMap;
         this.letPlayersDraw = letPlayersDraw;
+        this.showHealth = showHealth;
     }
 
     @GetMapping
@@ -58,7 +62,11 @@ class TableController {
         var answer = readTable.execute(new CampaignId(campaign), me.id());
         var table = answer.table();
         return new TableResponse(
-                table.map().map(MapId::value).orElse(null), table.playersDraw(), answer.dm(), table.stamp());
+                table.map().map(MapId::value).orElse(null),
+                table.playersDraw(),
+                HealthRulesView.of(table.healthRules()),
+                answer.dm(),
+                table.stamp());
     }
 
     @PutMapping("/map")
@@ -84,12 +92,25 @@ class TableController {
         letPlayersDraw.execute(new CampaignId(campaign), me.id(), body.allowed());
     }
 
+    @PutMapping("/health")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "showHealth",
+            summary = "How much the players see of the health of the others. Only the DM")
+    void health(
+            @AuthenticationPrincipal SignedInAccount me,
+            @PathVariable UUID campaign,
+            @Valid @RequestBody HealthRulesView body) {
+        showHealth.execute(new CampaignId(campaign), me.id(), body.toRules());
+    }
+
     @JsonInclude(Include.NON_NULL)
     record TableResponse(
             @Schema(description = "Missing while there is no map on the table")
             UUID map,
 
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean playersDraw,
+            @Schema(requiredMode = RequiredMode.REQUIRED) HealthRulesView healthShown,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Whether whoever is asking is the DM")
             boolean dm,
