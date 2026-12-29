@@ -61,7 +61,7 @@ public class People {
     }
 
     public Account account(String name) {
-        var email = new EmailAddress(name + "-" + UUID.randomUUID() + "@example.com");
+        var email = new EmailAddress(UUID.randomUUID() + "@example.com");
         var account = new Account(AccountId.random(), email, name, Instant.now());
         transaction.executeWithoutResult(status -> accounts.add(account, passwordHash));
         return account;

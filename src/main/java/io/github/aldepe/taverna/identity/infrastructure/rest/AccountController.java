@@ -87,7 +87,9 @@ class AccountController {
     /** Not a DELETE, because it has to carry the password and a DELETE has no body. */
     @PostMapping("/deletion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "deleteAccount", summary = "Delete the account for ever")
+    @Operation(
+            operationId = "deleteAccount",
+            summary = "Delete the account for ever. Not while it is the DM of a campaign")
     void delete(@AuthenticationPrincipal SignedInAccount me, @Valid @RequestBody DeletionRequest body) {
         limits.ownPassword(me.id());
         deleteAccount.execute(me.id(), body.password());
