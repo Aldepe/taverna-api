@@ -259,6 +259,21 @@ final class PlayTable {
         }
 
         @Override
+        public Optional<Held> stillHas(Hand hand, TokenId token) {
+            return holding(token).filter(each -> each.hand().equals(hand));
+        }
+
+        @Override
+        public List<Held> in(CampaignId campaign) {
+            return List.copyOf(held.values());
+        }
+
+        @Override
+        public void update(Held token) {
+            held.put(token.token().id(), token);
+        }
+
+        @Override
         public Optional<Held> holding(TokenId token) {
             return Optional.ofNullable(held.get(token));
         }

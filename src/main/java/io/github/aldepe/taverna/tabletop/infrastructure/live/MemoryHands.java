@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.live;
 
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.tabletop.application.HandsPort;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.time.Clock;
@@ -30,6 +31,10 @@ class MemoryHands implements HandsPort {
 
     private record Grip(Held held, Instant last) {
 
+        boolean isOf(Hand hand) {
+            return held.hand().equals(hand);
+        }
+
         boolean isForgottenAt(Instant now) {
             return last.plus(FORGOTTEN).isBefore(now);
         }
@@ -41,9 +46,35 @@ class MemoryHands implements HandsPort {
         var grip = grips.merge(
                 token.token().id(),
                 new Grip(token, now),
-                (before, mine) ->
-                        before.held().hand().equals(token.hand()) || before.isForgottenAt(now) ? mine : before);
-        return grip.held().hand().equals(token.hand());
+                (before, mine) -> before.isOf(token.hand()) || before.isForgottenAt(now) ? mine : before);
+        return grip.isOf(token.hand());
+    }
+
+    @Override
+    public Optional<Held> stillHas(Hand hand, TokenId token) {
+        var now = clock.instant();
+        var grip = grips.computeIfPresent(
+                token,
+                (id, before) ->
+                        before.isOf(hand) && !before.isForgottenAt(now) ? new Grip(before.held(), now) : before);
+        return Optional.ofNullable(grip)
+                .filter(mine -> mine.isOf(hand) && !mine.isForgottenAt(now))
+                .map(Grip::held);
+    }
+
+    @Override
+    public List<Held> in(CampaignId campaign) {
+        return grips.values().stream()
+                .map(Grip::held)
+                .filter(held -> held.map().campaign().equals(campaign))
+                .toList();
+    }
+
+    @Override
+    public void update(Held token) {
+        grips.computeIfPresent(
+                token.token().id(),
+                (id, before) -> before.isOf(token.hand()) ? new Grip(token, before.last()) : before);
     }
 
     @Override

@@ -14,15 +14,18 @@ import java.util.Optional;
 public class ShowMap {
 
     private final Desk desk;
+    private final HeldTokens heldTokens;
     private final TableEventsPort events;
 
     public ShowMap(
             CampaignSeats seats,
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
+            HandsPort hands,
             TableEventsPort events,
             Clock clock) {
         this.desk = new Desk(seats, tables, maps, clock);
+        this.heldTokens = new HeldTokens(hands, events);
         this.events = events;
     }
 
@@ -30,7 +33,9 @@ public class ShowMap {
         var turn = desk.turnOfDm(campaign, who);
         map.ifPresent(turn::open);
         if (!turn.table().map().equals(map)) {
-            events.publish(new TableChanged(turn.change(table -> table.showing(map))));
+            var changed = turn.change(table -> table.showing(map));
+            heldTokens.changed(changed);
+            events.publish(new TableChanged(changed));
         }
     }
 }

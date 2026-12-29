@@ -15,6 +15,7 @@ import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
+import io.github.aldepe.taverna.tabletop.domain.Viewer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -58,14 +59,33 @@ class MemoryHandsTest {
     void aHandThatIsForgottenOpensByItself() {
         hands.take(held(token, JON));
         wait(MemoryHands.FORGOTTEN.minusSeconds(1));
-        // Carrying it is taking it again.
-        hands.take(held(token, JON));
+        // Carrying it is saying that one still has it.
+        assertThat(hands.stillHas(JON, token.id())).isPresent();
+        assertThat(hands.stillHas(LUCIA, token.id())).isEmpty();
         wait(MemoryHands.FORGOTTEN.minusSeconds(1));
         assertThat(hands.take(held(token, LUCIA))).isFalse();
 
         wait(Duration.ofSeconds(2));
         assertThat(hands.holding(token.id())).isEmpty();
+        assertThat(hands.stillHas(JON, token.id())).isEmpty();
         assertThat(hands.take(held(token, LUCIA))).isTrue();
+    }
+
+    @Test
+    void whatChangesAboutATokenIsRememberedByTheHandThatHasIt() {
+        hands.take(held(token, JON));
+        var moved = token.movedTo(new Point(5, 5));
+
+        hands.update(held(moved, LUCIA));
+        assertThat(hands.stillHas(JON, token.id())).map(Held::token).contains(token);
+        hands.update(held(moved, JON));
+        assertThat(hands.stillHas(JON, token.id())).map(Held::token).contains(moved);
+        assertThat(hands.in(map.campaign())).hasSize(1);
+
+        // Whoever has let go does not get it back.
+        hands.letGo(token.id());
+        hands.update(held(moved, JON));
+        assertThat(hands.holding(token.id())).isEmpty();
     }
 
     @Test
@@ -85,7 +105,7 @@ class MemoryHandsTest {
     }
 
     private Held held(Token which, Hand hand) {
-        return new Held(map, which, hand);
+        return new Held(map, which, hand, new Viewer(hand.account(), false));
     }
 
     private static Token token() {

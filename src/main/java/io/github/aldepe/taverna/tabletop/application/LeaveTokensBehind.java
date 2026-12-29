@@ -16,6 +16,7 @@ public class LeaveTokensBehind implements CampaignChanges {
     private final GameTableRepositoryPort tables;
     private final BattleMapRepositoryPort maps;
     private final TokenRepositoryPort tokens;
+    private final HeldTokens heldTokens;
     private final TableEventsPort events;
     private final Clock clock;
 
@@ -23,11 +24,13 @@ public class LeaveTokensBehind implements CampaignChanges {
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
             TokenRepositoryPort tokens,
+            HandsPort hands,
             TableEventsPort events,
             Clock clock) {
         this.tables = tables;
         this.maps = maps;
         this.tokens = tokens;
+        this.heldTokens = new HeldTokens(hands, events);
         this.events = events;
         this.clock = clock;
     }
@@ -39,6 +42,7 @@ public class LeaveTokensBehind implements CampaignChanges {
             var map = new OpenMap(maps.find(campaign, token.map()).orElseThrow(), table.shows(token.map()));
             table = table.changedAt(clock.instant());
             var saved = tokens.save(token.withoutOwner());
+            heldTokens.changed(map, saved);
             events.publish(new TokenChanged(map, table.stamp(), account, Optional.of(token), saved));
         }
         tables.save(table);

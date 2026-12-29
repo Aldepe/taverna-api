@@ -40,12 +40,14 @@ public class HoldToken {
         this.events = events;
     }
 
+    /** It waits for its turn like the changes, so that nothing about the token changes while it is being taken. */
     public void take(CampaignId campaign, MapId id, Hand who, TokenId which) {
-        var viewer = desk.member(campaign, who.account());
-        var map = desk.open(campaign, id, viewer);
+        var turn = desk.turnOf(campaign, who.account());
+        var viewer = turn.viewer();
+        var map = turn.open(id);
         var token = Desk.tokenOn(map, which, viewer, tokens);
         Desk.mustObey(token, viewer);
-        if (!hands.take(new Held(map, token, who))) {
+        if (!hands.take(new Held(map, token, who, viewer))) {
             throw new RefusedException(TabletopProblem.TOKEN_IN_ANOTHER_HAND);
         }
         events.publish(new TokenHeld(map, who.account(), token, token.at()));
@@ -53,11 +55,12 @@ public class HoldToken {
 
     /** It arrives many times each second. If it is not in this hand any more, there is nothing to say. */
     public void carry(Hand who, TokenId which, Point to) {
-        hands.holding(which).filter(held -> held.hand().equals(who)).ifPresent(held -> {
-            hands.take(held);
-            events.publish(new TokenHeld(
-                    held.map(), who.account(), held.token(), held.map().map().inside(to)));
-        });
+        hands.stillHas(who, which)
+                .ifPresent(held -> events.publish(new TokenHeld(
+                        held.map(),
+                        who.account(),
+                        held.token(),
+                        held.map().map().inside(to))));
     }
 
     /** It goes back to where it was. */

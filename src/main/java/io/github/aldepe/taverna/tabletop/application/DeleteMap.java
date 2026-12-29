@@ -16,6 +16,7 @@ public class DeleteMap {
 
     private final Desk desk;
     private final BattleMapRepositoryPort maps;
+    private final HandsPort hands;
     private final ImageLibrary images;
     private final TableEventsPort events;
 
@@ -23,11 +24,13 @@ public class DeleteMap {
             CampaignSeats seats,
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
+            HandsPort hands,
             ImageLibrary images,
             TableEventsPort events,
             Clock clock) {
         this.desk = new Desk(seats, tables, maps, clock);
         this.maps = maps;
+        this.hands = hands;
         this.images = images;
         this.events = events;
     }
@@ -38,6 +41,9 @@ public class DeleteMap {
         if (open.onTable()) {
             events.publish(new TableChanged(turn.change(table -> table.showing(Optional.empty()))));
         }
+        hands.in(campaign).stream()
+                .filter(held -> held.map().id().equals(id))
+                .forEach(held -> hands.letGo(held.token().id()));
         maps.delete(id);
         images.delete(open.map().image());
     }

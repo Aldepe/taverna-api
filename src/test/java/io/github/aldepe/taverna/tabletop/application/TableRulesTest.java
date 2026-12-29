@@ -102,6 +102,7 @@ class TableRulesTest {
                                         test.table.seats,
                                         test.table.tables,
                                         test.table.maps,
+                                        test.table.hands,
                                         test.table.images,
                                         test.table.told::add,
                                         CLOCK)
@@ -287,6 +288,49 @@ class TableRulesTest {
     }
 
     @Test
+    void aTokenThatIsHiddenWhileSomebodyCarriesItIsNotSeenGoingBy() {
+        var token = put(DM, coast, "Trasgo", null, false);
+        take(hand(DM), coast, token);
+        edit(DM, token, null, true);
+        table.told.clear();
+
+        carry(hand(DM), token);
+
+        assertThat(heardBy(DM)).hasExactlyElementsOfTypes(TokenHeld.class);
+        assertThat(heardBy(JON)).isEmpty();
+    }
+
+    @Test
+    void aTokenSlipsFromTheHandOfWhoeverDoesNotPlayWithItAnyMore() {
+        var token = put(DM, coast, "Sir Aldric", JON, false);
+        take(hand(JON), coast, token);
+        table.told.clear();
+
+        edit(DM, token, LUCIA, false);
+        carry(hand(JON), token);
+
+        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenChanged.class);
+        take(hand(LUCIA), coast, token);
+    }
+
+    @Test
+    void withAnotherMapOnTheTableNobodySeesWhatWasInTheHandsOnTheOneBefore() {
+        var knight = put(DM, coast, "Sir Aldric", JON, false);
+        var goblin = put(DM, coast, "Trasgo", null, false);
+        take(hand(JON), coast, knight);
+        take(hand(DM), coast, goblin);
+        show(DM, cave);
+        table.told.clear();
+
+        carry(hand(JON), knight);
+        carry(hand(DM), goblin);
+
+        assertThat(heardBy(JON)).isEmpty();
+        assertThat(heardBy(DM)).hasExactlyElementsOfTypes(TokenHeld.class);
+        assertThat(table.hands.holding(knight)).isEmpty();
+    }
+
+    @Test
     void theDmDecidesWhetherThePlayersDraw() {
         draw(JON, coast, false);
         letPlayersDraw(DM, false);
@@ -387,16 +431,20 @@ class TableRulesTest {
     void theTokensOfWhoeverLeavesStayWithoutAnOwner() {
         var token = put(DM, coast, "Sir Aldric", JON, false);
         put(DM, cave, "Otro", JON, false);
+        take(hand(JON), coast, token);
         table.told.clear();
 
-        new LeaveTokensBehind(table.tables, table.maps, table.tokens, table.told::add, CLOCK).left(campaign, JON);
+        new LeaveTokensBehind(table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
+                .left(campaign, JON);
 
         assertThat(table.tokens.find(token))
                 .get()
                 .satisfies(it -> assertThat(it.owner()).isEmpty());
         assertThat(table.tokens.of(campaign, JON)).isEmpty();
-        assertThat(heardBy(LUCIA)).hasSize(1);
-        assertThat(heardBy(DM)).hasSize(2);
+        // And whatever they were carrying is not in their hand any more.
+        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenChanged.class);
+        assertThat(heardBy(DM)).hasSize(3);
+        assertThat(table.hands.holding(token)).isEmpty();
     }
 
     @Test
@@ -435,7 +483,7 @@ class TableRulesTest {
     void deletingTheMapThatIsOnTheTableClearsTheTable() {
         var image = table.maps.find(campaign, coast).orElseThrow().image();
 
-        new DeleteMap(table.seats, table.tables, table.maps, table.images, table.told::add, CLOCK)
+        new DeleteMap(table.seats, table.tables, table.maps, table.hands, table.images, table.told::add, CLOCK)
                 .execute(campaign, coast, DM);
 
         assertThat(heardBy(JON))
@@ -466,7 +514,7 @@ class TableRulesTest {
     }
 
     private void show(AccountId who, MapId map) {
-        new ShowMap(table.seats, table.tables, table.maps, table.told::add, CLOCK)
+        new ShowMap(table.seats, table.tables, table.maps, table.hands, table.told::add, CLOCK)
                 .execute(campaign, who, Optional.of(map));
     }
 
@@ -501,7 +549,15 @@ class TableRulesTest {
 
     private void edit(AccountId who, TokenId id, AccountId owner, boolean hidden) {
         var token = table.tokens.find(id).orElseThrow();
-        new EditToken(table.seats, table.tables, table.maps, table.tokens, table.images, table.told::add, CLOCK)
+        new EditToken(
+                        table.seats,
+                        table.tables,
+                        table.maps,
+                        table.tokens,
+                        table.hands,
+                        table.images,
+                        table.told::add,
+                        CLOCK)
                 .execute(
                         campaign,
                         token.map(),

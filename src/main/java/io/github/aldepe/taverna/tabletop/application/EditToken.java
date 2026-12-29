@@ -19,6 +19,7 @@ public class EditToken {
     private final Desk desk;
     private final TokenRepositoryPort tokens;
     private final TokenLooks looks;
+    private final HeldTokens heldTokens;
     private final TableEventsPort events;
 
     public EditToken(
@@ -26,12 +27,14 @@ public class EditToken {
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
             TokenRepositoryPort tokens,
+            HandsPort hands,
             ImageLibrary images,
             TableEventsPort events,
             Clock clock) {
         this.desk = new Desk(seats, tables, maps, clock);
         this.tokens = tokens;
         this.looks = new TokenLooks(seats, images);
+        this.heldTokens = new HeldTokens(hands, events);
         this.events = events;
     }
 
@@ -52,6 +55,7 @@ public class EditToken {
         Desk.mustBeVersion(token, what.version());
         looks.check(campaign, what.image(), what.owner());
         var saved = tokens.save(token.edited(what.name(), what.image(), what.size(), what.owner(), what.hidden()));
+        heldTokens.changed(map, saved);
         events.publish(new TokenChanged(map, turn.stamp(), who, Optional.of(token), saved));
     }
 }
