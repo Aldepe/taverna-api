@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import jakarta.servlet.http.Cookie;
@@ -9,8 +10,10 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
 /** A device with its own cookies and its own address in the network. */
@@ -18,6 +21,7 @@ public class Browser {
 
     private static final JsonMapper JSON = JsonMapper.shared();
     private static final String CSRF_COOKIE = "XSRF-TOKEN";
+    private static final String CSRF_HEADER = "X-XSRF-TOKEN";
 
     private final MockMvc mvc;
     private final Map<String, Cookie> cookies = new HashMap<>();
@@ -48,19 +52,45 @@ public class Browser {
             // The web always asks who is signed in before anything else, and this cookie comes with the answer.
             get("/api/v1/session");
         }
-        var request = request(method, path).header(HttpHeaders.USER_AGENT, "Browser of " + address);
+        var request = request(method, path);
         if (method != HttpMethod.GET) {
-            request.header("X-XSRF-TOKEN", cookies.get(CSRF_COOKIE).getValue());
+            request.header(CSRF_HEADER, cookies.get(CSRF_COOKIE).getValue());
         }
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
+        }
+        return perform(request);
+    }
+
+    /** Sends some files, and next to them some fields. What is not a text travels as JSON. */
+    public ResultActions upload(String path, Map<String, byte[]> files, Map<String, Object> fields) throws Exception {
+        var request = multipart(path);
+        files.forEach((name, content) -> request.file(new MockMultipartFile(name, "a file", null, content)));
+        fields.forEach((name, value) -> {
+            if (value instanceof String text) {
+                request.param(name, text);
+            } else {
+                request.file(new MockMultipartFile(
+                        name, "", MediaType.APPLICATION_JSON_VALUE, JSON.writeValueAsBytes(value)));
+            }
+        });
+        request.header(CSRF_HEADER, cookies.get(CSRF_COOKIE).getValue());
+        return perform(request);
+    }
+
+    /** What another website could get this browser to do. */
+    public ResultActions sendWithoutToken(HttpMethod method, String path) throws Exception {
+        return perform(request(method, path));
+    }
+
+    private ResultActions perform(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
+        request.header(HttpHeaders.USER_AGENT, "Browser of " + address);
         request.with(sent -> {
             sent.setRemoteAddr(address);
             return sent;
         });
         if (!cookies.isEmpty()) {
             request.cookie(cookies.values().toArray(Cookie[]::new));
-        }
-        if (body != null) {
-            request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         var result = mvc.perform(request);
         for (var cookie : result.andReturn().getResponse().getCookies()) {

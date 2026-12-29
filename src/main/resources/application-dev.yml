@@ -16,6 +16,8 @@ server:
 taverna:
   public-url: http://localhost:4210
   mail-from: taverna@localhost
+  # Outside the repository, because it may be inside OneDrive.
+  images-dir: ${user.home}/Taverna-dev/images
 
 springdoc:
   api-docs:
