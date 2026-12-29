@@ -60,7 +60,7 @@ class LiveTableTest {
     @Test
     void whatOneDoesTheOthersSeeAndItStays() throws Exception {
         var aldric = put(dm, "Sir Aldric", table.player().id.value(), false);
-        assertThat(player.hears("TOKEN").at("/token/name").asString()).isEqualTo("Sir Aldric");
+        assertThat(player.hears("TOKEN").at("/token/creature/name").asString()).isEqualTo("Sir Aldric");
         dm.hears("TOKEN");
 
         assertDone(player, Map.of("type", "MOVE_TOKEN", "token", aldric, "x", 30.5, "y", 12, "version", 0));
@@ -85,9 +85,9 @@ class LiveTableTest {
     void aHiddenTokenLeavesNoTraceInWhatAPlayerReceives() throws Exception {
         var image = upload("Dragón rojo antiguo");
         var dragon = UUID.randomUUID();
-        var hidden = Maps.token(dragon, "Dragón rojo", null, true);
-        hidden.put("image", image);
-        assertDone(dm, hidden);
+        var creature = Maps.creature("Dragón rojo", null);
+        creature.put("image", image);
+        assertDone(dm, Maps.token(dragon, creature, true));
         assertDone(dm, Map.of("type", "TAKE_TOKEN", "token", dragon));
         dm.tell(commands(), Map.of("type", "CARRY_TOKEN", "token", dragon, "x", 9, "y", 9));
         assertDone(dm, Map.of("type", "MOVE_TOKEN", "token", dragon, "x", 20, "y", 20, "version", 0));
@@ -103,11 +103,11 @@ class LiveTableTest {
                         .asString())
                 .isEqualTo("TOKEN_NOT_FOUND");
 
-        assertDone(dm, edit(dragon, "Dragón rojo", image, false, 1));
+        assertDone(dm, hide(dragon, false, 1));
         assertThat(player.hears("TOKEN").at("/token/x").asDouble()).isEqualTo(20);
         table.player().get("/api/v1/images/" + image).andExpect(status().isOk());
 
-        assertDone(dm, edit(dragon, "Dragón rojo", image, true, 2));
+        assertDone(dm, hide(dragon, true, 2));
         assertThat(player.hears("TOKEN_GONE").get("token").asString()).isEqualTo(dragon.toString());
         table.player().get("/api/v1/images/" + image).andExpect(status().isNotFound());
     }
@@ -263,7 +263,8 @@ class LiveTableTest {
                 .delete("/api/v1/campaigns/" + table.id() + "/players/" + table.player().id)
                 .andExpect(status().isNoContent());
 
-        assertThat(dm.hears("TOKEN").at("/token/owner").isMissingNode()).isTrue();
+        assertThat(dm.hears("TOKEN").at("/token/creature/owner").isMissingNode())
+                .isTrue();
         assertThat(ask(player, Map.of("type", "TAKE_TOKEN", "token", aldric))
                         .get("reason")
                         .asString())
@@ -289,22 +290,8 @@ class LiveTableTest {
         return id;
     }
 
-    private static Map<String, Object> edit(UUID token, String name, String image, boolean hidden, int version) {
-        return Map.of(
-                "type",
-                "EDIT_TOKEN",
-                "token",
-                token,
-                "name",
-                name,
-                "image",
-                image,
-                "size",
-                3,
-                "hidden",
-                hidden,
-                "version",
-                version);
+    private static Map<String, Object> hide(UUID token, boolean hidden, int version) {
+        return Map.of("type", "HIDE_TOKEN", "token", token, "hidden", hidden, "version", version);
     }
 
     private static Map<String, Object> drawing(UUID id, String kind, List<? extends Number> points) {

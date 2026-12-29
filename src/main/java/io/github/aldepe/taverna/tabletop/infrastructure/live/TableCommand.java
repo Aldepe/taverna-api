@@ -5,9 +5,12 @@ import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
+import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,13 +21,17 @@ import java.util.UUID;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @Type(value = TableCommand.PutTokenCommand.class, name = "PUT_TOKEN"),
-    @Type(value = TableCommand.EditTokenCommand.class, name = "EDIT_TOKEN"),
+    @Type(value = TableCommand.HideTokenCommand.class, name = "HIDE_TOKEN"),
     @Type(value = TableCommand.TurnTokenCommand.class, name = "TURN_TOKEN"),
     @Type(value = TableCommand.RemoveTokenCommand.class, name = "REMOVE_TOKEN"),
     @Type(value = TableCommand.TakeTokenCommand.class, name = "TAKE_TOKEN"),
     @Type(value = TableCommand.CarryTokenCommand.class, name = "CARRY_TOKEN"),
     @Type(value = TableCommand.LetGoTokenCommand.class, name = "LET_GO_TOKEN"),
     @Type(value = TableCommand.MoveTokenCommand.class, name = "MOVE_TOKEN"),
+    @Type(value = TableCommand.EditCreatureCommand.class, name = "EDIT_CREATURE"),
+    @Type(value = TableCommand.WriteNumbersCommand.class, name = "WRITE_NUMBERS"),
+    @Type(value = TableCommand.WriteNotesCommand.class, name = "WRITE_NOTES"),
+    @Type(value = TableCommand.ShowHealthCommand.class, name = "SHOW_HEALTH"),
     @Type(value = TableCommand.DrawCommand.class, name = "DRAW"),
     @Type(value = TableCommand.EraseCommand.class, name = "ERASE"),
     @Type(value = TableCommand.EraseEverythingCommand.class, name = "ERASE_EVERYTHING"),
@@ -38,27 +45,24 @@ sealed interface TableCommand {
             @NotNull
             UUID id,
 
-            @NotNull @Size(max = 200) String name,
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "If it is already in the campaign, only its identifier counts")
+            @NotNull
+            @Valid
+            CreatureView creature,
 
-            UUID image,
             @Schema(requiredMode = RequiredMode.REQUIRED) double x,
             @Schema(requiredMode = RequiredMode.REQUIRED) double y,
-            @Schema(requiredMode = RequiredMode.REQUIRED) double size,
             @Schema(requiredMode = RequiredMode.REQUIRED) int rotation,
-            UUID owner,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean hidden)
             implements TableCommand {}
 
-    @Schema(description = "Only the DM. What does not come is taken away")
-    record EditTokenCommand(
+    @Schema(description = "Hide it from the players, or show it again. Only the DM")
+    record HideTokenCommand(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
             UUID token,
 
-            @NotNull @Size(max = 200) String name,
-
-            UUID image,
-            @Schema(requiredMode = RequiredMode.REQUIRED) double size,
-            UUID owner,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean hidden,
             @Schema(requiredMode = RequiredMode.REQUIRED) int version)
             implements TableCommand {}
@@ -105,6 +109,53 @@ sealed interface TableCommand {
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "It only matters if it was not in the hand")
             int version)
+            implements TableCommand {}
+
+    @Schema(description = "How the creature of a token looks. What does not come is taken away. Only the DM")
+    record EditCreatureCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @NotNull @Size(max = 200) String name,
+
+            UUID image,
+            @Schema(requiredMode = RequiredMode.REQUIRED) double size,
+            UUID owner,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "The one of its sheet")
+            int version)
+            implements TableCommand {}
+
+    @Schema(description = "What does not come is taken away. The DM, and whoever plays with it")
+    record WriteNumbersCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @Schema(description = "Without it, nobody counts its points")
+            Integer maxHealth,
+
+            Integer armorClass,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int initiativeBonus,
+            @NotNull @Size(max = 200) String speed,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "The one of its sheet")
+            int version)
+            implements TableCommand {}
+
+    @Schema(description = "Only the DM")
+    record WriteNotesCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @NotNull @Size(max = 8000) String notes) implements TableCommand {}
+
+    @Schema(description = "How much the players see of its health. Only the DM")
+    record ShowHealthCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @Schema(enumAsRef = true, description = "Without it, as the table says")
+            HealthShown shown)
             implements TableCommand {}
 
     @Schema(description = "The DM, and the players while the DM lets them")

@@ -3,15 +3,13 @@ package io.github.aldepe.taverna.tabletop.infrastructure.live;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.live.DeviceGone;
 import io.github.aldepe.taverna.live.Done;
-import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
-import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.tabletop.application.Draw;
 import io.github.aldepe.taverna.tabletop.application.Draw.NewDrawing;
-import io.github.aldepe.taverna.tabletop.application.EditToken;
-import io.github.aldepe.taverna.tabletop.application.EditToken.Changes;
+import io.github.aldepe.taverna.tabletop.application.EditCreature;
 import io.github.aldepe.taverna.tabletop.application.Erase;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
+import io.github.aldepe.taverna.tabletop.application.HideToken;
 import io.github.aldepe.taverna.tabletop.application.HoldToken;
 import io.github.aldepe.taverna.tabletop.application.MoveToken;
 import io.github.aldepe.taverna.tabletop.application.PointAt;
@@ -23,19 +21,25 @@ import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
+import io.github.aldepe.taverna.tabletop.domain.Stats;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.CarryTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.DrawCommand;
-import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EditTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EditCreatureCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EraseCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EraseEverythingCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.HideTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.LetGoTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.MoveTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.PointCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.PutTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.RemoveTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.ShowHealthCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.TakeTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.TurnTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.WriteNotesCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.WriteNumbersCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
 import jakarta.validation.Valid;
 import java.util.Optional;
@@ -53,31 +57,34 @@ import org.springframework.stereotype.Controller;
 class TableCommandController implements DeviceGone {
 
     private final PutToken putToken;
-    private final EditToken editToken;
+    private final HideToken hideToken;
     private final TurnToken turnToken;
     private final RemoveToken removeToken;
     private final HoldToken holdToken;
     private final MoveToken moveToken;
+    private final EditCreature editCreature;
     private final Draw draw;
     private final Erase erase;
     private final PointAt pointAt;
 
     TableCommandController(
             PutToken putToken,
-            EditToken editToken,
+            HideToken hideToken,
             TurnToken turnToken,
             RemoveToken removeToken,
             HoldToken holdToken,
             MoveToken moveToken,
+            EditCreature editCreature,
             Draw draw,
             Erase erase,
             PointAt pointAt) {
         this.putToken = putToken;
-        this.editToken = editToken;
+        this.hideToken = hideToken;
         this.turnToken = turnToken;
         this.removeToken = removeToken;
         this.holdToken = holdToken;
         this.moveToken = moveToken;
+        this.editCreature = editCreature;
         this.draw = draw;
         this.erase = erase;
         this.pointAt = pointAt;
@@ -95,8 +102,9 @@ class TableCommandController implements DeviceGone {
         var who = me.id();
         var hand = new Hand(who, device);
         switch (command) {
-            case PutTokenCommand it -> putToken.execute(campaign, map, who, newToken(it));
-            case EditTokenCommand it -> editToken.execute(campaign, map, who, changes(it));
+            case PutTokenCommand it -> putToken.execute(campaign, map, who, newToken(campaign, it));
+            case HideTokenCommand it ->
+                hideToken.execute(campaign, map, who, new TokenId(it.token()), it.hidden(), it.version());
             case TurnTokenCommand it ->
                 turnToken.execute(campaign, map, who, new TokenId(it.token()), it.rotation(), it.version());
             case RemoveTokenCommand it -> removeToken.execute(campaign, map, who, new TokenId(it.token()));
@@ -106,6 +114,26 @@ class TableCommandController implements DeviceGone {
             case MoveTokenCommand it ->
                 moveToken.execute(
                         campaign, map, hand, new TokenId(it.token()), new Point(it.x(), it.y()), it.version());
+            case EditCreatureCommand it ->
+                editCreature.look(
+                        campaign,
+                        map,
+                        who,
+                        new TokenId(it.token()),
+                        CreatureView.look(it.name(), it.image(), it.size(), it.owner()),
+                        it.version());
+            case WriteNumbersCommand it ->
+                editCreature.numbers(
+                        campaign,
+                        map,
+                        who,
+                        new TokenId(it.token()),
+                        Optional.ofNullable(it.maxHealth()),
+                        new Stats(Optional.ofNullable(it.armorClass()), it.initiativeBonus(), it.speed()),
+                        it.version());
+            case WriteNotesCommand it -> editCreature.notes(campaign, map, who, new TokenId(it.token()), it.notes());
+            case ShowHealthCommand it ->
+                editCreature.healthShown(campaign, map, who, new TokenId(it.token()), Optional.ofNullable(it.shown()));
             case DrawCommand it -> draw.execute(campaign, map, who, newDrawing(it));
             case EraseCommand it -> erase.execute(campaign, map, who, new DrawingId(it.drawing()));
             case EraseEverythingCommand it -> erase.everything(campaign, map, who);
@@ -119,27 +147,13 @@ class TableCommandController implements DeviceGone {
         holdToken.letGoOfEverything(device);
     }
 
-    private static NewToken newToken(PutTokenCommand it) {
+    private static NewToken newToken(CampaignId campaign, PutTokenCommand it) {
         return new NewToken(
                 new TokenId(it.id()),
-                it.name(),
-                Optional.ofNullable(it.image()).map(ImageId::new),
+                it.creature().toCreature(campaign),
                 new Point(it.x(), it.y()),
-                it.size(),
                 it.rotation(),
-                Optional.ofNullable(it.owner()).map(AccountId::new),
                 it.hidden());
-    }
-
-    private static Changes changes(EditTokenCommand it) {
-        return new Changes(
-                new TokenId(it.token()),
-                it.name(),
-                Optional.ofNullable(it.image()).map(ImageId::new),
-                it.size(),
-                Optional.ofNullable(it.owner()).map(AccountId::new),
-                it.hidden(),
-                it.version());
     }
 
     private static NewDrawing newDrawing(DrawCommand it) {

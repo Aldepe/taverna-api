@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static io.github.aldepe.taverna.tabletop.application.PlayTable.CLOCK;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.DM;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.JON;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.LUCIA;
@@ -25,20 +26,25 @@ import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.application.Draw.NewDrawing;
-import io.github.aldepe.taverna.tabletop.application.EditToken.Changes;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.application.PlayTable.Campaigns;
 import io.github.aldepe.taverna.tabletop.application.PutToken.NewToken;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
+import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.Grid;
 import io.github.aldepe.taverna.tabletop.domain.GridKind;
+import io.github.aldepe.taverna.tabletop.domain.HealthRules;
+import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
-import io.github.aldepe.taverna.tabletop.domain.MapContents;
+import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
-import io.github.aldepe.taverna.tabletop.domain.TableEvent;
+import io.github.aldepe.taverna.tabletop.domain.SeenMap;
+import io.github.aldepe.taverna.tabletop.domain.SeenToken;
+import io.github.aldepe.taverna.tabletop.domain.Stats;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingAdded;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingsErased;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.MapChanged;
@@ -48,13 +54,11 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenGone;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenHeld;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
+import io.github.aldepe.taverna.tabletop.domain.TableNews;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
-import io.github.aldepe.taverna.tabletop.domain.Viewer;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,8 +73,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /** Who can do what on the table, and above all what each one gets to know. */
 class TableRulesTest {
 
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-29T18:00:00Z"), ZoneOffset.UTC);
-    private static final Grid GRID = new Grid(GridKind.SQUARE, 100, new Point(0, 0), true, 5);
+    private static final Grid GRID = new Grid(GridKind.SQUARE, 100, new Point(0, 0), true, 1.5);
     private static final Point HERE = new Point(150, 250);
     private static final Point THERE = new Point(950, 850);
 
@@ -99,18 +102,57 @@ class TableRulesTest {
                 thing(
                         "delete a map",
                         (test, who) -> new DeleteMap(
-                                        test.table.seats,
-                                        test.table.tables,
+                                        test.table.desk,
                                         test.table.maps,
+                                        test.table.creatures,
                                         test.table.hands,
                                         test.table.images,
-                                        test.table.told::add,
-                                        CLOCK)
+                                        test.table.told::add)
                                 .execute(test.campaign, test.coast, who)),
                 thing("put another map on the table", (test, who) -> test.show(who, test.cave)),
                 thing("let the players draw", (test, who) -> test.letPlayersDraw(who, false)),
                 thing("put a token", (test, who) -> test.put(who, test.coast, "Trasgo", null, false)),
-                thing("edit a token", (test, who) -> test.edit(who, test.tokenOf(JON), null, true)),
+                thing("hide a token", (test, who) -> test.hide(who, test.tokenOf(JON), true)),
+                thing("say how a creature looks", (test, who) -> test.look(who, test.tokenOf(JON), LUCIA)),
+                thing(
+                        "write notes",
+                        (test, who) -> test.edit()
+                                .notes(
+                                        test.campaign,
+                                        test.coast,
+                                        who,
+                                        test.tokenOf(JON),
+                                        "Le debe dinero al tabernero")),
+                thing(
+                        "say what is seen of the health of a creature",
+                        (test, who) -> test.edit()
+                                .healthShown(
+                                        test.campaign,
+                                        test.coast,
+                                        who,
+                                        test.tokenOf(JON),
+                                        Optional.of(HealthShown.NUMBERS))),
+                thing(
+                        "say what is seen of the health of all of them",
+                        (test, who) -> new ShowHealth(test.table.desk, test.table.tokens, test.table.told::add)
+                                .execute(test.campaign, who, new HealthRules(HealthShown.BAR, HealthShown.NUMBERS))),
+                thing(
+                        "see which characters there are",
+                        (test, who) ->
+                                new ListCharacters(test.table.seats, test.table.creatures).execute(test.campaign, who)),
+                thing(
+                        "delete a character",
+                        (test, who) -> new DeleteCharacter(
+                                        test.table.desk, test.table.pieces, test.table.creatures, test.table.tokens)
+                                .execute(
+                                        test.campaign,
+                                        who,
+                                        test.table
+                                                .tokens
+                                                .find(test.tokenOf(JON))
+                                                .orElseThrow()
+                                                .creature()
+                                                .id())),
                 thing("remove a token", (test, who) -> test.remove(who, test.tokenOf(JON))));
     }
 
@@ -149,9 +191,9 @@ class TableRulesTest {
         put(DM, coast, "Sir Aldric", JON, false);
         draw(DM, coast, true);
 
-        assertThat(read(DM, coast).tokens()).extracting(Token::name).containsExactly("Dragón", "Sir Aldric");
+        assertThat(read(DM, coast).tokens()).extracting(TableRulesTest::nameOf).containsExactly("Dragón", "Sir Aldric");
         assertThat(read(DM, coast).drawings()).hasSize(1);
-        assertThat(read(JON, coast).tokens()).extracting(Token::name).containsExactly("Sir Aldric");
+        assertThat(read(JON, coast).tokens()).extracting(TableRulesTest::nameOf).containsExactly("Sir Aldric");
         assertThat(read(JON, coast).drawings()).isEmpty();
     }
 
@@ -165,18 +207,18 @@ class TableRulesTest {
         assertThat(heardBy(JON)).isEmpty();
         table.told.clear();
 
-        edit(DM, dragon, null, false);
-        assertThat(heardBy(JON)).singleElement().isInstanceOfSatisfying(TokenChanged.class, change -> {
-            assertThat(change.token().name()).isEqualTo("Dragón");
+        hide(DM, dragon, false);
+        assertThat(heardBy(JON)).singleElement().isInstanceOfSatisfying(TokenSeen.class, change -> {
+            assertThat(nameOf(change.token())).isEqualTo("Dragón");
             assertThat(change.token().at()).isEqualTo(THERE);
         });
         table.told.clear();
 
         // For the DM it is still there. For the player it has just gone, and what comes next is not told.
-        edit(DM, dragon, null, true);
+        hide(DM, dragon, true);
         move(hand(DM), coast, dragon, HERE, 3);
         remove(DM, dragon);
-        assertThat(heardBy(DM)).hasExactlyElementsOfTypes(TokenChanged.class, TokenChanged.class, TokenGone.class);
+        assertThat(heardBy(DM)).hasExactlyElementsOfTypes(TokenSeen.class, TokenSeen.class, TokenGone.class);
         assertThat(heardBy(JON)).hasExactlyElementsOfTypes(TokenGone.class);
     }
 
@@ -291,7 +333,7 @@ class TableRulesTest {
     void aTokenThatIsHiddenWhileSomebodyCarriesItIsNotSeenGoingBy() {
         var token = put(DM, coast, "Trasgo", null, false);
         take(hand(DM), coast, token);
-        edit(DM, token, null, true);
+        hide(DM, token, true);
         table.told.clear();
 
         carry(hand(DM), token);
@@ -306,10 +348,10 @@ class TableRulesTest {
         take(hand(JON), coast, token);
         table.told.clear();
 
-        edit(DM, token, LUCIA, false);
+        look(DM, token, LUCIA);
         carry(hand(JON), token);
 
-        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenChanged.class);
+        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenSeen.class);
         take(hand(LUCIA), coast, token);
     }
 
@@ -409,11 +451,10 @@ class TableRulesTest {
     void theOwnerAndTheImageAreOfTheCampaign() {
         refused(() -> put(DM, coast, "Sir Aldric", STRANGER, false), TOKEN_OWNER_NOT_FOUND);
         var token = put(DM, coast, "Sir Aldric", null, false);
-        refused(() -> edit(DM, token, STRANGER, false), TOKEN_OWNER_NOT_FOUND);
+        refused(() -> look(DM, token, STRANGER), TOKEN_OWNER_NOT_FOUND);
 
         var image = ImageId.random();
-        var withImage = new NewToken(
-                new TokenId(UUID.randomUUID()), "Trasgo", Optional.of(image), HERE, 1, 0, Optional.empty(), false);
+        var withImage = newToken(new Look("Trasgo", Optional.of(image), 1, Optional.empty()), false);
         refused(() -> put().execute(campaign, coast, DM, withImage), Campaigns.NOT_FOUND);
         table.images.ofTokens.add(image);
         put().execute(campaign, coast, DM, withImage);
@@ -434,15 +475,14 @@ class TableRulesTest {
         take(hand(JON), coast, token);
         table.told.clear();
 
-        new LeaveTokensBehind(table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
-                .left(campaign, JON);
+        new LeaveTokensBehind(table.desk, table.pieces, table.creatures).left(campaign, JON);
 
         assertThat(table.tokens.find(token))
                 .get()
-                .satisfies(it -> assertThat(it.owner()).isEmpty());
-        assertThat(table.tokens.of(campaign, JON)).isEmpty();
+                .satisfies(it -> assertThat(it.creature().isCharacter()).isFalse());
+        assertThat(table.creatures.of(campaign, JON)).isEmpty();
         // And whatever they were carrying is not in their hand any more.
-        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenChanged.class);
+        assertThat(heardBy(LUCIA)).hasExactlyElementsOfTypes(TokenLetGo.class, TokenSeen.class);
         assertThat(heardBy(DM)).hasSize(3);
         assertThat(table.hands.holding(token)).isEmpty();
     }
@@ -483,7 +523,7 @@ class TableRulesTest {
     void deletingTheMapThatIsOnTheTableClearsTheTable() {
         var image = table.maps.find(campaign, coast).orElseThrow().image();
 
-        new DeleteMap(table.seats, table.tables, table.maps, table.hands, table.images, table.told::add, CLOCK)
+        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add)
                 .execute(campaign, coast, DM);
 
         assertThat(heardBy(JON))
@@ -509,32 +549,42 @@ class TableRulesTest {
     }
 
     private void editMap(AccountId who, int version) {
-        new EditMap(table.seats, table.tables, table.maps, table.told::add, CLOCK)
-                .execute(campaign, coast, who, "El faro", GRID, version);
+        new EditMap(table.desk, table.maps, table.told::add).execute(campaign, coast, who, "El faro", GRID, version);
     }
 
     private void show(AccountId who, MapId map) {
-        new ShowMap(table.seats, table.tables, table.maps, table.hands, table.told::add, CLOCK)
-                .execute(campaign, who, Optional.of(map));
+        new ShowMap(table.desk, table.heldTokens, table.told::add).execute(campaign, who, Optional.of(map));
     }
 
     private void letPlayersDraw(AccountId who, boolean allowed) {
-        new LetPlayersDraw(table.seats, table.tables, table.maps, table.told::add, CLOCK)
-                .execute(campaign, who, allowed);
+        new LetPlayersDraw(table.desk, table.told::add).execute(campaign, who, allowed);
     }
 
-    private MapContents read(AccountId who, MapId map) {
-        return new ReadMap(table.seats, table.tables, table.maps, table.tokens, table.drawings, CLOCK)
+    private SeenMap read(AccountId who, MapId map) {
+        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings, table.combats)
                 .execute(campaign, map, who);
     }
 
     private PutToken put() {
-        return new PutToken(table.seats, table.tables, table.maps, table.tokens, table.images, table.told::add, CLOCK);
+        return new PutToken(table.desk, table.looks, table.pieces, table.tokens, table.creatures);
     }
 
-    private static NewToken newToken(String name, AccountId owner, boolean hidden) {
-        return new NewToken(
-                new TokenId(UUID.randomUUID()), name, Optional.empty(), HERE, 1, 0, Optional.ofNullable(owner), hidden);
+    private NewToken newToken(Look look, boolean hidden) {
+        var creature = new Creature(
+                new CreatureId(UUID.randomUUID()),
+                campaign,
+                look,
+                Optional.empty(),
+                Stats.UNKNOWN,
+                List.of(),
+                "",
+                Optional.empty(),
+                0);
+        return new NewToken(new TokenId(UUID.randomUUID()), creature, HERE, 0, hidden);
+    }
+
+    private NewToken newToken(String name, AccountId owner, boolean hidden) {
+        return newToken(new Look(name, Optional.empty(), 1, Optional.ofNullable(owner)), hidden);
     }
 
     private TokenId put(AccountId who, MapId map, String name, AccountId owner, boolean hidden) {
@@ -547,39 +597,32 @@ class TableRulesTest {
         return put(DM, coast, "Sir Aldric", owner, false);
     }
 
-    private void edit(AccountId who, TokenId id, AccountId owner, boolean hidden) {
+    private EditCreature edit() {
+        return new EditCreature(table.desk, table.looks, table.pieces);
+    }
+
+    private void look(AccountId who, TokenId id, AccountId newOwner) {
         var token = table.tokens.find(id).orElseThrow();
-        new EditToken(
-                        table.seats,
-                        table.tables,
-                        table.maps,
-                        table.tokens,
-                        table.hands,
-                        table.images,
-                        table.told::add,
-                        CLOCK)
-                .execute(
-                        campaign,
-                        token.map(),
-                        who,
-                        new Changes(
-                                id,
-                                token.name(),
-                                token.image(),
-                                token.size(),
-                                Optional.ofNullable(owner),
-                                hidden,
-                                token.version()));
+        var before = token.creature().look();
+        var look = new Look(before.name(), before.image(), before.size(), Optional.of(newOwner));
+        edit().look(campaign, token.map(), who, id, look, token.creature().version());
+    }
+
+    private void hide(AccountId who, TokenId id, boolean hidden) {
+        var token = table.tokens.find(id).orElseThrow();
+        new HideToken(table.desk, table.pieces).execute(campaign, token.map(), who, id, hidden, token.version());
+    }
+
+    private static String nameOf(SeenToken token) {
+        return token.creature().look().name();
     }
 
     private void turn(AccountId who, TokenId token, int degrees, int version) {
-        new TurnToken(table.seats, table.tables, table.maps, table.tokens, table.told::add, CLOCK)
-                .execute(campaign, coast, who, token, degrees, version);
+        new TurnToken(table.desk, table.pieces).execute(campaign, coast, who, token, degrees, version);
     }
 
     private void remove(AccountId who, TokenId token) {
-        new RemoveToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
-                .execute(campaign, coast, who, token);
+        new RemoveToken(table.desk, table.pieces).execute(campaign, coast, who, token);
     }
 
     private static Hand hand(AccountId account) {
@@ -587,7 +630,7 @@ class TableRulesTest {
     }
 
     private HoldToken hold() {
-        return new HoldToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK);
+        return new HoldToken(table.desk, table.hands, table.told::add);
     }
 
     private void take(Hand who, MapId map, TokenId token) {
@@ -599,12 +642,12 @@ class TableRulesTest {
     }
 
     private void move(Hand who, MapId map, TokenId token, Point to, int version) {
-        new MoveToken(table.seats, table.tables, table.maps, table.tokens, table.hands, table.told::add, CLOCK)
+        new MoveToken(table.desk, table.pieces, table.hands, table.told::add)
                 .execute(campaign, map, who, token, to, version);
     }
 
     private Draw draw() {
-        return new Draw(table.seats, table.tables, table.maps, table.drawings, table.told::add, CLOCK);
+        return new Draw(table.desk, table.drawings, table.told::add, CLOCK);
     }
 
     private static NewDrawing newDrawing(boolean hidden) {
@@ -624,20 +667,15 @@ class TableRulesTest {
     }
 
     private Erase erase() {
-        return new Erase(table.seats, table.tables, table.maps, table.drawings, table.told::add, CLOCK);
+        return new Erase(table.desk, table.drawings, table.told::add);
     }
 
     private void point(AccountId who, MapId map) {
-        new PointAt(table.seats, table.tables, table.maps, table.told::add, CLOCK).execute(campaign, map, who, THERE);
+        new PointAt(table.desk, table.told::add).execute(campaign, map, who, THERE);
     }
 
-    /** What has been told, as it gets to this person. */
-    private List<TableEvent> heardBy(AccountId who) {
-        var viewer = new Viewer(who, who.equals(DM));
-        return table.told.stream()
-                .flatMap(event -> event.seenBy(viewer).stream())
-                .map(TableEvent.class::cast)
-                .toList();
+    private List<TableNews> heardBy(AccountId who) {
+        return table.heardBy(who);
     }
 
     private static void refused(ThrowingCallable action, Reason reason) {

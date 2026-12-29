@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Held;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
@@ -11,6 +12,7 @@ import io.github.aldepe.taverna.tabletop.domain.Token;
  * Whoever changes something about it has to say it here. Otherwise, the players would go on seeing by where somebody
  * carries a token that has just been hidden from them.
  */
+@Helper
 final class HeldTokens {
 
     private final HandsPort hands;

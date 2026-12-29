@@ -1,20 +1,29 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
-/** A map with everything on it, at the moment of the last change that its stamp says. */
-public record MapContents(OpenMap map, List<Token> tokens, List<Drawing> drawings, long stamp) {
+/** A map with everything on it. */
+public record MapContents(OpenMap map, List<Token> tokens, List<Drawing> drawings, Optional<Combat> combat) {
 
     public MapContents {
+        Objects.requireNonNull(map, "map");
+        Objects.requireNonNull(combat, "combat");
         tokens = List.copyOf(tokens);
         drawings = List.copyOf(drawings);
     }
 
-    public MapContents seenBy(Viewer viewer) {
-        return new MapContents(
+    /** With the table as it was just before looking at the map. */
+    public SeenMap seenBy(Viewer viewer, GameTable table) {
+        return new SeenMap(
                 map,
-                tokens.stream().filter(token -> token.visibleTo(viewer)).toList(),
+                tokens.stream()
+                        .filter(token -> token.visibleTo(viewer))
+                        .map(token -> token.seenBy(viewer, table.healthRules()))
+                        .toList(),
                 drawings.stream().filter(drawing -> drawing.visibleTo(viewer)).toList(),
-                stamp);
+                combat.flatMap(it -> it.seenBy(viewer)),
+                table.stamp());
     }
 }

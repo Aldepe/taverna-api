@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.rest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.platform.AttemptLimiter;
 import io.github.aldepe.taverna.shared.CampaignId;
@@ -9,8 +11,9 @@ import io.github.aldepe.taverna.tabletop.application.EditMap;
 import io.github.aldepe.taverna.tabletop.application.ListMaps;
 import io.github.aldepe.taverna.tabletop.application.ReadMap;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
-import io.github.aldepe.taverna.tabletop.domain.MapContents;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
+import io.github.aldepe.taverna.tabletop.domain.SeenMap;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.CombatView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.GridView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.TokenView;
@@ -162,6 +165,7 @@ class MapController {
         }
     }
 
+    @JsonInclude(Include.NON_NULL)
     record MapResponse(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
             @Schema(requiredMode = RequiredMode.REQUIRED) String name,
@@ -178,13 +182,16 @@ class MapController {
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "In the order they were drawn")
             List<DrawingView> drawings,
 
+            @Schema(description = "Missing when nobody is fighting, or when whoever asks cannot see anybody who is")
+            CombatView combat,
+
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
                     description = "The last change that is in here. The ones that arrive with a bigger one go after it")
             long stamp) {
 
-        static MapResponse of(MapContents contents) {
-            var map = contents.map().map();
+        static MapResponse of(SeenMap seen) {
+            var map = seen.map().map();
             return new MapResponse(
                     map.id().value(),
                     map.name(),
@@ -193,9 +200,10 @@ class MapController {
                     map.height(),
                     GridView.of(map.grid()),
                     map.version(),
-                    contents.tokens().stream().map(TokenView::of).toList(),
-                    contents.drawings().stream().map(DrawingView::of).toList(),
-                    contents.stamp());
+                    seen.tokens().stream().map(TokenView::of).toList(),
+                    seen.drawings().stream().map(DrawingView::of).toList(),
+                    seen.combat().map(CombatView::of).orElse(null),
+                    seen.stamp());
         }
     }
 }

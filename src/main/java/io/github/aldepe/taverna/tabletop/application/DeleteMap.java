@@ -1,35 +1,34 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TableChanged;
-import java.time.Clock;
 import java.util.Optional;
 
-/** With its image, its tokens and its drawings. If it was on the table, the table stays empty. */
+/** With its image, its drawings and its tokens, although the characters stay in the campaign. If it was on the table, the table stays empty. */
 @UseCase
 public class DeleteMap {
 
     private final Desk desk;
     private final BattleMapRepositoryPort maps;
+    private final CreatureRepositoryPort creatures;
     private final HandsPort hands;
     private final ImageLibrary images;
     private final TableEventsPort events;
 
-    public DeleteMap(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
+    DeleteMap(
+            Desk desk,
             BattleMapRepositoryPort maps,
+            CreatureRepositoryPort creatures,
             HandsPort hands,
             ImageLibrary images,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+            TableEventsPort events) {
+        this.desk = desk;
         this.maps = maps;
+        this.creatures = creatures;
         this.hands = hands;
         this.images = images;
         this.events = events;
@@ -45,6 +44,7 @@ public class DeleteMap {
                 .filter(held -> held.map().id().equals(id))
                 .forEach(held -> hands.letGo(held.token().id()));
         maps.delete(id);
+        creatures.deleteAbandoned(campaign);
         images.delete(open.map().image());
     }
 }
