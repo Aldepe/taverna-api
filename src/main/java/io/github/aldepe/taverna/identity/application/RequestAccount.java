@@ -29,11 +29,11 @@ public class RequestAccount {
 
     /** It ends the same way when the address already has an account. Only its owner finds out, in the message. */
     public void execute(EmailAddress email, String invitation) {
-        admission.check(invitation);
+        var accepted = admission.check(invitation);
         if (accounts.find(email).isPresent()) {
-            mail.sayThereIsAnAccountAlready(email, invitation);
+            mail.sayThereIsAnAccountAlready(email, accepted);
         } else {
-            mail.sendLinkToCreateAccount(email, links.create(Purpose.CREATE_ACCOUNT, email), invitation);
+            mail.sendLinkToCreateAccount(email, links.create(Purpose.CREATE_ACCOUNT, email), accepted);
         }
     }
 }

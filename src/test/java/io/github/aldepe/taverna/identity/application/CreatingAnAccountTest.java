@@ -53,6 +53,13 @@ class CreatingAnAccountTest {
     }
 
     @Test
+    void whatIsNotAnInvitationNeverGoesInTheMessage() {
+        requestAccount.execute(NEREA, "\"><b>made up");
+
+        assertThat(world.mail.sent).containsExactly("create nerea@ejemplo.es null");
+    }
+
+    @Test
     void theInvitationHasToWorkUntilTheEnd() {
         world.accounts.has("jon@ejemplo.es", PASSWORD);
         requestAccount.execute(NEREA, INVITATION);
