@@ -22,7 +22,7 @@ A DM prepares chapters, scenes, people, places, factions, quests, objects, docum
 - A page can have **another title for the players**. For the DM she is "Elvira, the keeper". They only know "a woman who is soaking wet", until the DM changes it.
 - An act has chapters, a chapter has scenes, and a place can be inside another one. Everything else is loose. If a chapter is deleted, its scenes stay without one.
 - **A session is one evening of play, and not a folder.** The scenes live in their chapters, and the session has links to the ones that the DM wants to play. What does not fit in tonight does not have to be moved anywhere.
-- The texts are saved as text, with a few marks of Markdown: bold, italics, a heading, lists, and `[Elvira](page:...)` to point at another page. The identifiers inside are also saved apart, to know where each page is mentioned.
+- The texts are saved as text, with a few marks of Markdown: bold, italics, a heading, lists, and `[Elvira](page:...)` to point at another page. The same identifier says where a page is mentioned.
 
 ## Why
 
