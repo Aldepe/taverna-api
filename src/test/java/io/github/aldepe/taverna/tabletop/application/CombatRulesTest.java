@@ -37,7 +37,7 @@ import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthRules;
 import io.github.aldepe.taverna.tabletop.domain.HealthSeen;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenCombat;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;

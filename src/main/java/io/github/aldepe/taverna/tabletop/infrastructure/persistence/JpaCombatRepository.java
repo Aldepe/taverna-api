@@ -2,9 +2,9 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import static java.util.stream.Collectors.toMap;
 
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.application.CombatRepositoryPort;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 

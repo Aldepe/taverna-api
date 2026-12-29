@@ -1,10 +1,10 @@
 package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;

@@ -40,7 +40,7 @@ import io.github.aldepe.taverna.tabletop.domain.HealthRules;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.Look;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
 import io.github.aldepe.taverna.tabletop.domain.SeenToken;

@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import java.util.List;
 import java.util.Optional;
 
