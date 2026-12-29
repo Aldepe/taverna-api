@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -11,7 +10,6 @@ import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingsErased;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
-import java.time.Clock;
 import java.util.List;
 
 /** Each player erases what is theirs, also while they are not allowed to draw, and the DM erases anything. */
@@ -22,14 +20,8 @@ public class Erase {
     private final DrawingRepositoryPort drawings;
     private final TableEventsPort events;
 
-    public Erase(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            DrawingRepositoryPort drawings,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    Erase(Desk desk, DrawingRepositoryPort drawings, TableEventsPort events) {
+        this.desk = desk;
         this.drawings = drawings;
         this.events = events;
     }

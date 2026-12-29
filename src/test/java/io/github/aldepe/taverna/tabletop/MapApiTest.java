@@ -151,7 +151,7 @@ class MapApiTest {
 
     @Test
     void aMapChangesItsNameAndItsGrid() throws Exception {
-        var hexagons = Map.of("kind", "HEX_ROWS", "size", 12.5, "x", 3, "y", -2, "visible", false, "feet", 10);
+        var hexagons = Map.of("kind", "HEX_ROWS", "size", 12.5, "x", 3, "y", -2, "visible", false, "metres", 3);
         table.dm()
                 .put(maps + "/" + coast, Map.of("name", "El faro", "grid", hexagons, "version", 0))
                 .andExpect(status().isNoContent());

@@ -8,20 +8,17 @@ import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Held;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
+import io.github.aldepe.taverna.tabletop.domain.Creatures;
 import io.github.aldepe.taverna.tabletop.domain.Grid;
 import io.github.aldepe.taverna.tabletop.domain.GridKind;
-import io.github.aldepe.taverna.tabletop.domain.MapId;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.Viewer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.time.ZoneOffset;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +37,7 @@ class MemoryHandsTest {
                     ImageId.random(),
                     100,
                     100,
-                    new Grid(GridKind.SQUARE, 10, new Point(0, 0), true, 5)),
+                    new Grid(GridKind.SQUARE, 10, new Point(0, 0), true, 1.5)),
             true);
     private final Token token = token();
 
@@ -108,17 +105,7 @@ class MemoryHandsTest {
         return new Held(map, which, hand, new Viewer(hand.account(), false));
     }
 
-    private static Token token() {
-        return new Token(
-                new TokenId(UUID.randomUUID()),
-                new MapId(UUID.randomUUID()),
-                "Trasgo",
-                Optional.empty(),
-                new Point(1, 1),
-                1,
-                0,
-                Optional.empty(),
-                false,
-                0);
+    private Token token() {
+        return Creatures.on(map.id(), Creatures.monster(map.campaign(), "Trasgo", 7, 2), false);
     }
 }

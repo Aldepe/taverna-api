@@ -2,7 +2,7 @@
 
 Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs on your own PC. It keeps the data, decides who can see and do what, and gives the web to the browser. The web has its own repository, `taverna-web`.
 
-**Where it is now:** accounts, campaigns and the table. Everybody has an account, a DM creates campaigns and invites the players with a link, and all of them play on the same map. They move their tokens, draw and point at things, and the others see it at once. What the DM hides never leaves the server. There are no dice or characters yet.
+**Where it is now:** accounts, campaigns, the table and the combat. Everybody has an account, a DM creates campaigns and invites the players with a link, and all of them play on the same map. They move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The character sheets and the monsters of the books come later, so for now the numbers are written by hand.
 
 ## Play with it
 
@@ -80,7 +80,7 @@ To debug from an editor, run `TavernaApplication` with the profile `dev`.
 | `./mvnw test -Dtest=ApiContractTest -Dcontract.update=true` | Accepts a change in the API and writes it to `docs/openapi.json` |
 | `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks and stops a separate copy of everything, in about a minute |
 
-What happens on the map travels through a WebSocket, at `/api/v1/live`. Its commands and messages are in the contract too, and [decision 0008](docs/decisions/0008-the-table-is-live.md) explains how it works.
+What happens on the map travels through a WebSocket, at `/api/v1/live`. Its commands and messages are in the contract too. [Decision 0008](docs/decisions/0008-the-table-is-live.md) explains how it works, and [0011](docs/decisions/0011-the-combat-is-part-of-the-table.md) what a combat adds.
 
 ### How the code is organised
 
@@ -98,7 +98,7 @@ campaigns/
 | `identity` | Accounts, sessions, and the links that arrive by email |
 | `campaigns` | Campaigns, who is in each of them, and the invitations |
 | `images` | The images that the DM uploads. It checks them, keeps them in a folder and gives them to whoever can see them |
-| `tabletop` | The table: maps, grids, tokens and drawings, and who can see and do what with them |
+| `tabletop` | The table: maps, grids and drawings, the creatures and their tokens, the combat, and who can see and do what with all of it |
 | `live` | The connection with whoever has a campaign open: who is there, and what has to be told to each one |
 | `status` | Says which version is running and since when |
 | `platform` | What every module needs from Spring: security, errors, transactions and giving the web to the browser |

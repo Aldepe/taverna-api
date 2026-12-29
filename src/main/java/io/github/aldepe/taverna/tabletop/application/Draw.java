@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.tabletop.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -28,14 +27,8 @@ public class Draw {
     private final TableEventsPort events;
     private final Clock clock;
 
-    public Draw(
-            CampaignSeats seats,
-            GameTableRepositoryPort tables,
-            BattleMapRepositoryPort maps,
-            DrawingRepositoryPort drawings,
-            TableEventsPort events,
-            Clock clock) {
-        this.desk = new Desk(seats, tables, maps, clock);
+    Draw(Desk desk, DrawingRepositoryPort drawings, TableEventsPort events, Clock clock) {
+        this.desk = desk;
         this.drawings = drawings;
         this.events = events;
         this.clock = clock;

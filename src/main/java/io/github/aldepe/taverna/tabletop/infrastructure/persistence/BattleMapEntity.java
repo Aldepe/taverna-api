@@ -55,8 +55,8 @@ class BattleMapEntity {
     @Column(name = "grid_visible", nullable = false)
     private boolean gridVisible;
 
-    @Column(name = "grid_feet", nullable = false)
-    private int gridFeet;
+    @Column(name = "grid_metres", nullable = false)
+    private double gridMetres;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -84,7 +84,7 @@ class BattleMapEntity {
         this.gridX = map.grid().start().x();
         this.gridY = map.grid().start().y();
         this.gridVisible = map.grid().visible();
-        this.gridFeet = map.grid().feet();
+        this.gridMetres = map.grid().metres();
     }
 
     boolean isVersion(int expected) {
@@ -92,7 +92,7 @@ class BattleMapEntity {
     }
 
     BattleMap toMap() {
-        var grid = new Grid(gridKind, gridSize, new Point(gridX, gridY), gridVisible, gridFeet);
+        var grid = new Grid(gridKind, gridSize, new Point(gridX, gridY), gridVisible, gridMetres);
         return new BattleMap(
                 new MapId(id),
                 new CampaignId(campaignId),

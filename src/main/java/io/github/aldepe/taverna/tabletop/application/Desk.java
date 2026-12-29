@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.MapId;
@@ -12,20 +13,29 @@ import io.github.aldepe.taverna.tabletop.domain.Token;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.Viewer;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.function.UnaryOperator;
 
-/** Where every use case of the table begins: who is asking, and what they can see. */
+/** Where every use case of the table begins: who is asking, what they can see and what they can touch. */
+@Helper
 final class Desk {
 
     private final CampaignSeats seats;
     private final GameTableRepositoryPort tables;
     private final BattleMapRepositoryPort maps;
+    private final TokenRepositoryPort tokens;
     private final Clock clock;
 
-    Desk(CampaignSeats seats, GameTableRepositoryPort tables, BattleMapRepositoryPort maps, Clock clock) {
+    Desk(
+            CampaignSeats seats,
+            GameTableRepositoryPort tables,
+            BattleMapRepositoryPort maps,
+            TokenRepositoryPort tokens,
+            Clock clock) {
         this.seats = seats;
         this.tables = tables;
         this.maps = maps;
+        this.tokens = tokens;
         this.clock = clock;
     }
 
@@ -48,6 +58,11 @@ final class Desk {
         return new Turn(new Viewer(who, true), tables.hold(campaign));
     }
 
+    /** What is left to do when somebody is not in the campaign any more. */
+    Turn turnAfterLeaving(CampaignId campaign, AccountId who) {
+        return new Turn(new Viewer(who, false), tables.hold(campaign));
+    }
+
     /** For a player, a map that is not on the table does not exist. */
     private OpenMap open(GameTable table, MapId id, Viewer viewer) {
         return maps.find(table.campaign(), id)
@@ -60,6 +75,7 @@ final class Desk {
 
         private final Viewer viewer;
         private GameTable table;
+        private boolean stamped;
 
         private Turn(Viewer viewer, GameTable table) {
             this.viewer = viewer;
@@ -74,37 +90,55 @@ final class Desk {
             return table;
         }
 
+        Instant now() {
+            return clock.instant();
+        }
+
         OpenMap open(MapId map) {
             return Desk.this.open(table, map, viewer);
         }
 
-        /** Writes down that there has been a change, and says which one it is. */
+        /** Also when whoever has the turn cannot see it: a character can have tokens on other maps. */
+        OpenMap mapOf(Token token) {
+            var map = maps.find(table.campaign(), token.map()).orElseThrow();
+            return new OpenMap(map, table.shows(map.id()));
+        }
+
+        /** For whoever cannot see it, it is not there. */
+        Token tokenOn(OpenMap map, TokenId id) {
+            return tokens.find(id)
+                    .filter(token -> token.map().equals(map.id()) && token.visibleTo(viewer))
+                    .orElseThrow(() -> new RefusedException(TabletopProblem.TOKEN_NOT_FOUND));
+        }
+
+        /** To touch it, and not only to look at it. */
+        Token ownTokenOn(OpenMap map, TokenId id) {
+            var token = tokenOn(map, id);
+            if (!token.obeys(viewer)) {
+                throw new RefusedException(TabletopProblem.NOT_YOUR_TOKEN);
+            }
+            return token;
+        }
+
+        /**
+         * Writes down that there has been a change, and says which one it is. Everything that happens in the same turn is
+         * the same change. With a number for each part, a gap would tell a player that something is hidden.
+         */
         long stamp() {
             return change(same -> same).stamp();
         }
 
         GameTable change(UnaryOperator<GameTable> how) {
-            table = how.apply(table).changedAt(clock.instant());
+            var changed = how.apply(table);
+            table = stamped ? changed : changed.changedAt(clock.instant());
+            stamped = true;
             tables.save(table);
             return table;
         }
     }
 
-    /** For whoever cannot see it, it is not there. */
-    static Token tokenOn(OpenMap map, TokenId id, Viewer viewer, TokenRepositoryPort tokens) {
-        return tokens.find(id)
-                .filter(token -> token.map().equals(map.id()) && token.visibleTo(viewer))
-                .orElseThrow(() -> new RefusedException(TabletopProblem.TOKEN_NOT_FOUND));
-    }
-
-    static void mustObey(Token token, Viewer viewer) {
-        if (!token.obeys(viewer)) {
-            throw new RefusedException(TabletopProblem.NOT_YOUR_TOKEN);
-        }
-    }
-
-    static void mustBeVersion(Token token, int version) {
-        if (token.version() != version) {
+    static void mustBeVersion(int current, int expected) {
+        if (current != expected) {
             throw new RefusedException(TabletopProblem.TOKEN_CHANGED);
         }
     }

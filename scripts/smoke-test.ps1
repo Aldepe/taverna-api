@@ -85,7 +85,7 @@ function Send-Map([hashtable]$Person, [string]$Campaign) {
     $drawing = New-Object Drawing.Bitmap 300, 200
     $drawing.Save($picture, [Drawing.Imaging.ImageFormat]::Png)
     $drawing.Dispose()
-    $grid = @{ kind = 'SQUARE'; size = 50; x = 0; y = 0; visible = $true; feet = 5 }
+    $grid = @{ kind = 'SQUARE'; size = 50; x = 0; y = 0; visible = $true; metres = 1.5 }
     [IO.File]::WriteAllText($about, (ConvertTo-Json @{ name = 'La costa'; grid = $grid }))
     $web = "http://localhost:$port"
     $cookies = $Person.Browser.Cookies.GetCookies($web)
@@ -94,6 +94,11 @@ function Send-Map([hashtable]$Person, [string]$Campaign) {
         --form "image=@$picture;type=image/png" --form "small=@$picture;type=image/png" `
         --form "map=<$about;type=application/json" "$web/api/v1/campaigns/$Campaign/maps"
     return ($answer | ConvertFrom-Json).id
+}
+
+function Send-Frame([Net.WebSockets.ClientWebSocket]$Table, [string]$Frame) {
+    $bytes = [Text.Encoding]::UTF8.GetBytes("$Frame`0")
+    $Table.SendAsync([ArraySegment[byte]]$bytes, 'Text', $true, [Threading.CancellationToken]::None).Wait(5000) | Out-Null
 }
 
 # Sits somebody at the table of a campaign, with a live connection.
@@ -106,10 +111,15 @@ function Open-Table([hashtable]$Person, [string]$Campaign) {
     foreach ($frame in "CONNECT`naccept-version:1.2`nhost:localhost`nX-XSRF-TOKEN:$token`n`n",
         "SUBSCRIBE`nid:0`ndestination:/user/queue/news`n`n",
         "SEND`ndestination:/app/campaigns/$Campaign/enter`n`n{}") {
-        $bytes = [Text.Encoding]::UTF8.GetBytes("$frame`0")
-        $table.SendAsync([ArraySegment[byte]]$bytes, 'Text', $true, [Threading.CancellationToken]::None).Wait(5000) | Out-Null
+        Send-Frame $table $frame
     }
     return $table
+}
+
+# Does something on a map. Nobody waits for the answer here, because what matters is what the others hear.
+function Send-Command([Net.WebSockets.ClientWebSocket]$Table, [string]$Address, [hashtable]$Command) {
+    $body = ConvertTo-Json $Command -Depth 8 -Compress
+    Send-Frame $Table "SEND`ndestination:/app/campaigns/$Address`ncontent-type:application/json`n`n$body"
 }
 
 # Whether they hear something like this in the next seconds.
@@ -127,7 +137,7 @@ function Test-News([Net.WebSockets.ClientWebSocket]$Table, [string]$Pattern) {
 
 $problem = $null
 $listener = $null
-$table = $null
+$table, $desk = $null, $null
 try {
     New-Item -ItemType Directory -Force $ConfigDir | Out-Null
     Set-Content $SettingsFile "PORT=$port", "DB_PORT=$dbPort"
@@ -172,6 +182,18 @@ try {
     Invoke-Api $dm PUT "/campaigns/$($campaign.id)/table/map" @{ map = $map } | Out-Null
     Assert-That 'until it is on the table, and then hears it at once' (Test-News $table "`"type`":`"TABLE`".*$map")
 
+    $desk = Open-Table $dm $campaign.id
+    $address, $goblin = "$($campaign.id)/maps/$map", [guid]::NewGuid()
+    $creature = @{ id = [guid]::NewGuid(); name = 'Trasgo'; size = 1; fallen = $false; states = @() }
+    $creature.health = @{ type = 'NUMBERS'; max = 7; current = 7; temporary = 0 }
+    Send-Command $desk $address @{ type = 'PUT_TOKEN'; id = $goblin; creature = $creature; x = 75; y = 75; rotation = 0; hidden = $false }
+    Send-Command $desk "$address/combat" @{ type = 'JOIN_COMBAT'; tokens = @($goblin) }
+    Send-Command $desk "$address/combat" @{ type = 'NEXT_TURN'; round = 0 }
+    Assert-That 'the DM begins a combat, and the player sees the first round' (Test-News $table '"round":1')
+    $target = @{ blow = [guid]::NewGuid(); token = $goblin; half = $false }
+    Send-Command $desk "$address/combat" @{ type = 'STRIKE'; kind = 'HURT'; amount = 4; targets = @($target) }
+    Assert-That 'a blow is told to the player with a word, and not with the numbers' (Test-News $table '"wounds":"BLOODIED"')
+
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
     Assert-That 'starting twice keeps the one that is running' ($again.Worked -and $again.Text -match 'already running' -and (Get-Server).Id -eq $server.Id)
@@ -200,6 +222,8 @@ try {
     $image = (Invoke-Api $player GET "/campaigns/$($campaign.id)/maps/$map").image
     $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $player.Browser -UseBasicParsing
     Assert-That 'the map is still on the table, with its image' ($answer.Headers['Content-Type'] -eq 'image/png' -and $answer.RawContentLength -gt 100)
+    $seen = Invoke-Api $dm GET "/campaigns/$address"
+    Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $seen.tokens[0].creature.health.current -eq 3)
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
     $late = New-Person 'late@example.com'
     $refusal = Get-Refusal { Invoke-Api $late POST '/sign-ups' @{ email = $late.Email; invitation = ($invitation.link -split '#')[1] } }
@@ -219,7 +243,7 @@ try {
     $problem = $_.Exception.Message
 } finally {
     if ($listener) { $listener.Stop() }
-    if ($table) { $table.Dispose() }
+    foreach ($seat in $table, $desk) { if ($seat) { $seat.Dispose() } }
     Stop-Server
     cmd /c "docker rm --force $mailServer >nul 2>&1"
     # Only the data of this test: its project has a name of its own.
