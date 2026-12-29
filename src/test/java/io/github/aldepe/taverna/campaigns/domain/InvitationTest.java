@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.time.Duration;
 import java.time.Instant;

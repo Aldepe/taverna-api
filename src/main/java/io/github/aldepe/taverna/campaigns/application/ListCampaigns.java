@@ -4,10 +4,10 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
 
 import io.github.aldepe.taverna.campaigns.domain.Campaign;
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Membership;
 import io.github.aldepe.taverna.identity.AccountDirectory;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.util.Comparator;
 import java.util.List;

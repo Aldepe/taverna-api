@@ -1,8 +1,10 @@
 package io.github.aldepe.taverna.identity.infrastructure.session;
 
+import io.github.aldepe.taverna.identity.SessionEnd;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.shared.AccountId;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +25,12 @@ public class BrowserSession {
 
     private static final int MAX_BROWSER_LENGTH = 300;
 
+    private final List<SessionEnd> others;
+
+    BrowserSession(List<SessionEnd> others) {
+        this.others = List.copyOf(others);
+    }
+
     /** A session from before signing in is never reused. */
     public void open(HttpServletRequest request, AccountId account) {
         close(request);
@@ -38,7 +46,9 @@ public class BrowserSession {
     public void close(HttpServletRequest request) {
         var session = request.getSession(false);
         if (session != null) {
+            var closed = read(request);
             session.invalidate();
+            closed.ifPresent(who -> others.forEach(module -> module.ended(who.session())));
         }
     }
 

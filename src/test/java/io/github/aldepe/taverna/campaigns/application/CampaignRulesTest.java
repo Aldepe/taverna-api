@@ -9,14 +9,16 @@ import static io.github.aldepe.taverna.campaigns.domain.CampaignProblem.STILL_A_
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.aldepe.taverna.campaigns.CampaignChanges;
+import io.github.aldepe.taverna.campaigns.Seat;
 import io.github.aldepe.taverna.campaigns.domain.Campaign;
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.CampaignProblem;
 import io.github.aldepe.taverna.campaigns.domain.Invitation;
 import io.github.aldepe.taverna.campaigns.domain.Membership;
 import io.github.aldepe.taverna.campaigns.domain.Role;
 import io.github.aldepe.taverna.identity.AccountDirectory;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.time.Clock;
 import java.time.Duration;
@@ -48,6 +50,7 @@ class CampaignRulesTest {
     private final Campaigns campaigns = new Campaigns();
     private final Members members = new Members();
     private final Invitations invitations = new Invitations();
+    private final Others others = new Others();
     private final AccountDirectory accounts = ids -> ids.stream()
             .collect(Collectors.toMap(id -> id, id -> id.equals(DM) ? "Nerea" : id.equals(PLAYER) ? "Jon" : "Oier"));
     private Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -70,7 +73,8 @@ class CampaignRulesTest {
                                 .execute(test.campaign, who, "Otra", "", 0)),
                 thing(
                         "delete",
-                        (test, who) -> new DeleteCampaign(test.campaigns, test.members).execute(test.campaign, who)),
+                        (test, who) -> new DeleteCampaign(test.campaigns, test.members, List.of(test.others))
+                                .execute(test.campaign, who)),
                 thing(
                         "invite",
                         (test, who) -> new InvitePlayers(test.invitations, test.members, test.clock)
@@ -81,7 +85,8 @@ class CampaignRulesTest {
                                 new CancelInvitation(test.invitations, test.members).execute(test.campaign, who)),
                 thing(
                         "remove a player",
-                        (test, who) -> new RemovePlayer(test.members).execute(test.campaign, who, PLAYER)));
+                        (test, who) -> new RemovePlayer(test.members, List.of(test.others))
+                                .execute(test.campaign, who, PLAYER)));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -95,7 +100,7 @@ class CampaignRulesTest {
     @Test
     void aStrangerDoesNotEvenLearnThatItExists() {
         refused(() -> read(STRANGER), CAMPAIGN_NOT_FOUND);
-        refused(() -> new LeaveCampaign(members).execute(campaign, STRANGER), CAMPAIGN_NOT_FOUND);
+        refused(() -> new LeaveCampaign(members, List.of(others)).execute(campaign, STRANGER), CAMPAIGN_NOT_FOUND);
         assertThat(list(STRANGER)).isEmpty();
     }
 
@@ -125,15 +130,15 @@ class CampaignRulesTest {
 
     @Test
     void aPlayerCanLeaveButTheDmCannot() {
-        new LeaveCampaign(members).execute(campaign, PLAYER);
+        new LeaveCampaign(members, List.of(others)).execute(campaign, PLAYER);
 
         refused(() -> read(PLAYER), CAMPAIGN_NOT_FOUND);
-        refused(() -> new LeaveCampaign(members).execute(campaign, DM), DM_CANNOT_LEAVE);
+        refused(() -> new LeaveCampaign(members, List.of(others)).execute(campaign, DM), DM_CANNOT_LEAVE);
     }
 
     @Test
     void onlyPlayersCanBeRemoved() {
-        var removePlayer = new RemovePlayer(members);
+        var removePlayer = new RemovePlayer(members, List.of(others));
 
         refused(() -> removePlayer.execute(campaign, DM, STRANGER), PLAYER_NOT_FOUND);
         refused(() -> removePlayer.execute(campaign, DM, DM), PLAYER_NOT_FOUND);
@@ -188,7 +193,7 @@ class CampaignRulesTest {
 
     @Test
     void anAccountCanGoWhenItIsNotTheDmOfAnything() {
-        var leave = new LeaveEveryCampaign(members);
+        var leave = new LeaveEveryCampaign(members, List.of(others));
 
         refused(() -> leave.beforeDeleting(DM), STILL_A_DM);
         leave.beforeDeleting(PLAYER);
@@ -196,6 +201,30 @@ class CampaignRulesTest {
         assertThat(read(DM).members())
                 .extracting(CampaignDetails.Member::account)
                 .containsExactly(DM);
+    }
+
+    @Test
+    void theOtherModulesHearWhoComesAndWhoGoes() {
+        accept(invite(), PLAYER);
+        new LeaveCampaign(members, List.of(others)).execute(campaign, PLAYER);
+        accept(invite(), PLAYER);
+        new RemovePlayer(members, List.of(others)).execute(campaign, DM, PLAYER);
+        accept(invite(), PLAYER);
+        new LeaveEveryCampaign(members, List.of(others)).beforeDeleting(PLAYER);
+        new DeleteCampaign(campaigns, members, List.of(others)).execute(campaign, DM);
+
+        // Whoever was already in does not join again.
+        assertThat(others.heard).containsExactly("joined", "left", "joined", "left", "joined", "left", "deleted");
+    }
+
+    @Test
+    void theOtherModulesCanAskWhoIsIn() {
+        var seats = new ReadSeats(members);
+
+        assertThat(seats.in(campaign)).containsExactly(new Seat(DM, true), new Seat(PLAYER, false));
+        assertThat(seats.asMember(campaign, PLAYER).dm()).isFalse();
+        refused(() -> seats.asDm(campaign, PLAYER), ONLY_THE_DM);
+        refused(() -> seats.asMember(campaign, STRANGER), CAMPAIGN_NOT_FOUND);
     }
 
     private String invite() {
@@ -209,7 +238,7 @@ class CampaignRulesTest {
     }
 
     private CampaignId accept(String invitation, AccountId who) {
-        return new AcceptInvitation(invitations, members, clock).execute(invitation, who);
+        return new AcceptInvitation(invitations, members, List.of(others), clock).execute(invitation, who);
     }
 
     private ReadInvitation.Offer preview(String invitation, Optional<AccountId> who) {
@@ -235,6 +264,26 @@ class CampaignRulesTest {
 
     private static Arguments thing(String name, Action action) {
         return Arguments.of(name, action);
+    }
+
+    private static final class Others implements CampaignChanges {
+
+        private final List<String> heard = new ArrayList<>();
+
+        @Override
+        public void joined(CampaignId campaign, AccountId account) {
+            heard.add("joined");
+        }
+
+        @Override
+        public void left(CampaignId campaign, AccountId account) {
+            heard.add("left");
+        }
+
+        @Override
+        public void deleted(CampaignId campaign) {
+            heard.add("deleted");
+        }
     }
 
     private static final class Campaigns implements CampaignRepositoryPort {

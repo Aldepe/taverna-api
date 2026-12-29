@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.campaigns.infrastructure.persistence;
 
 import io.github.aldepe.taverna.campaigns.application.InvitationRepositoryPort;
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Invitation;
+import io.github.aldepe.taverna.shared.CampaignId;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 

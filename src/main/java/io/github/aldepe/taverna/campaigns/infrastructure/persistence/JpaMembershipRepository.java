@@ -1,9 +1,9 @@
 package io.github.aldepe.taverna.campaigns.infrastructure.persistence;
 
 import io.github.aldepe.taverna.campaigns.application.MembershipRepositoryPort;
-import io.github.aldepe.taverna.campaigns.domain.CampaignId;
 import io.github.aldepe.taverna.campaigns.domain.Membership;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import jakarta.persistence.EntityManager;
 import java.util.Collection;
 import java.util.List;
