@@ -2,12 +2,14 @@ package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.Battlefield;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.Nature;
@@ -16,7 +18,6 @@ import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,6 +76,7 @@ public class BringNewcomers implements Battlefield {
                 "",
                 Optional.empty(),
                 Optional.of(Nature.of(it.monster(), it.powers())),
+                Bond.NONE,
                 0);
     }
 }

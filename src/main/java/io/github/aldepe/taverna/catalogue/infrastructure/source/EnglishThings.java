@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.catalogue.infrastructure.source;
 
-import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
 import io.github.aldepe.taverna.catalogue.domain.Equipment;
 import io.github.aldepe.taverna.catalogue.domain.Equipment.Fact;
 import io.github.aldepe.taverna.catalogue.domain.EquipmentCategory;
@@ -11,11 +10,13 @@ import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.RuleFamily;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
 import io.github.aldepe.taverna.catalogue.domain.SpellSchool;
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -76,7 +77,8 @@ final class EnglishThings {
                 it.path("ritual").asBoolean(),
                 it.path("concentration").asBoolean(),
                 paragraphs(it.path("description").asString())
-                        + (more.isEmpty() ? "" : "\n\n**Using a Higher-Level Spell Slot.** " + more));
+                        + (more.isEmpty() ? "" : "\n\n**Using a Higher-Level Spell Slot.** " + more),
+                Optional.empty());
     }
 
     static Equipment equipment(JsonNode it) {

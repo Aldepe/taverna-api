@@ -6,6 +6,7 @@ import io.github.aldepe.taverna.catalogue.domain.Monster.LegendaryUses;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Numbers;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Section;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Worth;
+import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
 import java.util.List;

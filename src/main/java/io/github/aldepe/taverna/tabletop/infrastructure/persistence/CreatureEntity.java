@@ -2,12 +2,13 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Look;
@@ -98,6 +99,10 @@ class CreatureEntity {
     @Column(name = "monster_id")
     private UUID monsterId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Bond bond;
+
     @ElementCollection
     @CollectionTable(name = "creature_power", joinColumns = @JoinColumn(name = "creature_id"))
     @OrderColumn(name = "place")
@@ -140,6 +145,7 @@ class CreatureEntity {
         this.version = creature.version();
         this.monsterId =
                 creature.nature().map(nature -> nature.monster().value()).orElse(null);
+        this.bond = creature.bond();
         change(states, creature.states().stream().map(StateRow::of).toList());
         change(
                 powers,
@@ -176,6 +182,7 @@ class CreatureEntity {
                         .map(monster -> new Nature(
                                 new EntryId(monster),
                                 powers.stream().map(PowerRow::toSpent).toList())),
+                bond,
                 version);
     }
 }

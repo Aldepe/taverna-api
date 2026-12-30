@@ -2,7 +2,7 @@ package io.github.aldepe.taverna.catalogue.application;
 
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
-import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.util.List;
 import java.util.Optional;
@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 public interface ContentProviderPort {
 
-    EntrySource source();
+    SourceId source();
 
     /** Something that changes when its contents do, if there is a way to know it without reading all of them. */
     Optional<String> edition();

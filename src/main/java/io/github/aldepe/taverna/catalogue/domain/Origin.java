@@ -23,7 +23,7 @@ public sealed interface Origin {
      * form of a vampire.
      */
     record Published(
-            EntrySource source,
+            SourceId from,
             String originalId,
             Set<String> covers,
             String ruleset,
@@ -35,7 +35,7 @@ public sealed interface Origin {
             implements Origin {
 
         public Published {
-            Objects.requireNonNull(source, "source");
+            Objects.requireNonNull(from, "from");
             Objects.requireNonNull(originalId, "originalId");
             Objects.requireNonNull(ruleset, "ruleset");
             Objects.requireNonNull(version, "version");
@@ -46,10 +46,18 @@ public sealed interface Origin {
             covers = Set.copyOf(covers);
         }
 
+        public EntrySource source() {
+            return from.source();
+        }
+
         /** The same one in every installation, so that a copy of a campaign still finds its monsters in another one. */
-        public EntryId idFor(EntryKind kind) {
+        public static EntryId idFor(EntrySource source, EntryKind kind, String originalId) {
             var name = source + "/" + kind + "/" + originalId;
             return new EntryId(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)));
+        }
+
+        public EntryId idFor(EntryKind kind) {
+            return idFor(from.source(), kind, originalId);
         }
     }
 

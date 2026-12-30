@@ -14,6 +14,9 @@ public interface GameTableRepositoryPort {
 
     void save(GameTable table);
 
-    /** Whether this player can see the image now, on the map that is on the table or on one of its tokens. */
+    /**
+     * Whether this player can see the image now: on the map that is on the table, on one of its tokens or on the medal of
+     * one of their companions.
+     */
     boolean shows(ImageId image, AccountId player);
 }

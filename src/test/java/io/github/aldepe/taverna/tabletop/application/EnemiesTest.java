@@ -18,6 +18,7 @@ import io.github.aldepe.taverna.shared.Power.Comeback;
 import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.Battlefield.Newcomer;
 import io.github.aldepe.taverna.tabletop.application.PlayTable.Campaigns;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
@@ -31,7 +32,6 @@ import io.github.aldepe.taverna.tabletop.domain.Spent;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -249,7 +249,7 @@ class EnemiesTest {
         table.dice.next.add(10);
         new RunCombat(table.desk, table.pieces, table.combats, table.dice)
                 .join(campaign, coast, DM, List.of(new TokenId(dragon.token()), aldric));
-        new WriteInitiative(table.desk, table.pieces, table.dice).write(campaign, coast, DM, aldric, 20);
+        new WriteInitiative(table.desk, table.pieces, table.tray).write(campaign, coast, DM, aldric, 20);
 
         pass(null, 0);
         use(DM, dragon, RESISTANCE, 1);

@@ -17,3 +17,5 @@ taverna:
   images-dir: target/test-images
   catalogue:
     public-api: ""
+    # The books are there to be chosen, and nobody answers when they are asked for.
+    open-books: http://localhost:1

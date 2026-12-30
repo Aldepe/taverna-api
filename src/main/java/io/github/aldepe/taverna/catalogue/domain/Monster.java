@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.catalogue.domain;
 
+import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.Skill;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
@@ -82,7 +84,7 @@ public record Monster(
                     || proficiency < 0
                     || proficiency > MOST_PROFICIENCY;
             if (isWrong) {
-                throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+                throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
             }
             speed = line(speed, MAX_SPEED_LENGTH);
         }
@@ -96,7 +98,7 @@ public record Monster(
         public Worth {
             Objects.requireNonNull(challenge, "challenge");
             if (isWrong(experience) || experienceInLair.filter(Worth::isWrong).isPresent()) {
-                throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+                throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
             }
         }
 
@@ -112,7 +114,7 @@ public record Monster(
 
         public LegendaryUses {
             if (times < 1 || timesInLair < times || timesInLair > MOST) {
-                throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+                throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
             }
         }
     }
@@ -133,12 +135,12 @@ public record Monster(
         if (sizes.isEmpty()
                 || abilities.size() != Ability.values().length
                 || features.values().stream().mapToInt(List::size).sum() > MAX_FEATURES) {
-            throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+            throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
         }
     }
 
     private static String line(String text, int maxLength) {
-        return text.isBlank() ? "" : Texts.name(text, maxLength, CatalogueProblem.MONSTER_NOT_VALID);
+        return text.isBlank() ? "" : Texts.name(text, maxLength, CatalogueProblem.ENTRY_NOT_VALID);
     }
 
     private static Map<Detail, String> written(Map<Detail, String> details) {
@@ -173,6 +175,11 @@ public record Monster(
 
     public List<Feature> features(Section section) {
         return features.getOrDefault(section, List.of());
+    }
+
+    /** The ones that it is good at, out of the words of its sheet. */
+    public Map<Skill, Integer> skills() {
+        return WrittenFacts.skills(details.getOrDefault(Detail.SKILLS, ""));
     }
 
     /** What has to be counted while it fights, in the order of its sheet. */

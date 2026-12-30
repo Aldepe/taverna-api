@@ -2,7 +2,6 @@ package io.github.aldepe.taverna.catalogue.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import io.github.aldepe.taverna.catalogue.domain.Ability;
 import io.github.aldepe.taverna.catalogue.domain.Challenge;
 import io.github.aldepe.taverna.catalogue.domain.Feature;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
@@ -15,6 +14,7 @@ import io.github.aldepe.taverna.catalogue.domain.MonsterSize;
 import io.github.aldepe.taverna.catalogue.domain.MonsterType;
 import io.github.aldepe.taverna.catalogue.domain.Score;
 import io.github.aldepe.taverna.platform.EmblemView;
+import io.github.aldepe.taverna.rulebook.Ability;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.Valid;

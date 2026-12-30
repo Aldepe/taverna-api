@@ -7,8 +7,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.sun.net.httpserver.HttpServer;
 import io.github.aldepe.taverna.catalogue.application.ContentProviderPort.ProviderException;
 import io.github.aldepe.taverna.catalogue.application.ContentProviderPort.Reference;
-import io.github.aldepe.taverna.catalogue.domain.Ability;
-import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.catalogue.domain.Equipment;
@@ -26,6 +24,8 @@ import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.Score;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
 import java.io.IOException;
@@ -75,7 +75,7 @@ class PublicApiTest {
     }
 
     private static PublicApi apiAt(String address) {
-        return new PublicApi(URI.create(address), JsonMapper.shared(), Clock.systemUTC());
+        return new PublicApi(new Courier(URI.create(address), JsonMapper.shared()), Clock.systemUTC());
     }
 
     private Entry read(EntryKind kind, String id) {

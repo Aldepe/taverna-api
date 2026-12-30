@@ -20,6 +20,14 @@ public record State(Condition condition, int level, Optional<Integer> lastRound)
         }
     }
 
+    /** Only the exhaustion goes away little by little. Everything else needs somebody to do something. */
+    Optional<State> afterALongRest() {
+        if (condition != Condition.EXHAUSTION) {
+            return Optional.of(this);
+        }
+        return level == 1 ? Optional.empty() : Optional.of(new State(condition, level - 1, lastRound));
+    }
+
     boolean isOverAfter(int round) {
         return lastRound.filter(last -> last <= round).isPresent();
     }

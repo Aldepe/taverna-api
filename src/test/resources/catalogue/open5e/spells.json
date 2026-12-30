@@ -1,0 +1,74 @@
+[
+  {
+    "key": "toh_lantern-burst",
+    "name": "Lantern Burst",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "school": {
+      "key": "evocation"
+    },
+    "classes": [
+      {
+        "key": "srd_wizard"
+      },
+      {
+        "key": "srd_sorcerer"
+      },
+      {
+        "key": "srd_wizard"
+      }
+    ],
+    "level": 2,
+    "desc": "A lantern breaks.\r\n  Each creature nearby makes a Dexterity saving throw, or takes 3d6 fire damage, and half as much damage if it succeeds.",
+    "higher_level": "The damage increases by 1d6 for every two slot levels above 2nd.",
+    "range_text": "60 feet",
+    "ritual": false,
+    "casting_time": "reaction",
+    "reaction_condition": "which you take when a light goes out",
+    "verbal": true,
+    "somatic": false,
+    "material": true,
+    "material_specified": "a drop of oil",
+    "saving_throw_ability": "dexterity",
+    "attack_roll": false,
+    "damage_roll": "3d6",
+    "damage_types": [
+      "fire"
+    ],
+    "duration": "instantaneous",
+    "concentration": false
+  },
+  {
+    "key": "toh_light",
+    "name": "Light",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "school": {
+      "key": "transformation"
+    },
+    "classes": [],
+    "level": 0,
+    "desc": "Something shines.",
+    "higher_level": "",
+    "range_text": "Touch",
+    "ritual": false,
+    "casting_time": "10minutes",
+    "verbal": true,
+    "somatic": true,
+    "material": false,
+    "saving_throw_ability": "",
+    "attack_roll": false,
+    "damage_roll": "",
+    "damage_types": [],
+    "duration": "up to 1 hour",
+    "concentration": true
+  }
+]

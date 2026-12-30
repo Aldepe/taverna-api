@@ -1,10 +1,10 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.application.TokenRepositoryPort;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;

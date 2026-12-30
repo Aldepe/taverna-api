@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.catalogue.domain;
 
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;

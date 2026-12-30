@@ -4,7 +4,7 @@ import io.github.aldepe.taverna.catalogue.application.ContentProviderPort.Refere
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
-import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -30,7 +30,7 @@ public class KeepUpToDate {
     }
 
     /** Only one at a time, and not one right after another. */
-    public void begin(EntrySource source) {
+    public void begin(SourceId source) {
         var now = clock.instant();
         var before = sources.find(source);
         if (before.filter(state -> !state.canBegin(now)).isPresent()) {
@@ -39,13 +39,13 @@ public class KeepUpToDate {
         sources.save(before.map(state -> state.again(now)).orElseGet(() -> SourceState.beginning(source, now)));
     }
 
-    public boolean hasEdition(EntrySource source, String edition) {
+    public boolean hasEdition(SourceId source, String edition) {
         return sources.find(source)
                 .filter(state -> state.edition().equals(edition))
                 .isPresent();
     }
 
-    public boolean isOld(EntrySource source) {
+    public boolean isOld(SourceId source) {
         return sources.find(source).map(state -> state.isOld(clock.instant())).orElse(true);
     }
 
@@ -62,11 +62,11 @@ public class KeepUpToDate {
         entries.save(some);
     }
 
-    public void done(EntrySource source, String edition, int added) {
+    public void done(SourceId source, String edition, int added) {
         sources.save(sources.find(source).orElseThrow().done(clock.instant(), edition, added));
     }
 
-    public void failed(EntrySource source, SourceTrouble trouble) {
+    public void failed(SourceId source, SourceTrouble trouble) {
         sources.save(sources.find(source).orElseThrow().failed(clock.instant(), trouble));
     }
 

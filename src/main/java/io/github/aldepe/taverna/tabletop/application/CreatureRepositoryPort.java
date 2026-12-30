@@ -2,8 +2,8 @@ package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import java.util.List;
 import java.util.Optional;
 

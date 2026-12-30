@@ -25,6 +25,9 @@ public interface ImageLibrary {
      */
     ImageId faceIn(CampaignId campaign, ImageId face);
 
+    /** One for the medal of a character. It is kept among the ones that the DM has for the tokens. */
+    ImageId keepToken(CampaignId campaign, String name, byte[] image);
+
     /** Refuses when the campaign has no such image for its tokens. */
     void checkToken(CampaignId campaign, ImageId image);
 

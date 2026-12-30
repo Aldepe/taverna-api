@@ -3,11 +3,13 @@ package io.github.aldepe.taverna.catalogue.infrastructure.source;
 import static io.github.aldepe.taverna.platform.WithTransaction.afterCommit;
 
 import io.github.aldepe.taverna.catalogue.application.CatalogueUpdate;
+import io.github.aldepe.taverna.catalogue.application.ContentProviderPort;
 import io.github.aldepe.taverna.catalogue.application.KeepUpToDate;
 import io.github.aldepe.taverna.catalogue.application.UpdatesPort;
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
-import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
@@ -20,7 +22,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Puts the document in the database before anybody can ask for anything, and from time to time looks at whether the
+ * Puts the documents in the database before anybody can ask for anything, and from time to time looks at whether the
  * public API has something new. That is done aside, one thing at a time.
  */
 @Component
@@ -30,16 +32,23 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
     private static final int FIRST_LOOK = 1;
     private static final int HOURS_BETWEEN_LOOKS = 6 * 60;
 
-    private final SpanishDocument document;
+    private final List<SpanishDocument> documents;
     private final Optional<PublicApi> api;
+    private final OpenBooks books;
     private final CatalogueUpdate update;
     private final KeepUpToDate keep;
     private final ScheduledExecutorService aside = new ScheduledThreadPoolExecutor(
             1, Thread.ofPlatform().name("catalogue").daemon().factory());
 
-    Librarian(SpanishDocument document, Optional<PublicApi> api, CatalogueUpdate update, KeepUpToDate keep) {
-        this.document = document;
+    Librarian(
+            List<SpanishDocument> documents,
+            Optional<PublicApi> api,
+            OpenBooks books,
+            CatalogueUpdate update,
+            KeepUpToDate keep) {
+        this.documents = List.copyOf(documents);
         this.api = api;
+        this.books = books;
         this.update = update;
         this.keep = keep;
     }
@@ -47,7 +56,7 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
     @Override
     public void run(ApplicationArguments arguments) {
         keep.forgetInterrupted();
-        update.takeAll(document);
+        documents.forEach(update::takeAll);
         api.ifPresent(it -> aside.scheduleWithFixedDelay(
                 () -> lookIfItIsTime(it), FIRST_LOOK, HOURS_BETWEEN_LOOKS, TimeUnit.MINUTES));
     }
@@ -65,8 +74,10 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
     }
 
     @Override
-    public void ask(EntrySource source) {
-        var asked = api.filter(it -> it.source() == source)
+    public void ask(SourceId source) {
+        var asked = api.<ContentProviderPort>map(it -> it)
+                .filter(it -> it.source().equals(source))
+                .or(() -> books.provider(source))
                 .orElseThrow(() -> new RefusedException(CatalogueProblem.NOBODY_TO_ASK));
         keep.begin(source);
         afterCommit(() -> aside.execute(() -> update.takeWhatIsMissing(asked)));

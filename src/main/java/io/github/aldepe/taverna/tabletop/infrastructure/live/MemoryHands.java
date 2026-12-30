@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.live;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.application.HandsPort;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

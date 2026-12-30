@@ -1,11 +1,11 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Blow;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
 import io.github.aldepe.taverna.tabletop.domain.BlowKind;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

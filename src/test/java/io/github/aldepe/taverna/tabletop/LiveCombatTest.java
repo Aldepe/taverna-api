@@ -243,6 +243,94 @@ class LiveCombatTest {
         table.dm().put(health(), Map.of("enemies", "BAR")).andExpect(status().isBadRequest());
     }
 
+    private Map<String, Object> roll(String kind, Object more) {
+        var body = new HashMap<String, Object>(Map.of(
+                "id",
+                UUID.randomUUID(),
+                "kind",
+                kind,
+                "label",
+                "Cimitarra",
+                "edge",
+                "NONE",
+                "critical",
+                false,
+                "secret",
+                false,
+                "target",
+                aldric));
+        ((Map<?, ?>) more).forEach((name, value) -> body.put(name.toString(), value));
+        return body;
+    }
+
+    private String rollsOf(UUID token) {
+        return Maps.address(table.id()) + "/" + map + "/tokens/" + token + "/rolls";
+    }
+
+    @Test
+    void theDmAttacksAndDecidesHowMuchOfTheDamage() throws Exception {
+        table.dm()
+                .post(rollsOf(goblin), roll("ATTACK", Map.of("bonus", 4, "byHand", List.of(8))))
+                .andExpect(status().isNoContent());
+        assertThat(player.hears("ROLL").at("/roll/aim/outcome").asString()).isEqualTo("MISS");
+        table.dm()
+                .post(rollsOf(goblin), roll("ATTACK", Map.of("bonus", 4, "byHand", List.of(9))))
+                .andExpect(status().isNoContent());
+        var attack = player.hears("ROLL").get("roll");
+        assertThat(attack.get("name").asString()).isEqualTo("Trasgo");
+        assertThat(attack.get("total").asInt()).isEqualTo(13);
+        assertThat(attack.at("/aim/outcome").asString()).isEqualTo("HIT");
+        // What their armour class is stays in the server, although this time it is their own.
+        assertThat(attack.toString()).doesNotContain("armor");
+
+        var damage = roll(
+                "DAMAGE",
+                Map.of(
+                        "pieces", List.of(Map.of("type", "cortante", "formula", "1d6+2")),
+                        "critical", true,
+                        "byHand", List.of(9)));
+        table.dm().post(rollsOf(goblin), damage).andExpect(status().isNoContent());
+        var hit = player.hears("ROLL").get("roll");
+        assertThat(hit.get("formulas").toString()).isEqualTo("[\"2d6+2\"]");
+        assertThat(hit.at("/aim/settled").asBoolean()).isFalse();
+
+        var portion = "/api/v1/campaigns/" + table.id() + "/rolls/" + damage.get("id") + "/portion";
+        table.dm().put(portion, Map.of("portion", "HALF")).andExpect(status().isNoContent());
+        var struck = player.hears("TOKEN");
+        assertThat(struck.at("/blow/amount").asInt()).isEqualTo(5);
+        assertThat(struck.at("/token/creature/health/current").asInt()).isEqualTo(39);
+        var settled = player.hears("ROLL_SETTLED").get("roll");
+        assertThat(settled.at("/aim/settled").asBoolean()).isTrue();
+        assertThat(settled.get("aim").has("portion"))
+                .as("how much is for the DM")
+                .isFalse();
+    }
+
+    @Test
+    void aPlayerDoesNotRollForTheMonsters() throws Exception {
+        table.player()
+                .post(rollsOf(goblin), roll("ATTACK", Map.of("bonus", 4)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.reason").value("NOT_YOUR_TOKEN"));
+        table.player()
+                .post(rollsOf(aldric), roll("DAMAGE", Map.of("target", goblin)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.reason").value("ROLL_NOT_VALID"));
+        table.player()
+                .post(
+                        rollsOf(aldric),
+                        roll("DAMAGE", Map.of("target", goblin, "pieces", List.of(Map.of("formula", "1000d6")))))
+                .andExpect(status().isUnprocessableContent());
+        var damage = roll("DAMAGE", Map.of("target", goblin, "pieces", List.of(Map.of("formula", "1d8"))));
+        table.player().post(rollsOf(aldric), damage).andExpect(status().isNoContent());
+        // And they do not decide what it does either.
+        table.player()
+                .put(
+                        "/api/v1/campaigns/" + table.id() + "/rolls/" + damage.get("id") + "/portion",
+                        Map.of("portion", "ALL"))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void aCharacterWaitsForTheNextMap() throws Exception {
         var characters = "/api/v1/campaigns/" + table.id() + "/characters";
@@ -250,16 +338,25 @@ class LiveCombatTest {
         tell(dm, "", Map.of("type", "REMOVE_TOKEN", "token", aldric));
         tell(dm, "", Map.of("type", "REMOVE_TOKEN", "token", goblin));
 
-        table.player().get(characters).andExpect(status().isForbidden());
+        // Everybody knows who their companions are, and how they are as the table says.
+        var lucia = campaigns.join(table.id(), "Lucía");
+        lucia.get(characters)
+                .andExpect(jsonPath("$.characters[0].name").value("Sir Aldric"))
+                .andExpect(jsonPath("$.characters[0].health.wounds").value("HURT"))
+                .andExpect(jsonPath("$.characters[0].health.current").doesNotExist())
+                .andExpect(jsonPath("$.characters[0].sheet").doesNotExist());
+        table.player()
+                .get(characters)
+                .andExpect(jsonPath("$.characters[0].health.current").value(34));
         var waiting = table.dm()
                 .get(characters)
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Sir Aldric"))
-                .andExpect(jsonPath("$[0].health.current").value(34))
+                .andExpect(jsonPath("$.characters", hasSize(1)))
+                .andExpect(jsonPath("$.characters[0].name").value("Sir Aldric"))
+                .andExpect(jsonPath("$.characters[0].health.current").value(34))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        String id = JsonPath.read(waiting, "$[0].id");
+        String id = JsonPath.read(waiting, "$.characters[0].id");
 
         // Whatever comes with it does not matter: it is already in the campaign.
         var creature = Maps.creature("Otro", null);
@@ -275,7 +372,7 @@ class LiveCombatTest {
 
         table.player().delete(characters + "/" + id).andExpect(status().isForbidden());
         table.dm().delete(characters + "/" + id).andExpect(status().isNoContent());
-        table.dm().get(characters).andExpect(jsonPath("$", hasSize(0)));
+        table.dm().get(characters).andExpect(jsonPath("$.characters", hasSize(0)));
         look().andExpect(jsonPath("$.tokens", hasSize(0)));
     }
 

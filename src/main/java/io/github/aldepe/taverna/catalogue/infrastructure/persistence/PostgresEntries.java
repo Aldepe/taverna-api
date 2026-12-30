@@ -9,19 +9,22 @@ import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Question;
+import io.github.aldepe.taverna.catalogue.domain.Reader;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
-import io.github.aldepe.taverna.shared.Viewer;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -40,10 +43,10 @@ class PostgresEntries implements EntryRepositoryPort {
 
     private static final String SAVE = """
             insert into entry (id, kind, name, english, sheet, category, level, rarity, classes, other_words,
-                               source, original_id, covers, ruleset, edition, language, licence, page, synced_at,
+                               source, book, original_id, covers, ruleset, edition, language, licence, page, synced_at,
                                owner_id, based_on_id, face_id, version)
             values (:id, :kind, :name, :english, cast(:sheet as jsonb), :category, :level, :rarity, :classes,
-                    :otherWords, :source, :originalId, cast(:covers as varchar[]), :ruleset, :edition, :language, :licence, :page,
+                    :otherWords, :source, :book, :originalId, cast(:covers as varchar[]), :ruleset, :edition, :language, :licence, :page,
                     :syncedAt, :owner, :basedOn, :face, :version)
             on conflict (id) do update set
                 name = excluded.name, english = excluded.english, sheet = excluded.sheet,
@@ -64,13 +67,17 @@ class PostgresEntries implements EntryRepositoryPort {
             select e.*
             from entry e cross join asked
             where e.kind in (:kinds)
-              and case when e.owner_id is null then :dm or e.kind <> 'MONSTER' else :dm and e.owner_id = :who end
+              and (:isTheDm or e.kind <> 'MONSTER')
+              and (e.owner_id is null or e.owner_id = :dm)
+              and (e.book = '' or exists (select 1 from account_book b where b.account_id = :dm and b.book = e.book))
               and (:anyWords or e.name_words @@ asked.beginnings or e.words @@ asked.query)
               and (:anyCategory or e.category in (:categories))
               and (cast(:from as numeric) is null or e.level >= :from)
               and (cast(:to as numeric) is null or e.level <= :to)
               and (cast(:rarity as varchar) is null or e.rarity = :rarity)
               and (cast(:forClass as varchar) is null or :forClass = any (e.classes))
+              and (cast(:language as varchar) is null or e.language = :language or e.owner_id is not null)
+              and (cast(:ruleset as varchar) is null or e.ruleset = :ruleset or e.owner_id is not null)
               and (not :onlyOwn or e.owner_id is not null)
             order by not starts_with(unaccent(lower(e.name)), unaccent(lower(:start))),
                      not e.name_words @@ asked.beginnings,
@@ -98,7 +105,18 @@ class PostgresEntries implements EntryRepositoryPort {
     }
 
     @Override
-    public List<Entry> look(Viewer viewer, Question question) {
+    public List<Entry> find(Collection<EntryId> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return database.sql("select * from entry where id in (:ids)")
+                .param("ids", ids.stream().map(EntryId::value).toList())
+                .query((row, number) -> toEntry(row))
+                .list();
+    }
+
+    @Override
+    public List<Entry> look(Reader reader, Question question) {
         var words = question.words();
         return database.sql(LOOK)
                 .param("beginnings", all(words, "':*"))
@@ -106,14 +124,16 @@ class PostgresEntries implements EntryRepositoryPort {
                 .param("anyWords", words.isEmpty())
                 .param("start", String.join(" ", words))
                 .param("kinds", names(question.kinds()))
-                .param("dm", viewer.dm())
-                .param("who", viewer.account().value())
+                .param("isTheDm", reader.isTheDm())
+                .param("dm", reader.dm().value())
                 .param("anyCategory", question.categories().isEmpty())
                 .param("categories", question.categories().isEmpty() ? Set.of("") : question.categories())
                 .param("from", question.from().orElse(null), Types.NUMERIC)
                 .param("to", question.to().orElse(null), Types.NUMERIC)
                 .param("rarity", question.rarity().map(Enum::name).orElse(null), Types.VARCHAR)
                 .param("forClass", question.forClass().map(Enum::name).orElse(null), Types.VARCHAR)
+                .param("language", question.language().map(Enum::name).orElse(null), Types.VARCHAR)
+                .param("ruleset", question.ruleset().orElse(null), Types.VARCHAR)
                 .param("onlyOwn", question.onlyOwn())
                 .param("limit", question.limit())
                 .query((row, number) -> toEntry(row))
@@ -150,6 +170,16 @@ class PostgresEntries implements EntryRepositoryPort {
     }
 
     @Override
+    public Map<String, Integer> countOfEachBook() {
+        var counts = new HashMap<String, Integer>();
+        database.sql("select book, count(*) as many from entry where book <> '' group by book")
+                .query(row -> {
+                    counts.put(row.getString("book"), row.getInt("many"));
+                });
+        return counts;
+    }
+
+    @Override
     public void delete(EntryId id) {
         database.sql("delete from entry where id = :id").param("id", id.value()).update();
     }
@@ -175,6 +205,7 @@ class PostgresEntries implements EntryRepositoryPort {
         var published = origin instanceof Published some ? Optional.of(some) : Optional.<Published>empty();
         var own = origin instanceof Own some ? Optional.of(some) : Optional.<Own>empty();
         columns.addValue("source", published.map(it -> it.source().name()).orElse(null), Types.VARCHAR)
+                .addValue("book", published.map(it -> it.from().book()).orElse(""))
                 .addValue("originalId", published.map(Published::originalId).orElse(null), Types.VARCHAR)
                 .addValue(
                         "covers",
@@ -220,7 +251,7 @@ class PostgresEntries implements EntryRepositoryPort {
                     row.getInt("version"));
         }
         return new Published(
-                EntrySource.valueOf(row.getString("source")),
+                new SourceId(EntrySource.valueOf(row.getString("source")), row.getString("book")),
                 row.getString("original_id"),
                 Set.of((String[]) row.getArray("covers").getArray()),
                 row.getString("ruleset"),

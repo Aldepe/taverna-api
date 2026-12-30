@@ -39,6 +39,11 @@ public record Health(int max, int current, int temporary) {
         return new Health(newMax, current == max ? newMax : Math.min(current, newMax), temporary);
     }
 
+    /** When somebody can have more points, they get those too, as when they go up a level. */
+    Health grownTo(int newMax) {
+        return newMax > max ? new Health(newMax, current + newMax - max, temporary) : upTo(newMax);
+    }
+
     /** Gives back what a blow took away, or takes away what it gave. */
     Health without(Blow blow) {
         return new Health(

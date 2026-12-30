@@ -4,6 +4,7 @@ $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
 # As if there was no Internet. The catalogue has to work the same.
 $env:TAVERNA_PUBLIC_API = 'http://localhost:1'
+$env:TAVERNA_OPEN_BOOKS = 'http://localhost:1'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $port, $dbPort, $smtpPort, $mailboxPort = 8190, 5490, 1190, 8191
@@ -47,7 +48,7 @@ function Invoke-Api([hashtable]$Person, [string]$Method, [string]$Path, [hashtab
     $token = $Person.Browser.Cookies.GetCookies($web)['XSRF-TOKEN']
     $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 20 }
     if ($token) { $request.Headers = @{ 'X-XSRF-TOKEN' = $token.Value } }
-    if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body }
+    if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body -Depth 8 }
     Invoke-RestMethod @request
 }
 
@@ -96,6 +97,19 @@ function Send-Map([hashtable]$Person, [string]$Campaign) {
         --form "image=@$picture;type=image/png" --form "small=@$picture;type=image/png" `
         --form "map=<$about;type=application/json" "$web/api/v1/campaigns/$Campaign/maps"
     return ($answer | ConvertFrom-Json).id
+}
+
+# What somebody chooses for a fighter of level 1, in chain mail and with a long sword.
+function New-Fighter([hashtable]$Person, [string]$Campaign) {
+    $find = { param($Kind, $Text) @(Invoke-Api $Person GET "$Campaign/catalogue?kinds=$Kind&text=$Text" | ForEach-Object { $_ })[0] }
+    $things = foreach ($text in 'chain+mail', 'longsword') {
+        $thing = & $find 'EQUIPMENT' $text
+        @{ id = "$([guid]::NewGuid())"; entry = $thing.id; name = $thing.name; count = 1; inUse = $true; attuned = $false; bonus = 0 }
+    }
+    $build = @{ levels = @(@{ class = (& $find 'CLASS' 'fighter').id }); things = $things; picks = @{}; biography = @{}; traits = @(); adjustments = @() }
+    $build.scores = @{ STRENGTH = 16; DEXTERITY = 12; CONSTITUTION = 14; INTELLIGENCE = 8; WISDOM = 10; CHARISMA = 13 }
+    $build.purse = @{ platinum = 0; gold = 4; electrum = 0; silver = 0; copper = 0 }
+    return @{ name = 'Tomas'; version = 0; emblem = @{ drawing = 'winged-sword'; enamel = 'RED' }; build = $build }
 }
 
 function Send-Frame([Net.WebSockets.ClientWebSocket]$Table, [string]$Frame) {
@@ -217,13 +231,32 @@ try {
     $newcomers = @{ kind = 'ENEMY'; encounter = $ambush; hidden = $false; arrivals = @(@{ token = $arrival; who = $enemy; x = 200; y = 100 }) }
     Invoke-Api $dm POST "$story/maps/$map/arrivals" $newcomers | Out-Null
     Assert-That 'the enemies of an encounter come to the map' (Test-News $table $arrival)
+
+    $hero = "$([guid]::NewGuid())"
+    Invoke-Api $player PUT "$story/heroes/$hero" (New-Fighter $player $story) | Out-Null
+    $numbers = (Invoke-Api $player GET "$story/heroes/$hero").whole.numbers
+    Assert-That 'a player writes a fighter, and the server works out the numbers' ($numbers.armorClass.total -eq 16 -and $numbers.hitPoints.total -eq 12)
+    $attack = $numbers.attacks | Where-Object name -match 'larga'
+    Assert-That 'with the sword that they carry' ($attack.hit.total -eq 5 -and $attack.dice -eq '1d8')
+    $blow, $secret = "$([guid]::NewGuid())", "$([guid]::NewGuid())"
+    Invoke-Api $player POST "$story/heroes/$hero/rolls" @{ id = $blow; kind = 'ATTACK'; key = $attack.key; edge = 'NONE'; target = $arrival } | Out-Null
+    Assert-That 'they attack the dragon, and the DM sees the dice at once' (Test-News $desk $blow)
+    Invoke-Api $dm POST "$story/rolls" @{ id = $secret; formula = '1d20'; secret = $true } | Out-Null
+    $seen, $known = $player, $dm | ForEach-Object { , @(Invoke-Api $_ GET "$story/rolls" | ForEach-Object { $_ }) }
+    $roll = $seen | Where-Object id -eq $blow
+    Assert-That 'the server has thrown them, and says whether they hit' ($roll.aim.outcome -in 'HIT', 'MISS', 'CRITICAL', 'FUMBLE' -and $roll.total -eq $roll.natural + 5)
+    Assert-That 'what the DM rolls in secret is only for the DM' ($known.id -contains $secret -and $seen.id -notcontains $secret)
+
     Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
+    Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
     $deadline = (Get-Date).AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 300
         $public = Invoke-Api $dm GET "$story/catalogue/sources" | ForEach-Object { $_ } | Where-Object source -eq 'PUBLIC_API'
-    } while ($public.state -eq 'RUNNING' -and (Get-Date) -lt $deadline)
+        $book = Invoke-Api $dm GET "$story/catalogue/books" | ForEach-Object { $_ } | Where-Object id -eq 'kp'
+    } while (($public.state -eq 'RUNNING' -or $book.state -eq 'RUNNING') -and (Get-Date) -lt $deadline)
     Assert-That 'without Internet it says so, and the catalogue is still there' ($public.trouble -eq 'UNREACHABLE' -and @(Invoke-Api $player GET "$story/catalogue?kinds=SPELL&text=fireball").Count -ge 1)
+    Assert-That 'an open book also says so' ($book.chosen -and $book.trouble -eq 'UNREACHABLE' -and $book.here -eq 0)
 
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
@@ -257,6 +290,8 @@ try {
     $trasgo, $guard = $goblin, $arrival | ForEach-Object { $id = "$_"; $seen.tokens | Where-Object id -eq $id }
     Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $trasgo.creature.health.current -eq 3)
     Assert-That 'the dragon is still there, with what it can only do a few times' (@($guard.creature.sheet.secrets.nature.powers).Count -ge 1)
+    $fighter = Invoke-Api $player GET "$story/heroes/$hero"
+    Assert-That 'and so is the fighter, with their sheet' ($fighter.classes[0].level -eq 1 -and $fighter.whole.numbers.armorClass.total -eq 16)
     $page = (Invoke-Api $player GET "$story/pages/$scene").page
     Assert-That 'the scene is still on the screen, with what was shown and nothing else' ((Invoke-Api $player GET "$story/story").stage.scene -eq $scene -and $page.pieces.Count -eq 1 -and $page.pieces[0].text -eq 'La puerta se abre')
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }

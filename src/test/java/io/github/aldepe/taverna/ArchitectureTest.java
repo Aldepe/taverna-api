@@ -18,8 +18,11 @@ class ArchitectureTest {
         "io.github.aldepe.taverna.identity",
         "io.github.aldepe.taverna.campaigns",
         "io.github.aldepe.taverna.catalogue",
+        "io.github.aldepe.taverna.dice",
+        "io.github.aldepe.taverna.heroes",
         "io.github.aldepe.taverna.images",
         "io.github.aldepe.taverna.live",
+        "io.github.aldepe.taverna.rulebook",
         "io.github.aldepe.taverna.story",
         "io.github.aldepe.taverna.tabletop"
     };
@@ -30,7 +33,7 @@ class ArchitectureTest {
             .resideInAPackage("..taverna..domain..")
             .should()
             .onlyDependOnClassesThat()
-            .resideInAnyPackage("java..", "..taverna..domain..", "..taverna.shared..");
+            .resideInAnyPackage("java..", "..taverna..domain..", "..taverna.rulebook..", "..taverna.shared..");
 
     @ArchTest
     static final ArchRule USE_CASES_ONLY_KNOW_THE_DOMAIN_AND_WHAT_OTHER_MODULES_OFFER = classes()

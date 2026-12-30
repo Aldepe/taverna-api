@@ -22,17 +22,18 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.application.Draw.NewDrawing;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.application.PlayTable.Campaigns;
 import io.github.aldepe.taverna.tabletop.application.PutToken.NewToken;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.Grid;
@@ -45,6 +46,7 @@ import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
 import io.github.aldepe.taverna.tabletop.domain.SeenToken;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.CharacterChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingAdded;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingsErased;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.MapChanged;
@@ -58,7 +60,6 @@ import io.github.aldepe.taverna.tabletop.domain.TableNews;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -134,16 +135,12 @@ class TableRulesTest {
                                         Optional.of(HealthShown.NUMBERS))),
                 thing(
                         "say what is seen of the health of all of them",
-                        (test, who) -> new ShowHealth(test.table.desk, test.table.tokens, test.table.told::add)
+                        (test, who) -> new ShowHealth(
+                                        test.table.desk, test.table.tokens, test.table.creatures, test.table.told::add)
                                 .execute(test.campaign, who, new HealthRules(HealthShown.BAR, HealthShown.NUMBERS))),
                 thing(
-                        "see which characters there are",
-                        (test, who) ->
-                                new ListCharacters(test.table.seats, test.table.creatures).execute(test.campaign, who)),
-                thing(
                         "delete a character",
-                        (test, who) -> new DeleteCharacter(
-                                        test.table.desk, test.table.pieces, test.table.creatures, test.table.tokens)
+                        (test, who) -> new DeleteCharacter(test.table.desk, test.table.pieces, test.table.creatures)
                                 .execute(
                                         test.campaign,
                                         who,
@@ -161,7 +158,7 @@ class TableRulesTest {
     void onlyTheDmCan(String name, Action action) {
         refused(() -> action.execute(this, STRANGER), Campaigns.NOT_FOUND);
         refused(() -> action.execute(this, JON), Campaigns.ONLY_THE_DM);
-        assertThat(table.told).noneMatch(event -> !(event instanceof TokenChanged));
+        assertThat(table.told).allMatch(event -> event instanceof TokenChanged || event instanceof CharacterChanged);
         action.execute(this, DM);
     }
 
@@ -497,11 +494,14 @@ class TableRulesTest {
         var stamps = table.told.stream()
                 .map(event -> switch (event) {
                     case TokenChanged change -> change.stamp();
+                    case CharacterChanged change -> change.stamp();
                     case DrawingAdded added -> added.stamp();
                     default -> throw new AssertionError(event);
                 })
                 .toList();
-        assertThat(stamps).hasSize(3).isSorted().doesNotHaveDuplicates();
+        // Whoever arrives does it as a token and as a character, and that is only one change.
+        assertThat(stamps).hasSize(4).isSorted();
+        assertThat(stamps.stream().distinct()).hasSize(3);
         assertThat(read(JON, coast).stamp()).isEqualTo(stamps.getLast());
     }
 

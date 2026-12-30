@@ -4,9 +4,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.catalogue.application.AskForUpdate;
 import io.github.aldepe.taverna.catalogue.application.ReadCatalogue;
-import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Question;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
@@ -15,6 +15,7 @@ import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.EntryRowView;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.EntryView;
 import io.github.aldepe.taverna.identity.SignedInAccount;
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.swagger.v3.oas.annotations.Operation;
@@ -74,7 +75,7 @@ class CatalogueController {
     List<EntryRowView> look(
             @AuthenticationPrincipal SignedInAccount me,
             @PathVariable UUID campaign,
-            @RequestParam @Size(min = 1, max = 5) Set<EntryKind> kinds,
+            @RequestParam @Size(min = 1, max = 10) Set<EntryKind> kinds,
             @Parameter(description = "Some of the words of its name, also in English")
                     @RequestParam(defaultValue = "")
                     @Size(max = 200)
@@ -90,8 +91,14 @@ class CatalogueController {
             @RequestParam(required = false) Rarity rarity,
             @Parameter(description = "The class that can cast it") @RequestParam(required = false)
                     CharacterClass forClass,
-            @Parameter(description = "Only the ones that whoever asks has written")
-                    @RequestParam(defaultValue = "false")
+            @Parameter(description = "Only the published ones in this language, and what the DM has written")
+                    @RequestParam(required = false)
+                    EntryLanguage language,
+            @Parameter(description = "Only the published ones of the rules of this year, and what the DM has written")
+                    @RequestParam(required = false)
+                    @Size(max = 10)
+                    String ruleset,
+            @Parameter(description = "Only the ones that the DM has written") @RequestParam(defaultValue = "false")
                     boolean own,
             @RequestParam(defaultValue = "" + Question.MOST) int limit) {
         var question = new Question(
@@ -106,6 +113,8 @@ class CatalogueController {
                 Optional.ofNullable(to),
                 Optional.ofNullable(rarity),
                 Optional.ofNullable(forClass),
+                Optional.ofNullable(language),
+                Optional.ofNullable(ruleset),
                 own,
                 limit);
         return readCatalogue.look(new CampaignId(campaign), me.id(), question).stream()
@@ -161,7 +170,7 @@ class CatalogueController {
 
         static SourceResponse of(SourceState state) {
             return new SourceResponse(
-                    state.source(),
+                    state.source().source(),
                     state.state(),
                     state.beganAt(),
                     state.succeededAt().orElse(null),

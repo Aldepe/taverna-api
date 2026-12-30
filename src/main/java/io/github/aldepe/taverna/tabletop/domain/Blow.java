@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.time.Instant;
 import java.util.Objects;
