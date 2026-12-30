@@ -9,6 +9,8 @@ const TEXTS = [
     ['carca jeante', 'carcajeante'],
     ['laclase', 'la clase'],
     ['*Desplazamiento* entre planos', '*Desplazamiento entre planos*'],
+    // Over three of its columns there is a line that says what they are.
+    ['——— Dificultad del encuentro ——— Baja', 'Baja'],
     [
         /^\| Agua \| \*Caminar.*$/m,
         '| Agua | *Caminar sobre el agua* (2 cargas), *crear o destruir agua* (1 carga), *muro de hielo* (3 cargas), ' +
