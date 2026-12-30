@@ -25,6 +25,12 @@ interface PieceJpaRepository extends JpaRepository<PieceEntity, UUID> {
             order by p.kind, p.place, c.place""")
     List<PieceEntity> findPointingAt(UUID campaign, UUID page, String mention);
 
+    @Query("""
+            select c from PieceEntity c join PageEntity p on p.id = c.pageId
+            where p.campaignId = :campaign and (c.linkId is not null or c.content like '%(page:%')
+            order by p.kind, p.place, c.place""")
+    List<PieceEntity> findPointing(UUID campaign);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "delete from piece where id = :id", nativeQuery = true)
     void deleteDirectly(UUID id);

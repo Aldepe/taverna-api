@@ -10,13 +10,16 @@ import io.github.aldepe.taverna.shared.UseCase;
 public class ForgetReader implements CampaignChanges {
 
     private final PageRepositoryPort pages;
+    private final TieRepositoryPort ties;
 
-    public ForgetReader(PageRepositoryPort pages) {
+    public ForgetReader(PageRepositoryPort pages, TieRepositoryPort ties) {
         this.pages = pages;
+        this.ties = ties;
     }
 
     @Override
     public void left(CampaignId campaign, AccountId account) {
         pages.forget(campaign, account);
+        ties.forget(campaign, account);
     }
 }

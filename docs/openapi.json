@@ -5732,6 +5732,169 @@
         "tags" : [ "table" ]
       }
     },
+    "/api/v1/campaigns/{campaign}/ties" : {
+      "get" : {
+        "operationId" : "listTies",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TiesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such tie for whoever is asking"
+          }
+        },
+        "summary" : "What everything has to do with everything, as far as whoever asks knows",
+        "tags" : [ "ties" ]
+      },
+      "post" : {
+        "operationId" : "addTie",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddTieRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such tie for whoever is asking"
+          }
+        },
+        "summary" : "Write what two things have to do with each other. A player, only about their character",
+        "tags" : [ "ties" ]
+      }
+    },
+    "/api/v1/campaigns/{campaign}/ties/{tie}" : {
+      "delete" : {
+        "operationId" : "deleteTie",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tie",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such tie for whoever is asking"
+          }
+        },
+        "summary" : "Delete a tie. The DM, or its author",
+        "tags" : [ "ties" ]
+      },
+      "put" : {
+        "operationId" : "writeTie",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "tie",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WriteTieRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such tie for whoever is asking"
+          }
+        },
+        "summary" : "Change a tie. The DM, or its author",
+        "tags" : [ "ties" ]
+      }
+    },
     "/api/v1/campaigns/{campaign}/token-images" : {
       "get" : {
         "operationId" : "listTokenImages",
@@ -6746,6 +6909,41 @@
           }
         },
         "required" : [ "cue", "id", "kind", "text", "title" ]
+      },
+      "AddTieRequest" : {
+        "type" : "object",
+        "properties" : {
+          "back" : {
+            "type" : "string",
+            "description" : "Empty when it reads the same from both sides",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "from" : {
+            "$ref" : "#/components/schemas/TieEndView"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The web chooses it"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/TieKind"
+          },
+          "readers" : {
+            "$ref" : "#/components/schemas/ReadersView",
+            "description" : "A player can only choose between everybody and nobody but the DM"
+          },
+          "to" : {
+            "$ref" : "#/components/schemas/TieEndView"
+          },
+          "words" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "back", "from", "id", "kind", "readers", "to", "words" ]
       },
       "AdjustmentView" : {
         "type" : "object",
@@ -11411,6 +11609,20 @@
         },
         "required" : [ "account", "joinedAt", "me", "name", "role" ]
       },
+      "MentionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "from", "to" ]
+      },
       "MonsterRow" : {
         "type" : "object",
         "properties" : {
@@ -14057,11 +14269,15 @@
           "$ref" : "#/components/schemas/NoteMessage"
         }, {
           "$ref" : "#/components/schemas/NoteGoneMessage"
+        }, {
+          "$ref" : "#/components/schemas/TieMessage"
+        }, {
+          "$ref" : "#/components/schemas/TieGoneMessage"
         } ]
       },
       "StoryProblem" : {
         "type" : "string",
-        "enum" : [ "PAGE_NOT_FOUND", "PAGE_NOT_VALID", "PAGE_TITLE_NOT_VALID", "PAGE_CHANGED", "TAGS_NOT_VALID", "TOO_MANY_PAGES", "PIECE_NOT_FOUND", "PIECE_NOT_VALID", "PIECE_CHANGED", "TEXT_TOO_LONG", "TOO_MANY_PIECES", "NEVER_SHOWN", "READER_NOT_FOUND", "NOT_A_SCENE", "NOT_A_SESSION", "NOTE_NOT_FOUND", "NOTE_TITLE_NOT_VALID", "NOTE_CHANGED", "NOT_YOUR_NOTE", "TOO_MANY_NOTES" ]
+        "enum" : [ "PAGE_NOT_FOUND", "PAGE_NOT_VALID", "PAGE_TITLE_NOT_VALID", "PAGE_CHANGED", "TAGS_NOT_VALID", "TOO_MANY_PAGES", "PIECE_NOT_FOUND", "PIECE_NOT_VALID", "PIECE_CHANGED", "TEXT_TOO_LONG", "TOO_MANY_PIECES", "NEVER_SHOWN", "READER_NOT_FOUND", "NOT_A_SCENE", "NOT_A_SESSION", "NOTE_NOT_FOUND", "NOTE_TITLE_NOT_VALID", "NOTE_CHANGED", "NOT_YOUR_NOTE", "TOO_MANY_NOTES", "TIE_NOT_FOUND", "TIE_NOT_VALID", "TIE_END_NOT_FOUND", "TIE_CHANGED", "NOT_YOUR_TIE", "TOO_MANY_TIES" ]
       },
       "StoryProblemResponse" : {
         "type" : "object",
@@ -14455,6 +14671,121 @@
           }
         },
         "required" : [ "done" ]
+      },
+      "TieBackstageView" : {
+        "type" : "object",
+        "properties" : {
+          "readers" : {
+            "$ref" : "#/components/schemas/ReadersView"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "To send back when it is edited"
+          }
+        },
+        "required" : [ "readers", "version" ]
+      },
+      "TieEndView" : {
+        "type" : "object",
+        "description" : "Either a page or the character of somebody",
+        "properties" : {
+          "character" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "page" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "TieGoneMessage" : {
+        "type" : "object",
+        "description" : "It has been deleted, or it is not for whoever receives this any more",
+        "properties" : {
+          "tie" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "TIE_GONE"
+          }
+        },
+        "required" : [ "tie", "type" ]
+      },
+      "TieKind" : {
+        "type" : "string",
+        "enum" : [ "FAMILY", "COMMAND", "DEBT", "FRIENDSHIP", "ENMITY", "WHERE", "STORY" ]
+      },
+      "TieMessage" : {
+        "type" : "object",
+        "properties" : {
+          "tie" : {
+            "$ref" : "#/components/schemas/TieView"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "TIE"
+          }
+        },
+        "required" : [ "tie", "type" ]
+      },
+      "TieView" : {
+        "type" : "object",
+        "description" : "What something has to do with something else",
+        "properties" : {
+          "aside" : {
+            "type" : "boolean",
+            "description" : "Not everybody at the table knows about it"
+          },
+          "back" : {
+            "type" : "string",
+            "description" : "How it reads the other way round. Missing when it reads the same"
+          },
+          "backstage" : {
+            "$ref" : "#/components/schemas/TieBackstageView",
+            "description" : "Only for who can change it"
+          },
+          "from" : {
+            "$ref" : "#/components/schemas/TieEndView"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/TieKind"
+          },
+          "to" : {
+            "$ref" : "#/components/schemas/TieEndView"
+          },
+          "words" : {
+            "type" : "string",
+            "description" : "How it reads from the first one to the second one"
+          }
+        },
+        "required" : [ "aside", "from", "id", "kind", "to", "words" ]
+      },
+      "TiesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "mentions" : {
+            "type" : "array",
+            "description" : "Where a page comes out in another one",
+            "items" : {
+              "$ref" : "#/components/schemas/MentionResponse"
+            }
+          },
+          "ties" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TieView"
+            }
+          }
+        },
+        "required" : [ "mentions", "ties" ]
       },
       "TokenGoneMessage" : {
         "type" : "object",
@@ -15428,6 +15759,34 @@
           }
         },
         "required" : [ "cue", "text", "title", "version" ]
+      },
+      "WriteTieRequest" : {
+        "type" : "object",
+        "properties" : {
+          "back" : {
+            "type" : "string",
+            "description" : "Empty when it reads the same from both sides",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/TieKind"
+          },
+          "readers" : {
+            "$ref" : "#/components/schemas/ReadersView",
+            "description" : "A player can only choose between everybody and nobody but the DM"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "words" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "back", "kind", "readers", "version", "words" ]
       },
       "WrittenSheetView" : {
         "type" : "object",

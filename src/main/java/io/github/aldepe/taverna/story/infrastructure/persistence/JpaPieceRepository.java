@@ -44,6 +44,11 @@ class JpaPieceRepository implements PieceRepositoryPort {
     }
 
     @Override
+    public List<Piece> pointing(CampaignId campaign) {
+        return toPieces(pieces.findPointing(campaign.value()));
+    }
+
+    @Override
     public void add(Piece piece) {
         entities.persist(new PieceEntity(piece));
     }

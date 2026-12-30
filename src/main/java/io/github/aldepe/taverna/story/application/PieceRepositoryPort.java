@@ -21,6 +21,9 @@ public interface PieceRepositoryPort {
     /** The links that lead to a page and the texts that mention it. */
     List<Piece> pointingAt(CampaignId campaign, PageId page);
 
+    /** All the links, and all the texts that mention some page. */
+    List<Piece> pointing(CampaignId campaign);
+
     void add(Piece piece);
 
     void save(Piece piece);
