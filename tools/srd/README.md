@@ -29,4 +29,6 @@ A PDF does not say what each thing is, but this one was made with care: the size
 |---|---|
 | `names.json` | What everything is called in English, and its ids in the public API |
 | `drawings.json` | Which drawing of [game-icons.net](https://game-icons.net) each monster has on its medal |
+| `changes.mjs` | What each feature of a class, a species or a feat changes in a sheet, and what there is to choose in it |
+| `starts.mjs` | How each class begins: the scores, the things and the spells that suit it, and the drawing of its medal |
 | `corrections.mjs` | What is wrong in the document itself |

@@ -20,7 +20,7 @@ There are 12 classes, 12 subclasses, 11 species, 4 backgrounds and 17 feats in t
 - The words for all of this are in a module of their own, `rulebook`: changes, choices, dice, amounts that grow with the level. It has no logic of the application, and any module can use it, as with `shared`.
 - There are 17 kinds of **change**, such as a proficiency, a bonus with its condition, a resistance, a resource with when it comes back, or a spell that is always prepared.
 - A **choice** says how many, of what, and what there is to choose from, which is only a suggestion. What somebody picks can have changes and choices of its own.
-- `tools/srd` reads the text of the document and writes the changes next to it. What could not be read is written by hand in the same tool. `ReckonerTest` checks the result with whole characters.
+- `tools/srd` reads the text of each feature from the document. What it changes is written by hand in the same tool, in `changes.mjs`, and both go together to the catalogue. `ReckonerTest` checks the result with whole characters.
 - In the open books, only the sentences that all of them write in the same way become changes. The rest stays in the text, where anybody can read it.
 
 ## Why
