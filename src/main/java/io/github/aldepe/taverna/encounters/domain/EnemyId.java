@@ -1,11 +1,11 @@
-package io.github.aldepe.taverna.story.domain;
+package io.github.aldepe.taverna.encounters.domain;
 
 import java.util.Objects;
 import java.util.UUID;
 
-public record PageId(UUID value) {
+public record EnemyId(UUID value) {
 
-    public PageId {
+    public EnemyId {
         Objects.requireNonNull(value, "value");
     }
 

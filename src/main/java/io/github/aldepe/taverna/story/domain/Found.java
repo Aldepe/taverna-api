@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.story.domain;
 
+import io.github.aldepe.taverna.shared.PageId;
 import java.util.List;
 
 /** Something that somebody was looking for: the page or the note where it is, and the words around it. */

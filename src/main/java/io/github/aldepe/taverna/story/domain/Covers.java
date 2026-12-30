@@ -30,6 +30,10 @@ final class Covers {
                 steps.size(),
                 !viewer.dm() && !page.readers().everybody(),
                 page.readers().since(),
+                page.subject()
+                        .flatMap(Subject::entry)
+                        .filter(entry -> viewer.dm() || page.kind().showsItsSheet()),
+                page.subject().flatMap(Subject::emblem),
                 Optional.of(new Backstage(
                                 cover.playersTitle(), cover.tags(), cover.map(), page.readers(), page.version()))
                         .filter(it -> viewer.dm()));

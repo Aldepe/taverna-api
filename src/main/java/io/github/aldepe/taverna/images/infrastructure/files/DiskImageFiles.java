@@ -2,8 +2,10 @@ package io.github.aldepe.taverna.images.infrastructure.files;
 
 import io.github.aldepe.taverna.images.application.ImageFilesPort;
 import io.github.aldepe.taverna.images.domain.Image;
+import io.github.aldepe.taverna.images.domain.Shelf;
+import io.github.aldepe.taverna.images.domain.Shelf.OfAccount;
+import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
 import io.github.aldepe.taverna.platform.WithTransaction;
-import io.github.aldepe.taverna.shared.CampaignId;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -17,7 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.FileSystemUtils;
 
-/** A folder for each campaign. The names are identifiers, so nothing that somebody writes ends up in a path. */
+/** A folder for each campaign, and one for each person who has some of their own. The names are identifiers, so nothing that somebody writes ends up in a path. */
 @Component
 final class DiskImageFiles implements ImageFilesPort {
 
@@ -35,7 +37,7 @@ final class DiskImageFiles implements ImageFilesPort {
         var file = fileOf(image, version);
         WithTransaction.ifItFails(() -> deleteQuietly(file));
         try {
-            Files.createDirectories(folderOf(image.campaign()));
+            Files.createDirectories(folderOf(image.shelf()));
             var unfinished = file.resolveSibling(file.getFileName() + ".part");
             Files.write(unfinished, content);
             Files.move(unfinished, file, StandardCopyOption.ATOMIC_MOVE);
@@ -65,12 +67,12 @@ final class DiskImageFiles implements ImageFilesPort {
     }
 
     @Override
-    public void deleteAll(CampaignId campaign) {
+    public void deleteAll(Shelf shelf) {
         WithTransaction.afterCommit(() -> {
             try {
-                FileSystemUtils.deleteRecursively(folderOf(campaign));
+                FileSystemUtils.deleteRecursively(folderOf(shelf));
             } catch (IOException error) {
-                LOG.warn("The images of a deleted campaign are still in {}", folderOf(campaign), error);
+                LOG.warn("Some images that nobody uses are still in {}", folderOf(shelf), error);
             }
         });
     }
@@ -84,11 +86,15 @@ final class DiskImageFiles implements ImageFilesPort {
         }
     }
 
-    private Path folderOf(CampaignId campaign) {
-        return root.resolve(campaign.toString());
+    private Path folderOf(Shelf shelf) {
+        return root.resolve(
+                switch (shelf) {
+                    case OfCampaign(var campaign) -> campaign.toString();
+                    case OfAccount(var account) -> "of-" + account;
+                });
     }
 
     private Path fileOf(Image image, Version version) {
-        return folderOf(image.campaign()).resolve(image.id() + (version == Version.SMALL ? "-small" : ""));
+        return folderOf(image.shelf()).resolve(image.id() + (version == Version.SMALL ? "-small" : ""));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.story.domain;
 
+import io.github.aldepe.taverna.shared.PageId;
 import java.util.Set;
 
 /** What somebody gets to know about a change. It has already lost whatever is not for them, so all of it can travel. */

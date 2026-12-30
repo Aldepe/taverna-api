@@ -3,6 +3,8 @@ package io.github.aldepe.taverna.story.domain;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.PageId;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +36,19 @@ public final class Pages {
                 cover.tags(),
                 cover.status(),
                 cover.map(),
+                cover.weather(),
+                cover.heldOn(),
+                cover.focus()));
+    }
+
+    public static Page withMap(Page page, MapId map) {
+        var cover = page.cover();
+        return page.covered(new Cover(
+                cover.title(),
+                cover.playersTitle(),
+                cover.tags(),
+                cover.status(),
+                Optional.of(map),
                 cover.weather(),
                 cover.heldOn(),
                 cover.focus()));

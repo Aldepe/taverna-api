@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.tabletop.infrastructure.live;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import io.github.aldepe.taverna.platform.EmblemView;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
@@ -119,6 +120,10 @@ sealed interface TableCommand {
             @NotNull @Size(max = 200) String name,
 
             UUID image,
+
+            @Schema(description = "What is on its medal when there is no image") @Valid
+            EmblemView emblem,
+
             @Schema(requiredMode = RequiredMode.REQUIRED) double size,
             UUID owner,
 

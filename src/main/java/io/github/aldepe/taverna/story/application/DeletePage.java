@@ -3,9 +3,9 @@ package io.github.aldepe.taverna.story.application;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.story.domain.Page;
-import io.github.aldepe.taverna.story.domain.PageId;
 import java.util.Optional;
 import java.util.stream.Stream;
 

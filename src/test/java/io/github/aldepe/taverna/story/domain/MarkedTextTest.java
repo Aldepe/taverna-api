@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.story.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

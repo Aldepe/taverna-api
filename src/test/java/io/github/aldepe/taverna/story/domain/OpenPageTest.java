@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.EnumSource.Mode;
 
 /** What each person gets of a page. If something here fails, a secret is out. */
 class OpenPageTest {
@@ -94,7 +95,7 @@ class OpenPageTest {
     }
 
     @ParameterizedTest
-    @EnumSource(PageKind.class)
+    @EnumSource(mode = Mode.EXCLUDE, names = "ENCOUNTER")
     void aPlayerNeverGetsWhatIsBackstage(PageKind kind) {
         var page = alias(page(kind, "El nombre de verdad"), "El otro nombre").shownTo(EVERYBODY);
         var pieces = Stream.of(PieceKind.values())

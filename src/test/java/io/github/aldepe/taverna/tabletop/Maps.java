@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** What the tests of the table do again and again. */
-final class Maps {
+public final class Maps {
 
     static final Map<String, Object> GRID =
             Map.of("kind", "SQUARE", "size", 10, "x", 0, "y", 0, "visible", true, "metres", 1.5);
@@ -30,7 +30,7 @@ final class Maps {
                 Map.of("map", Map.of("name", name, "grid", GRID)));
     }
 
-    static String add(Browser dm, String campaign, String name) throws Exception {
+    public static String add(Browser dm, String campaign, String name) throws Exception {
         return JsonPath.read(
                 upload(dm, campaign, name)
                         .andExpect(status().isCreated())
@@ -40,7 +40,7 @@ final class Maps {
                 "$.id");
     }
 
-    static ResultActions show(Browser dm, String campaign, String map) throws Exception {
+    public static ResultActions show(Browser dm, String campaign, String map) throws Exception {
         var body = new HashMap<String, Object>();
         body.put("map", map);
         return dm.put("/api/v1/campaigns/" + campaign + "/table/map", body);

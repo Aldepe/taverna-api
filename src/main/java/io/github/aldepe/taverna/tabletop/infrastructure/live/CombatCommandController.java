@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.tabletop.application.PassTurn;
 import io.github.aldepe.taverna.tabletop.application.RunCombat;
 import io.github.aldepe.taverna.tabletop.application.Strike;
 import io.github.aldepe.taverna.tabletop.application.Strike.Target;
+import io.github.aldepe.taverna.tabletop.application.UsePower;
 import io.github.aldepe.taverna.tabletop.application.WriteInitiative;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
 import io.github.aldepe.taverna.tabletop.domain.TokenId;
@@ -23,6 +24,7 @@ import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.RollI
 import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.StrikeCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.TakeStateAwayCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.UndoBlowsCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.UsePowerCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.CombatCommand.WriteInitiativeCommand;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -43,18 +45,21 @@ class CombatCommandController {
     private final PassTurn passTurn;
     private final Strike strike;
     private final ChangeStates changeStates;
+    private final UsePower usePower;
 
     CombatCommandController(
             RunCombat runCombat,
             WriteInitiative writeInitiative,
             PassTurn passTurn,
             Strike strike,
-            ChangeStates changeStates) {
+            ChangeStates changeStates,
+            UsePower usePower) {
         this.runCombat = runCombat;
         this.writeInitiative = writeInitiative;
         this.passTurn = passTurn;
         this.strike = strike;
         this.changeStates = changeStates;
+        this.usePower = usePower;
     }
 
     @MessageMapping("/campaigns/{campaign}/maps/{map}/combat")
@@ -89,6 +94,8 @@ class CombatCommandController {
                 changeStates.put(campaign, map, who, new TokenId(token), condition, level, Optional.ofNullable(rounds));
             case TakeStateAwayCommand(var token, var condition) ->
                 changeStates.takeAway(campaign, map, who, new TokenId(token), condition);
+            case UsePowerCommand(var token, var power, var used) ->
+                usePower.execute(campaign, map, who, new TokenId(token), power, used);
         }
         return Done.DONE;
     }

@@ -17,8 +17,10 @@ class ArchitectureTest {
     private static final String[] OFFERED_BY_THE_MODULES = {
         "io.github.aldepe.taverna.identity",
         "io.github.aldepe.taverna.campaigns",
+        "io.github.aldepe.taverna.catalogue",
         "io.github.aldepe.taverna.images",
         "io.github.aldepe.taverna.live",
+        "io.github.aldepe.taverna.story",
         "io.github.aldepe.taverna.tabletop"
     };
 
