@@ -12,6 +12,7 @@ You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https:
 |---|---|
 | `start.bat` | Starts the database and the server and opens the browser. The first time it also builds everything, which takes a minute or two. |
 | `stop.bat` | Closes the server and the database. The data stays. |
+| `internet.bat` | Lets your players come in from their houses, or stops letting them. The first time it prepares everything. |
 | `update.bat` | Builds the code you have now and installs it. Until then, changes in the code do not reach the Taverna you play with. |
 
 The first person to open an account needs no invitation, and the others do. So open yours, create a campaign, and invite the rest from there.
@@ -46,13 +47,31 @@ They are in `C:\Users\<you>\Taverna\config\settings.txt`. Stop Taverna and start
 |---|---|---|
 | `PORT` | 8100 | Where the browser finds Taverna |
 | `DB_PORT` | 5440 | The database. Only this PC can reach it |
-| `LOCAL_NETWORK` | false | With `true`, other devices in your network can open Taverna |
-| `PUBLIC_ADDRESS` | empty | Where the links lead. Empty means the address of this PC. It is only needed when the players come in through another one, for example with Tailscale |
+| `INTERNET` | false | With `true`, people can come in from the Internet. `internet.bat` changes it |
+| `LOCAL_NETWORK` | false | With `true`, other devices in your network can open Taverna without going through the Internet |
+| `PUBLIC_ADDRESS` | empty | Where the links lead. Empty means that Taverna knows it by itself. It is only needed with a domain of your own |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` | what you answered | The account that sends the messages |
 
-### Playing from other devices
+### Playing over the Internet
 
-With `LOCAL_NETWORK=true`, `start.bat` says which address the others have to open, and the invitations lead to it. If you had already copied one, copy it again.
+Double click on `internet.bat`. The first time it does three things:
+
+1. It installs [Tailscale](https://tailscale.com), after asking you. It is free for people, and only your PC needs it.
+2. It opens a page to sign in to Tailscale, and another one where you allow your PC to be opened from the Internet. Only you can do both.
+3. It says which address you have, such as `https://taverna.your-network.ts.net`. It is always the same.
+
+From then on, `start.bat` opens Taverna to the Internet and `stop.bat` closes it. Copy the invitation of your campaign and send it: your players only have to open the link, and they do not install anything. If you had already copied one, copy it again.
+
+- Your PC does the work, so it has to be on. What you upload stays in it.
+- Everything travels with encryption, and it is only opened in your PC. Nobody can create an account without an invitation, and the first one can only be created from your own PC or its network.
+- A new address can take ten minutes to work.
+- Every six months Tailscale asks you to sign in again. `start.bat` says so, and `internet.bat` takes you to the page.
+
+If you have a domain of your own, you can use it instead. Whatever brings people in has to run in this PC, send them to `http://127.0.0.1:8100` and say who they are with `X-Forwarded-For` and `X-Forwarded-Proto`, as Caddy or a tunnel of Cloudflare do. Then write the address in `PUBLIC_ADDRESS`. [Decision 0023](docs/decisions/0023-the-players-come-in-through-a-tunnel.md) compares the ways that there are.
+
+### Playing at home
+
+With `LOCAL_NETWORK=true`, the devices of your network can open Taverna directly. `start.bat` says which address they have to open, and the invitations lead to it unless Taverna is also open to the Internet.
 
 Do it only at home. Inside the network everything travels without encryption, passwords included, so somebody in the same Wi-Fi of a bar or a hotel could read it. Windows may ask whether Java can accept connections, and only the private networks are needed. If it does not ask, Java already had permission, maybe for the public ones too.
 
