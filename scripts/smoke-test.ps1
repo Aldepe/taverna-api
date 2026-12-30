@@ -238,11 +238,14 @@ try {
     Assert-That 'a player writes a fighter, and the server works out the numbers' ($numbers.armorClass.total -eq 16 -and $numbers.hitPoints.total -eq 12)
     $attack = $numbers.attacks | Where-Object name -match 'larga'
     Assert-That 'with the sword that they carry' ($attack.hit.total -eq 5 -and $attack.dice -eq '1d8')
-    $blow = Invoke-Api $player POST "$story/heroes/$hero/rolls" @{ id = "$([guid]::NewGuid())"; kind = 'ATTACK'; key = $attack.key; edge = 'NONE'; target = $arrival }
-    Assert-That 'the server throws the dice, and says whether they hit the dragon' ($blow.aim.outcome -in 'HIT', 'MISS', 'CRITICAL', 'FUMBLE' -and $blow.total -eq $blow.natural + 5)
-    Assert-That 'the DM sees them at once' (Test-News $desk $blow.id)
-    $secret = Invoke-Api $dm POST "$story/rolls" @{ id = "$([guid]::NewGuid())"; formula = '1d20'; secret = $true }
-    Assert-That 'and what the DM rolls in secret is only for the DM' (@(Invoke-Api $dm GET "$story/rolls" | ForEach-Object { $_ }).id -contains $secret.id -and @(Invoke-Api $player GET "$story/rolls" | ForEach-Object { $_ }).id -notcontains $secret.id)
+    $blow, $secret = "$([guid]::NewGuid())", "$([guid]::NewGuid())"
+    Invoke-Api $player POST "$story/heroes/$hero/rolls" @{ id = $blow; kind = 'ATTACK'; key = $attack.key; edge = 'NONE'; target = $arrival } | Out-Null
+    Assert-That 'they attack the dragon, and the DM sees the dice at once' (Test-News $desk $blow)
+    Invoke-Api $dm POST "$story/rolls" @{ id = $secret; formula = '1d20'; secret = $true } | Out-Null
+    $seen, $known = $player, $dm | ForEach-Object { , @(Invoke-Api $_ GET "$story/rolls" | ForEach-Object { $_ }) }
+    $roll = $seen | Where-Object id -eq $blow
+    Assert-That 'the server has thrown them, and says whether they hit' ($roll.aim.outcome -in 'HIT', 'MISS', 'CRITICAL', 'FUMBLE' -and $roll.total -eq $roll.natural + 5)
+    Assert-That 'what the DM rolls in secret is only for the DM' ($known.id -contains $secret -and $seen.id -notcontains $secret)
 
     Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
     Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
