@@ -83,10 +83,10 @@ public class PlayHero {
             return;
         }
         var look = Forms.lookWithoutIt(before.figure().look(), hero.play());
-        turn.save(before.figure(), rested, look, before.figure().owner());
+        turn.save(before, rested, look, before.figure().owner());
         figures.restore(campaign, who, id);
-        var after = figures.find(campaign, id).orElseThrow();
         // Somebody who was exhausted is a bit less, and some numbers depend on that.
-        turn.save(after, rested, after.look(), after.owner());
+        var after = turn.open(id);
+        turn.save(after, after.hero());
     }
 }

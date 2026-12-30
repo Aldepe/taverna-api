@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.heroes.application;
 
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
+import io.github.aldepe.taverna.heroes.application.HeroNotes.Moment;
 import io.github.aldepe.taverna.heroes.domain.Hero;
 import io.github.aldepe.taverna.heroes.domain.HeroProblem;
 import io.github.aldepe.taverna.heroes.domain.Reckoning;
@@ -38,7 +39,12 @@ final class HeroDesk {
     }
 
     /** A sheet with its figure and with its numbers. */
-    record Open(Hero hero, Figure figure, Reckoning sheet) {}
+    record Open(Hero hero, Figure figure, Reckoning sheet) {
+
+        Moment moment() {
+            return new Moment(hero, figure.owner(), sheet);
+        }
+    }
 
     Viewer member(CampaignId campaign, AccountId who) {
         return new Viewer(who, seats.asMember(campaign, who).dm());
@@ -106,17 +112,28 @@ final class HeroDesk {
         /** Everything about it is worked out again, and the table finds out. */
         Open save(Open before, Hero after) {
             return save(
+                    Optional.of(before),
                     before.figure(),
                     after,
                     before.figure().look(),
                     before.figure().owner());
         }
 
-        Open save(Figure figure, Hero after, Appearance look, Optional<AccountId> owner) {
+        Open save(Open before, Hero after, Appearance look, Optional<AccountId> owner) {
+            return save(Optional.of(before), before.figure(), after, look, owner);
+        }
+
+        /** Somebody new. If there was already a figure on the table, it is that one. */
+        Open begin(Figure figure, Hero hero, Appearance look, Optional<AccountId> owner) {
+            return save(Optional.empty(), figure, hero, look, owner);
+        }
+
+        private Open save(
+                Optional<Open> before, Figure figure, Hero after, Appearance look, Optional<AccountId> owner) {
             var sheet = notes.reckon(after, figure.exhaustion());
             figures.write(campaign, viewer.account(), after.id(), owner, update(look, sheet));
             heroes.save(after);
-            notes.tell(after, owner, sheet);
+            notes.tell(before.map(Open::moment), new Moment(after, owner, sheet));
             return new Open(after, figure, sheet);
         }
     }

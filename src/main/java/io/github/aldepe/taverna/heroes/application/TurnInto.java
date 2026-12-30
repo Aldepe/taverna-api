@@ -67,7 +67,7 @@ public class TurnInto {
             play = play.using(key, Math.min(resource.get().most(), play.usedOf(key) + 1));
         }
         turn.save(
-                before.figure(),
+                before,
                 before.hero().playing(play),
                 Forms.lookOf(own, beast),
                 before.figure().owner());
@@ -80,7 +80,7 @@ public class TurnInto {
         var play = before.hero().play();
         if (play.form().isPresent()) {
             turn.save(
-                    before.figure(),
+                    before,
                     before.hero().playing(play.lookingLike(Optional.empty())),
                     Forms.lookWithoutIt(before.figure().look(), play),
                     before.figure().owner());
@@ -110,7 +110,7 @@ public class TurnInto {
         var fighter = bestiary.fighter(entry, notes.dmOf(campaign));
         figures.bring(campaign, who, id, companion, toCompanion(fighter, name));
         heroes.add(new io.github.aldepe.taverna.heroes.domain.Companion(companion, id, entry));
-        notes.tell(hero.hero(), hero.figure().owner(), hero.sheet());
+        notes.tell(Optional.empty(), hero.moment());
     }
 
     private static Companion toCompanion(Fighter fighter, String name) {

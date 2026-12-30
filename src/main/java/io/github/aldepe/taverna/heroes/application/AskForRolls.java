@@ -115,7 +115,7 @@ public class AskForRolls {
                 clock.instant());
         makeRoom(campaign);
         requests.save(request);
-        events.publish(new RequestChanged(request));
+        events.publish(new RequestChanged(Optional.empty(), request));
     }
 
     /** The oldest ones that nobody has closed. */

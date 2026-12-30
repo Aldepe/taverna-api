@@ -18,7 +18,8 @@ public sealed interface HeroEvent {
     /** What this person gets to know about it: all of it, a part or nothing. */
     Optional<? extends HeroNews> seenBy(Viewer viewer);
 
-    record HeroChanged(OpenHero hero) implements HeroEvent {
+    /** Whoever would see the same as before does not even find out that something has changed. */
+    record HeroChanged(Optional<OpenHero> before, OpenHero hero) implements HeroEvent {
 
         @Override
         public CampaignId campaign() {
@@ -27,7 +28,10 @@ public sealed interface HeroEvent {
 
         @Override
         public Optional<HeroSeen> seenBy(Viewer viewer) {
-            return Optional.of(new HeroSeen(hero.seenBy(viewer)));
+            return Optional.of(hero.seenBy(viewer))
+                    .filter(now ->
+                            before.filter(old -> old.seenBy(viewer).equals(now)).isEmpty())
+                    .map(HeroSeen::new);
         }
     }
 
@@ -78,16 +82,19 @@ public sealed interface HeroEvent {
     }
 
     /** The DM wants somebody to roll for something, or somebody has already done it. */
-    record RequestChanged(Request request) implements HeroEvent {
+    record RequestChanged(Optional<Request> before, Request request) implements HeroEvent {
 
         @Override
         public CampaignId campaign() {
             return request.campaign();
         }
 
+        /** That somebody else has already rolled is not for the others. */
         @Override
         public Optional<RequestSeen> seenBy(Viewer viewer) {
-            return request.seenBy(viewer).map(RequestSeen::new);
+            var now = request.seenBy(viewer);
+            return now.filter(it -> !now.equals(before.flatMap(old -> old.seenBy(viewer))))
+                    .map(RequestSeen::new);
         }
     }
 

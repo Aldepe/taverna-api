@@ -211,6 +211,6 @@ public class RollForHero {
                 id,
                 new Result(Optional.of(roll), thrown.total(), thrown.natural().orElse(0)));
         requests.save(answered);
-        events.publish(new RequestChanged(answered));
+        events.publish(new RequestChanged(Optional.of(request), answered));
     }
 }

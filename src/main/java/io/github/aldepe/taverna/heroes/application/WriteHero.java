@@ -61,12 +61,12 @@ public class WriteHero {
                     Optional.of(draft.emblem()),
                     form.get().size());
             var look = named(before.figure().look(), draft.name());
-            turn.save(before.figure(), hero.playing(hero.play().lookingLike(Optional.of(newForm))), look, owner);
+            turn.save(before, hero.playing(hero.play().lookingLike(Optional.of(newForm))), look, owner);
             return;
         }
         var now = before.figure().look();
         var look = new Appearance(draft.name(), now.image(), Optional.of(draft.emblem()), now.size());
-        turn.save(before.figure(), hero, look, owner);
+        turn.save(before, hero, look, owner);
     }
 
     private static Appearance named(Appearance look, String name) {
@@ -98,7 +98,7 @@ public class WriteHero {
                 figure.flatMap(it -> it.look().image()),
                 Optional.of(draft.emblem()),
                 figure.map(it -> it.look().size()).orElse(1.0));
-        turn.save(figure.orElseGet(() -> nobody(id, look, owner)), hero, look, owner);
+        turn.begin(figure.orElseGet(() -> nobody(id, look, owner)), hero, look, owner);
     }
 
     private static Figure nobody(CreatureId id, Appearance look, Optional<AccountId> owner) {
@@ -137,9 +137,9 @@ public class WriteHero {
         if (hero.play().form().isPresent()) {
             var form = hero.play().form().get();
             var newForm = new Form(form.beast(), image, form.emblem(), form.size());
-            turn.save(before.figure(), hero.playing(hero.play().lookingLike(Optional.of(newForm))), look, owner);
+            turn.save(before, hero.playing(hero.play().lookingLike(Optional.of(newForm))), look, owner);
         } else {
-            turn.save(before.figure(), hero, new Appearance(look.name(), image, look.emblem(), look.size()), owner);
+            turn.save(before, hero, new Appearance(look.name(), image, look.emblem(), look.size()), owner);
         }
     }
 

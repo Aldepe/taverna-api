@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.heroes.application;
 
+import io.github.aldepe.taverna.heroes.application.HeroNotes.Moment;
 import io.github.aldepe.taverna.heroes.domain.DeathSaves;
 import io.github.aldepe.taverna.heroes.domain.HeroEvent.CompanionGone;
 import io.github.aldepe.taverna.heroes.domain.HeroEvent.HeroGone;
@@ -40,7 +41,8 @@ public class FollowFigure implements FigureChanges {
         if (!now.equals(hero)
                 || before.exhaustion() != after.exhaustion()
                 || !before.owner().equals(after.owner())) {
-            notes.tell(now, after.owner(), sheet);
+            var old = new Moment(hero, before.owner(), notes.reckon(hero, before.exhaustion()));
+            notes.tell(Optional.of(old), new Moment(now, after.owner(), sheet));
         }
         return HeroDesk.update(look, sheet);
     }
