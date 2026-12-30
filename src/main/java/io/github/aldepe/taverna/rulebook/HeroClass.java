@@ -8,7 +8,8 @@ import java.util.Optional;
 
 /**
  * A class. The weapons and the armour are kinds of them, and the tools are words. In the columns there is what its table
- * says for each level. The scores are the ones that suit it, in the order of the abilities.
+ * says for each level. The scores are the ones that suit it, in the order of the abilities. A subclass begins in the first
+ * of its levels, and gives something else in the others.
  */
 public record HeroClass(
         Emblem emblem,
@@ -27,7 +28,7 @@ public record HeroClass(
         List<Integer> scores,
         Map<String, List<String>> columns,
         Optional<Casting> casting,
-        int subclassLevel,
+        List<Integer> subclassLevels,
         List<Trait> traits)
         implements HeroOption {
 
@@ -62,7 +63,12 @@ public record HeroClass(
         kits = List.copyOf(kits);
         scores = List.copyOf(scores);
         columns = Map.copyOf(columns);
+        subclassLevels = List.copyOf(subclassLevels);
         traits = List.copyOf(traits);
+    }
+
+    public boolean hasSubclassAt(int level) {
+        return !subclassLevels.isEmpty() && level >= subclassLevels.getFirst();
     }
 
     public String column(String name, int level) {

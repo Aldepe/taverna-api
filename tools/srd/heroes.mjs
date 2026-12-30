@@ -43,7 +43,7 @@ export async function readHeroes(file) {
     const { species, backgrounds } = await readOrigins(file);
     const feats = await readFeats(file);
     const everything = {
-        classes: classes.map(toClass),
+        classes: classes.map((it) => toClass(it, subclasses.find((each) => each.class === it.id))),
         subclasses: subclasses.map((it) => ({ ...it, features: withChanges(it.id, it.features) })),
         species: species.map((it) => ({
             ...it,
@@ -64,7 +64,8 @@ export async function readHeroes(file) {
     return everything;
 }
 
-function toClass({ options, levels, columns, casting, weapons, armor, multiclass, ...it }) {
+/** All the subclasses of a class begin and go on at the same levels, so the one of the document says which ones. */
+function toClass({ options, levels, columns, casting, weapons, armor, multiclass, ...it }, subclass) {
     const {
         emblem,
         scores,
@@ -105,7 +106,7 @@ function toClass({ options, levels, columns, casting, weapons, armor, multiclass
                 ...(book && { book }),
             },
         }),
-        subclassLevel: features.find(isSubclass).level,
+        subclassLevels: [...new Set(subclass.features.map(({ level }) => level))],
         features: features.filter((feature) => !isSubclass(feature)),
     };
 }

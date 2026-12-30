@@ -57,7 +57,9 @@ public record HeroClassView(
         @Schema(description = "Missing when it does not cast spells")
         CastingView casting,
 
-        @Schema(requiredMode = RequiredMode.REQUIRED) int subclassLevel,
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Where a subclass begins, and where it goes on")
+        List<Integer> subclassLevels,
+
         @Schema(requiredMode = RequiredMode.REQUIRED) List<TraitView> features) {
 
     @Schema(description = "How many skills, and from which ones. When there are none, from all of them")
@@ -91,7 +93,7 @@ public record HeroClassView(
                 it.scores(),
                 it.columns(),
                 it.casting().map(CastingView::of).orElse(null),
-                it.subclassLevel(),
+                it.subclassLevels(),
                 TraitView.of(it.traits()));
     }
 
@@ -118,7 +120,7 @@ public record HeroClassView(
                 scores,
                 columns,
                 Optional.ofNullable(casting).map(CastingView::toCasting),
-                subclassLevel,
+                subclassLevels,
                 TraitView.toTraits(features));
     }
 }

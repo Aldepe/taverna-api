@@ -235,7 +235,7 @@ final class Gathering {
                 choice(SKILLS, Of.SKILL, new Amount.Fixed(skills), skillsOf(source)));
         enter(source, heroClass.traits());
         heroClass.casting().ifPresent(casting -> enterMagic(source, source.key(), casting));
-        if (times >= heroClass.subclassLevel()) {
+        if (heroClass.hasSubclassAt(times)) {
             decide(source, "", source.key() + "/" + SUBCLASS, choice(SUBCLASS, Of.SUBCLASS, Amount.ONE, List.of()));
         }
     }

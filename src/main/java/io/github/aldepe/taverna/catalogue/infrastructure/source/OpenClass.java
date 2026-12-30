@@ -95,7 +95,7 @@ final class OpenClass {
                 unwritten.scores(),
                 columnsOf(it),
                 Optional.ofNullable(unwritten.list()).map(list -> castingOf(it)),
-                OpenHero.FIRST_OF_A_SUBCLASS,
+                List.of(OpenHero.FIRST_OF_A_SUBCLASS),
                 traitsOf(it));
     }
 

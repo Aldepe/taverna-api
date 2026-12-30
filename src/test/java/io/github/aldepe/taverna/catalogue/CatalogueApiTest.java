@@ -130,6 +130,7 @@ class CatalogueApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.heroClass.multiclass.weapons", contains("MARTIAL")))
                 .andExpect(jsonPath("$.heroClass.columns.channel", hasSize(20)))
+                .andExpect(jsonPath("$.heroClass.subclassLevels", contains(3, 7, 15, 20)))
                 .andExpect(jsonPath("$.heroClass.features[0].key").value("imponer-las-manos"))
                 .andExpect(jsonPath("$.heroClass.features[0].changes[0].amount.perLevel")
                         .value(5))
