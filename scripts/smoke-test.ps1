@@ -254,8 +254,9 @@ try {
     $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $player.Browser -UseBasicParsing
     Assert-That 'the map is still on the table, with its image' ($answer.Headers['Content-Type'] -eq 'image/png' -and $answer.RawContentLength -gt 100)
     $seen = Invoke-Api $dm GET "/campaigns/$address"
-    Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $seen.tokens[0].creature.health.current -eq 3)
-    Assert-That 'the dragon is still there, with what it can only do a few times' ($seen.tokens[1].creature.sheet.secrets.nature.powers.Count -ge 1)
+    $trasgo, $guard = $goblin, $arrival | ForEach-Object { $id = "$_"; $seen.tokens | Where-Object id -eq $id }
+    Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $trasgo.creature.health.current -eq 3)
+    Assert-That 'the dragon is still there, with what it can only do a few times' (@($guard.creature.sheet.secrets.nature.powers).Count -ge 1)
     $page = (Invoke-Api $player GET "$story/pages/$scene").page
     Assert-That 'the scene is still on the screen, with what was shown and nothing else' ((Invoke-Api $player GET "$story/story").stage.scene -eq $scene -and $page.pieces.Count -eq 1 -and $page.pieces[0].text -eq 'La puerta se abre')
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
