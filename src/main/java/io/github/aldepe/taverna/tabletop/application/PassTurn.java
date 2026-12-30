@@ -50,6 +50,9 @@ public class PassTurn {
             });
             next.filter(creature -> !isTheSame)
                     .ifPresent(creature -> pieces.save(turn, creature, creature.beginningItsTurn(() -> dice.roll(6))));
+            // In the first round nobody has done anything yet, whatever they did in the last fight.
+            var ready = last.isEmpty() ? change.after().fighters().stream().map(PassTurn::creatureOf) : next.stream();
+            ready.forEach(pieces::begin);
         });
     }
 

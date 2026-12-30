@@ -70,6 +70,13 @@ final class Pieces {
         }
     }
 
+    /** Its turn begins. What a character can do again is in their sheet, and what a monster can is here. */
+    void begin(Creature creature) {
+        if (creature.hasSheet()) {
+            watchers.forEach(module -> module.begins(creature.campaign(), Portraits.of(creature)));
+        }
+    }
+
     /** For when it is the sheet itself that has changed it, and already knows. */
     void saveWithoutTheSheet(Desk.Turn turn, Creature before, Creature after, Optional<Blow> blow) {
         if (before.equals(after) && blow.isEmpty()) {

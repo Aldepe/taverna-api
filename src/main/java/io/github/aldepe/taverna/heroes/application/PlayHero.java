@@ -52,7 +52,10 @@ public class PlayHero {
     private static Play with(Play play, Reckoning sheet, Changes changes) {
         var after = play;
         for (var each : changes.used().entrySet()) {
-            var most = sheet.resource(each.getKey()).map(Resource::most).orElse(0);
+            var isOfTheTurn = Play.PARTS_OF_A_TURN.contains(each.getKey());
+            var most = isOfTheTurn
+                    ? 1
+                    : sheet.resource(each.getKey()).map(Resource::most).orElse(0);
             after = after.using(each.getKey(), Math.clamp(each.getValue(), 0, most));
         }
         for (var each : changes.slots().entrySet()) {

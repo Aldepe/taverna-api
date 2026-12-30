@@ -212,7 +212,10 @@ class HeroPlayController {
     }
 
     record PlayHeroRequest(
-            @Schema(description = "By the key of each resource, all that has been used") @Size(max = 100)
+            @Schema(
+                    description = "By the key of each resource, all that has been used. Everybody has turn/action,"
+                            + " turn/bonus-action and turn/reaction, which come back when their turn begins")
+            @Size(max = 100)
             Map<@NotNull @Size(max = 200) String, @NotNull Integer> used,
 
             @Schema(description = "By the level of the spells") @Size(max = 9)

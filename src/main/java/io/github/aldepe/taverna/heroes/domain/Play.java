@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -26,6 +27,9 @@ public record Play(
 
     public static final Play BEGINNING =
             new Play(Map.of(), Map.of(), 0, Map.of(), DeathSaves.NONE, false, Optional.empty(), Optional.empty());
+
+    /** What anybody can do once in each turn. It is spent as everything else, and comes back when their next one begins. */
+    public static final Set<String> PARTS_OF_A_TURN = Set.of("turn/action", "turn/bonus-action", "turn/reaction");
 
     private static final int MOST = 9999;
     private static final int MOST_KEYS = 200;
@@ -129,6 +133,12 @@ public record Play(
         return new Play(used, slots, pactSlots, hitDice, deathSaves, inspired, concentration, newForm);
     }
 
+    public Play beginningTheirTurn() {
+        var left = new TreeMap<>(used);
+        left.keySet().removeAll(PARTS_OF_A_TURN);
+        return new Play(left, slots, pactSlots, hitDice, deathSaves, inspired, concentration, form);
+    }
+
     /** With a short one, some things come back, and of others only a few. With a long one, all of them. */
     public Play rested(Rest rest, Reckoning sheet) {
         if (rest == Rest.LONG) {
@@ -142,7 +152,7 @@ public record Play(
                     Optional.empty(),
                     Optional.empty());
         }
-        var left = new TreeMap<>(used);
+        var left = new TreeMap<>(beginningTheirTurn().used());
         for (var resource : sheet.resources()) {
             left.computeIfPresent(resource.key(), (key, times) -> switch (resource.comeback()) {
                 case SHORT -> 0;

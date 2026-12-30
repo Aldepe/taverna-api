@@ -47,6 +47,19 @@ public class FollowFigure implements FigureChanges {
         return HeroDesk.update(look, sheet);
     }
 
+    /** They can act again, and so the sheet says. */
+    @Override
+    public void begins(CampaignId campaign, Figure figure) {
+        var hero = heroes.find(campaign, figure.id()).orElseThrow();
+        var ready = hero.playing(hero.play().beginningTheirTurn());
+        if (!ready.equals(hero)) {
+            heroes.save(ready);
+            var sheet = notes.reckon(ready, figure.exhaustion());
+            var old = new Moment(hero, figure.owner(), sheet);
+            notes.tell(Optional.of(old), new Moment(ready, figure.owner(), sheet));
+        }
+    }
+
     private static int pointsOf(Figure figure) {
         return figure.points().map(Points::current).orElse(0);
     }

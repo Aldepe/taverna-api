@@ -21,6 +21,7 @@ The armour class of a paladin comes from the mail, the shield and a fighting sty
 - `Reckoner` turns them into the whole sheet. It is plain Java and it has no idea of the database. A whole request with a character of level 20 takes less than 20 ms. Every number has its parts: 16 of the mail, 2 of the shield, 1 of the style.
 - **Any number can be corrected by hand.** The correction is one more part, with its reason, so it goes on working when the rest changes.
 - The server does not stop anybody from choosing something else, such as a feat from another list, because a DM may have said yes. What runs out does run out, and whoever plays with the character can give it back.
+- The action, the bonus action and the reaction are spent like everything else. The table says when somebody's turn begins, and then they come back.
 - While somebody creates a character, the browser sends what is chosen so far and gets the numbers, and nothing is saved.
 - **A hero is the same creature that is on the map** (0010). They have the same id. When the sheet changes, its health, its armour class and its speed go to the token, and a blow on the map is in the sheet. The table does not know what a sheet is: it only asks whoever wants to know when a creature changes.
 - Of a hero, a player gets the name, the class and the level. The whole sheet is only for whoever plays with it and for the DM.

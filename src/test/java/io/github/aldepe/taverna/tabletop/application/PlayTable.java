@@ -393,7 +393,13 @@ final class PlayTable {
         record Change(Figure before, Figure after, boolean hurt) {}
 
         final List<Change> changes = new ArrayList<>();
+        final List<String> ready = new ArrayList<>();
         final List<Figure> gone = new ArrayList<>();
+
+        @Override
+        public void begins(CampaignId campaign, Figure figure) {
+            ready.add(figure.look().name());
+        }
 
         @Override
         public Update changed(CampaignId campaign, AccountId by, Figure before, Figure after, boolean hurt) {

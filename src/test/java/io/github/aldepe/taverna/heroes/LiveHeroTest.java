@@ -156,9 +156,13 @@ class LiveHeroTest {
                 .orElseThrow();
     }
 
+    private static JsonNode read(Person who, String path) throws Exception {
+        var answer = who.get(path).andReturn().getResponse().getContentAsString();
+        return tools.jackson.databind.json.JsonMapper.shared().readTree(answer);
+    }
+
     private JsonNode whole(Person who, UUID id) throws Exception {
-        var answer = who.get(hero(id)).andReturn().getResponse().getContentAsString();
-        return tools.jackson.databind.json.JsonMapper.shared().readTree(answer).get("whole");
+        return read(who, hero(id)).get("whole");
     }
 
     private JsonNode numbers(Person who, UUID id) throws Exception {
@@ -522,6 +526,56 @@ class LiveHeroTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(fighters.get("initiative").asInt()).isEqualTo(17);
+    }
+
+    private JsonNode combat(Map<String, Object> command) throws Exception {
+        var address = "/app/campaigns/" + table.id() + "/maps/" + map + "/combat";
+        assertThat(dmHears.ask(address, command).get("done").asBoolean()).isTrue();
+        return read(table.dm(), campaign + "/maps/" + map).get("combat");
+    }
+
+    private JsonNode pass(JsonNode now) throws Exception {
+        var command = new HashMap<String, Object>(
+                Map.of("type", "NEXT_TURN", "round", now.get("round").asInt()));
+        if (now.hasNonNull("playing")) {
+            command.put("token", now.get("playing").asString());
+        }
+        return combat(command);
+    }
+
+    private void spend(String what, int times) throws Exception {
+        jon.send(HttpMethod.PATCH, hero(aldric) + "/play", Map.of("used", Map.of(what, times)))
+                .andExpect(status().isNoContent());
+    }
+
+    private JsonNode used() throws Exception {
+        return whole(jon, aldric).at("/play/used");
+    }
+
+    @Test
+    void whatTheyDoInATurnComesBackWhenTheNextOneBegins() throws Exception {
+        var now = combat(Map.of("type", "JOIN_COMBAT", "tokens", List.of(knight, goblin)));
+        roll(jon, aldric, roll("INITIATIVE", "", Map.of("byHand", List.of(17)))).andExpect(status().isNoContent());
+        spend("turn/reaction", 1);
+
+        now = pass(now);
+        assertThat(used().isEmpty())
+                .as("nobody has done anything in a new fight")
+                .isTrue();
+
+        while (!now.get("playing").asString().equals(knight.toString())) {
+            now = pass(now);
+        }
+        spend("turn/action", 3);
+        spend("turn/reaction", 1);
+        spend("turn/anything", 1);
+        now = pass(now);
+        assertThat(used().propertyNames()).containsExactlyInAnyOrder("turn/action", "turn/reaction");
+        assertThat(used().get("turn/action").asInt()).isEqualTo(1);
+
+        now = pass(now);
+        assertThat(now.get("playing").asString()).isEqualTo(knight.toString());
+        assertThat(used().isEmpty()).as("it is their turn again").isTrue();
     }
 
     @Test

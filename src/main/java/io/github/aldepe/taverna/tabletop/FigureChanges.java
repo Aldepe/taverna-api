@@ -17,6 +17,9 @@ public interface FigureChanges {
      */
     Update changed(CampaignId campaign, AccountId by, Figure before, Figure after, boolean hurt);
 
+    /** Their turn begins in a combat, or the combat itself does. Only for the ones that have a sheet. */
+    void begins(CampaignId campaign, Figure figure);
+
     /** It is going to be deleted, and its sheet with it if it has one. */
     void gone(CampaignId campaign, Figure figure);
 }

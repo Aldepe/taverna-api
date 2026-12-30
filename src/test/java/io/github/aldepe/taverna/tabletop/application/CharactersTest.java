@@ -217,6 +217,30 @@ class CharactersTest {
     }
 
     @Test
+    void theSheetGetsToKnowThatTheirTurnBegins() {
+        var knight = put(creature(aldric), false);
+        var goblin = put(Creatures.monster(campaign, "Trasgo", 20, 2), false);
+        table.dice.next.add(1);
+        new RunCombat(table.desk, table.pieces, table.combats, table.dice)
+                .join(campaign, coast, DM, List.of(knight, goblin));
+        figures.beginAt(campaign, JON, aldric, 1);
+
+        pass(Optional.empty(), 0);
+        assertThat(table.sheets.ready).as("a new fight begins for everybody").containsExactly("Sir Aldric");
+        pass(Optional.of(goblin), 1);
+        assertThat(table.sheets.ready).as("and then it is their turn").hasSize(2);
+        pass(Optional.of(knight), 1);
+        pass(Optional.of(knight), 1);
+        assertThat(table.sheets.ready)
+                .as("it has ended, and nobody can end it twice")
+                .hasSize(2);
+    }
+
+    private void pass(Optional<TokenId> whose, int round) {
+        new PassTurn(table.desk, table.pieces, table.dice).execute(campaign, coast, DM, whose, round);
+    }
+
+    @Test
     void temporaryPointsAreOnlyTakenWhenTheyAreBetter() {
         figures.protect(campaign, JON, aldric, 8);
         figures.protect(campaign, JON, aldric, 5);
