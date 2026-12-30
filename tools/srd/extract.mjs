@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { readEquipment } from './equipment.mjs';
+import { readHeroes } from './heroes.mjs';
 import { readMagicItems } from './magic-items.mjs';
 import { readMonsters } from './monsters.mjs';
 import { readRules } from './rules.mjs';
@@ -29,6 +30,7 @@ const everything = {
     equipment: await readEquipment(file),
     'magic-items': await readMagicItems(file),
     rules: await readRules(file),
+    ...(await readHeroes(file)),
 };
 
 fs.mkdirSync(FOLDER, { recursive: true });

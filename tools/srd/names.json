@@ -1205,5 +1205,69 @@
     "Invisible": ["Invisible", "invisible"],
     "Paralizado": ["Paralyzed", "paralyzed"],
     "Petrificado": ["Petrified", "petrified"]
+  },
+  "classes": {
+    "Bárbaro": ["Barbarian"],
+    "Bardo": ["Bard"],
+    "Brujo": ["Warlock"],
+    "Clérigo": ["Cleric"],
+    "Druida": ["Druid"],
+    "Explorador": ["Ranger"],
+    "Guerrero": ["Fighter"],
+    "Hechicero": ["Sorcerer"],
+    "Mago": ["Wizard"],
+    "Monje": ["Monk"],
+    "Paladín": ["Paladin"],
+    "Pícaro": ["Rogue"]
+  },
+  "subclasses": {
+    "Senda del berserker": ["Path of the Berserker"],
+    "Colegio del conocimiento": ["College of Lore"],
+    "Patrón infernal": ["Fiend Patron"],
+    "Dominio de la vida": ["Life Domain"],
+    "Círculo de la tierra": ["Circle of the Land"],
+    "Cazador": ["Hunter"],
+    "Campeón": ["Champion"],
+    "Hechicería dracónica": ["Draconic Sorcery"],
+    "Evocador": ["Evoker"],
+    "Guerrero de la mano abierta": ["Warrior of the Open Hand"],
+    "Juramento de entrega": ["Oath of Devotion"],
+    "Ladrón": ["Thief"]
+  },
+  "species": {
+    "Dracónido": ["Dragonborn"],
+    "Elfo": ["Elf"],
+    "Enano": ["Dwarf"],
+    "Gnomo": ["Gnome"],
+    "Goliat": ["Goliath"],
+    "Humano": ["Human"],
+    "Mediano": ["Halfling"],
+    "Orco": ["Orc"],
+    "Tiefling": ["Tiefling"]
+  },
+  "backgrounds": {
+    "Acólito": ["Acolyte"],
+    "Criminal": ["Criminal"],
+    "Erudito": ["Sage"],
+    "Soldado": ["Soldier"]
+  },
+  "feats": {
+    "Alerta": ["Alert"],
+    "Atacante salvaje": ["Savage Attacker"],
+    "Habilidoso": ["Skilled"],
+    "Iniciado en la magia": ["Magic Initiate"],
+    "Apresador": ["Grappler"],
+    "Mejora de característica": ["Ability Score Improvement"],
+    "Combate con armas a dos manos": ["Great Weapon Fighting"],
+    "Combate con dos armas": ["Two-Weapon Fighting"],
+    "Defensa": ["Defense"],
+    "Tiro con arco": ["Archery"],
+    "Don de la pericia en combate": ["Boon of Combat Prowess"],
+    "Don de la visión verdadera": ["Boon of Truesight"],
+    "Don del ataque imparable": ["Boon of Irresistible Offense"],
+    "Don del destino": ["Boon of Fate"],
+    "Don del espíritu de la noche": ["Boon of the Night Spirit"],
+    "Don del recuerdo de conjuros": ["Boon of Spell Recall"],
+    "Don del viaje dimensional": ["Boon of Dimensional Travel"]
   }
 }

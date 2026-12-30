@@ -9,6 +9,19 @@ const TEXTS = [
     ['carca jeante', 'carcajeante'],
     ['laclase', 'la clase'],
     ['*Desplazamiento* entre planos', '*Desplazamiento entre planos*'],
+    ['Amas sencillas', 'Armas sencillas'],
+    ['mientras estas enfurecido', 'mientras estás enfurecido'],
+    [/en el d20 por un 10$/, 'en el d20 por un 10.'],
+    // The title of a box takes up two lines.
+    [
+        ' **conjuros**\n\n## Ampliar y sustituir un libro de\n',
+        '\n\n## Ampliar y sustituir un libro de conjuros\n',
+    ],
+    // It is about the last of the effects, and the table of the class is between them.
+    [
+        /(Para usar este efecto, debes llevar contigo [^.]*\.)\n\n(.*?\*\*Veneno.*?se librará del efecto\.)/s,
+        '$2 $1',
+    ],
     // Over three of its columns there is a line that says what they are.
     ['——— Dificultad del encuentro ——— Baja', 'Baja'],
     [
