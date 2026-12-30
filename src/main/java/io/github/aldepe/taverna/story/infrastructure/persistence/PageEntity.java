@@ -2,14 +2,18 @@ package io.github.aldepe.taverna.story.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Emblem;
+import io.github.aldepe.taverna.shared.Enamel;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.Cover;
 import io.github.aldepe.taverna.story.domain.Focus;
 import io.github.aldepe.taverna.story.domain.Page;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.PageStatus;
+import io.github.aldepe.taverna.story.domain.Subject;
 import io.github.aldepe.taverna.story.domain.Weather;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -82,6 +86,15 @@ class PageEntity {
     @Column(nullable = false)
     private int place;
 
+    @Column(name = "entry_id")
+    private UUID entryId;
+
+    @Column
+    private String drawing;
+
+    @Enumerated(EnumType.STRING)
+    private Enamel enamel;
+
     @Embedded
     private ReadersRow readers;
 
@@ -121,11 +134,22 @@ class PageEntity {
         this.place = page.place();
         this.readers = ReadersRow.of(page.readers());
         this.version = page.version();
+        this.entryId =
+                page.subject().flatMap(Subject::entry).map(EntryId::value).orElse(null);
+        var emblem = page.subject().flatMap(Subject::emblem);
+        this.drawing = emblem.map(Emblem::drawing).orElse(null);
+        this.enamel = emblem.map(Emblem::enamel).orElse(null);
         var newSome = page.readers().some().stream().map(AccountId::value).collect(Collectors.toSet());
         if (!some.equals(newSome)) {
             some.clear();
             some.addAll(newSome);
         }
+    }
+
+    private Optional<Subject> subject() {
+        var entry = Optional.ofNullable(entryId).map(EntryId::new);
+        var emblem = Optional.ofNullable(drawing).map(it -> new Emblem(it, enamel));
+        return entry.isEmpty() && emblem.isEmpty() ? Optional.empty() : Optional.of(new Subject(entry, emblem));
     }
 
     Page toPage() {
@@ -146,6 +170,7 @@ class PageEntity {
                 Optional.ofNullable(parentId).map(PageId::new),
                 place,
                 readers.toReaders(some),
+                subject(),
                 version);
     }
 }

@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.story.domain.StoryNews.PageSeen;
 import io.github.aldepe.taverna.story.domain.StoryNews.StageSeen;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -53,6 +54,22 @@ public sealed interface StoryEvent {
                             .map(SeenPiece::id)
                             .filter(id -> !known.contains(id))
                             .collect(Collectors.toSet()));
+        }
+    }
+
+    /** The DM wants these ones to look at a page that they already knew. For them, it is as if it was new. */
+    record PageHeldUp(OpenPage page, Readers to) implements StoryEvent {
+
+        @Override
+        public CampaignId campaign() {
+            return page.campaign();
+        }
+
+        @Override
+        public Optional<PageSeen> seenBy(Viewer viewer) {
+            return page.seenBy(viewer)
+                    .filter(seen -> !viewer.dm() && to.include(viewer.account()))
+                    .map(seen -> new PageSeen(seen, true, Set.of()));
         }
     }
 

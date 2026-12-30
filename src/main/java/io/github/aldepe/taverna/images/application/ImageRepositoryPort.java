@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.images.application;
 
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageKind;
+import io.github.aldepe.taverna.images.domain.Shelf;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 import java.util.List;
@@ -14,7 +15,10 @@ public interface ImageRepositoryPort {
     /** The last one that was uploaded goes first. */
     List<Image> in(CampaignId campaign, ImageKind kind);
 
-    int count(CampaignId campaign);
+    /** The one of the campaign that came out of this other one, if there is one already. */
+    Optional<Image> copyIn(CampaignId campaign, ImageId original);
+
+    int count(Shelf shelf);
 
     void add(Image image);
 

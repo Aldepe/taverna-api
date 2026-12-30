@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.story.application;
 
 import io.github.aldepe.taverna.shared.CampaignId;
-import io.github.aldepe.taverna.story.domain.PageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.Piece;
 import io.github.aldepe.taverna.story.domain.PieceId;
 import io.github.aldepe.taverna.story.domain.PieceKind;

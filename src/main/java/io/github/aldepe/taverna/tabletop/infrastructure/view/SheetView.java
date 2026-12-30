@@ -34,7 +34,10 @@ public record SheetView(
             String notes,
 
             @Schema(enumAsRef = true, description = "Missing when its health is shown as the table says")
-            HealthShown shown) {}
+            HealthShown shown,
+
+            @Schema(description = "Missing when it is not from the catalogue") @Valid
+            NatureView nature) {}
 
     static SheetView of(SeenCreature.Sheet sheet) {
         return new SheetView(
@@ -43,8 +46,10 @@ public record SheetView(
                 sheet.stats().initiativeBonus(),
                 sheet.stats().speed(),
                 sheet.secrets()
-                        .map(secrets ->
-                                new SecretsView(secrets.notes(), secrets.shown().orElse(null)))
+                        .map(secrets -> new SecretsView(
+                                secrets.notes(),
+                                secrets.shown().orElse(null),
+                                secrets.nature().map(NatureView::of).orElse(null)))
                         .orElse(null));
     }
 

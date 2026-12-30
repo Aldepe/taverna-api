@@ -361,6 +361,11 @@ final class PlayTable {
         public int d20() {
             return next.removeFirst();
         }
+
+        @Override
+        public int d6() {
+            return next.removeFirst();
+        }
     }
 
     static final class Drawings implements DrawingRepositoryPort {
@@ -451,6 +456,16 @@ final class PlayTable {
         @Override
         public ImageId keepPicture(CampaignId campaign, String name, byte[] image, byte[] small) {
             throw new UnsupportedOperationException("The table has no pictures");
+        }
+
+        @Override
+        public ImageId keepFace(AccountId owner, String name, byte[] image) {
+            throw new UnsupportedOperationException("The table only gets the ones of its campaign");
+        }
+
+        @Override
+        public ImageId faceIn(CampaignId campaign, ImageId face) {
+            throw new UnsupportedOperationException("The table only gets the ones of its campaign");
         }
 
         @Override

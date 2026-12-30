@@ -6,6 +6,7 @@ import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
@@ -22,10 +23,12 @@ public class PassTurn {
 
     private final Desk desk;
     private final Pieces pieces;
+    private final DicePort dice;
 
-    PassTurn(Desk desk, Pieces pieces) {
+    PassTurn(Desk desk, Pieces pieces, DicePort dice) {
         this.desk = desk;
         this.pieces = pieces;
+        this.dice = dice;
     }
 
     /** The DM can end any turn, and each player the one of their character. */
@@ -36,9 +39,21 @@ public class PassTurn {
             whose.map(token -> turn.ownTokenOn(map, token))
                     .orElseThrow(() -> new RefusedException(TabletopProblem.NOT_YOUR_TURN));
         }
-        change(turn, map, whose, round, Combat::passed)
-                .map(fighter -> fighter.token().creature())
-                .ifPresent(creature -> pieces.save(turn, creature, creature.afterItsTurn(round)));
+        change(turn, map, whose, round, Combat::passed).ifPresent(change -> {
+            var last = change.before().playing().map(PassTurn::creatureOf);
+            var next = change.after().playing().map(PassTurn::creatureOf);
+            var isTheSame = last.map(Creature::id).equals(next.map(Creature::id));
+            last.ifPresent(creature -> {
+                var tired = creature.afterItsTurn(round);
+                pieces.save(turn, creature, isTheSame ? tired.beginningItsTurn(dice::d6) : tired);
+            });
+            next.filter(creature -> !isTheSame)
+                    .ifPresent(creature -> pieces.save(turn, creature, creature.beginningItsTurn(dice::d6)));
+        });
+    }
+
+    private static Creature creatureOf(Fighter fighter) {
+        return fighter.token().creature();
     }
 
     /** For when somebody has gone too fast. The states that ended with the turn do not come back. */
@@ -47,14 +62,17 @@ public class PassTurn {
         change(turn, turn.open(id), whose, round, Combat::wentBack);
     }
 
-    /** Says who was playing, if something has changed. */
-    private Optional<Fighter> change(
+    private record Change(Combat before, Combat after) {}
+
+    /** Nothing, when it was not the turn of whoever they said. */
+    private Optional<Change> change(
             Desk.Turn turn, OpenMap map, Optional<TokenId> whose, int round, UnaryOperator<Combat> how) {
         var combat = pieces.combatOn(turn, map);
         if (!combat.isTheTurnOf(whose, round)) {
             return Optional.empty();
         }
-        pieces.save(turn, map, Optional.of(combat), Optional.of(how.apply(combat)));
-        return combat.playing();
+        var after = how.apply(combat);
+        pieces.save(turn, map, Optional.of(combat), Optional.of(after));
+        return Optional.of(new Change(combat, after));
     }
 }

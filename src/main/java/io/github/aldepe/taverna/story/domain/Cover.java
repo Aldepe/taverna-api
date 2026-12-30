@@ -65,7 +65,7 @@ public record Cover(
         var isAScene = kind == PageKind.SCENE;
         var fits = PageStatus.atTheBeginningOf(kind).isPresent() == status.isPresent()
                 && status.filter(it -> !it.fits(kind)).isEmpty()
-                && (isAScene || map.isEmpty())
+                && (kind.hasAMap() || map.isEmpty())
                 && isAScene == weather.isPresent()
                 && (kind == PageKind.SESSION || heldOn.isEmpty());
         if (!fits) {

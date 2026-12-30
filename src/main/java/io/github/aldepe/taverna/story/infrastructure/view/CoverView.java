@@ -2,9 +2,11 @@ package io.github.aldepe.taverna.story.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.platform.EmblemView;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
-import io.github.aldepe.taverna.story.domain.PageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.PageStatus;
 import io.github.aldepe.taverna.story.domain.SeenCover;
@@ -55,6 +57,10 @@ public record CoverView(
         @Schema(description = "When it was shown for the last time to somebody new")
         Instant since,
 
+        @Schema(description = "Where its sheet is in the catalogue, if whoever asks can read it")
+        UUID entry,
+
+        @Schema(description = "The drawing of a monster") EmblemView emblem,
         @Schema(description = "Only for the DM") BackstageView backstage) {
 
     @Schema(description = "In hundredths, from the top left corner")
@@ -90,6 +96,8 @@ public record CoverView(
                 seen.steps(),
                 seen.aside(),
                 seen.since().orElse(null),
+                seen.entry().map(EntryId::value).orElse(null),
+                seen.emblem().map(EmblemView::of).orElse(null),
                 seen.backstage()
                         .map(it -> new BackstageView(
                                 it.playersTitle(),

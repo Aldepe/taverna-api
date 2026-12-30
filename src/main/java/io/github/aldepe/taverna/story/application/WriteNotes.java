@@ -2,13 +2,13 @@ package io.github.aldepe.taverna.story.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.story.domain.MarkedText;
 import io.github.aldepe.taverna.story.domain.Note;
 import io.github.aldepe.taverna.story.domain.NoteId;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.StoryEvent.NoteChanged;
 import io.github.aldepe.taverna.story.domain.StoryProblem;
 import java.util.Optional;

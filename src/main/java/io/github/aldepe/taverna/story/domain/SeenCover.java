@@ -1,7 +1,10 @@
 package io.github.aldepe.taverna.story.domain;
 
+import io.github.aldepe.taverna.shared.Emblem;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.PageId;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +28,8 @@ public record SeenCover(
         int steps,
         boolean aside,
         Optional<Instant> since,
+        Optional<EntryId> entry,
+        Optional<Emblem> emblem,
         Optional<Backstage> backstage) {
 
     /** Only for the DM. */

@@ -99,7 +99,7 @@ class CombatRulesTest {
                 thing("end a combat", (test, who) -> test.run().end(test.campaign, test.coast, who)),
                 thing(
                         "go back to the turn before",
-                        (test, who) -> new PassTurn(test.table.desk, test.table.pieces)
+                        (test, who) -> new PassTurn(test.table.desk, test.table.pieces, test.table.dice)
                                 .goBack(test.campaign, test.coast, who, Optional.empty(), 0)));
     }
 
@@ -177,8 +177,8 @@ class CombatRulesTest {
         pass(DM, goblin, 1);
         assertThat(turnSeenBy(DM)).isEqualTo("1: Lía");
 
-        new PassTurn(table.desk, table.pieces).goBack(campaign, coast, DM, Optional.of(lia), 1);
-        new PassTurn(table.desk, table.pieces).goBack(campaign, coast, DM, Optional.of(lia), 1);
+        new PassTurn(table.desk, table.pieces, table.dice).goBack(campaign, coast, DM, Optional.of(lia), 1);
+        new PassTurn(table.desk, table.pieces, table.dice).goBack(campaign, coast, DM, Optional.of(lia), 1);
         assertThat(turnSeenBy(DM)).isEqualTo("1: Trasgo");
     }
 
@@ -267,7 +267,8 @@ class CombatRulesTest {
 
         assertThat(table.heardBy(JON)).isEmpty();
         refused(
-                () -> new PassTurn(table.desk, table.pieces).execute(campaign, cave, JON, Optional.of(dragon), 0),
+                () -> new PassTurn(table.desk, table.pieces, table.dice)
+                        .execute(campaign, cave, JON, Optional.of(dragon), 0),
                 MAP_NOT_FOUND);
         refused(() -> strike(JON, cave, BlowKind.HURT, 5, dragon), MAP_NOT_FOUND);
     }
@@ -639,7 +640,8 @@ class CombatRulesTest {
     }
 
     private void pass(AccountId who, TokenId whose, int round) {
-        new PassTurn(table.desk, table.pieces).execute(campaign, coast, who, Optional.ofNullable(whose), round);
+        new PassTurn(table.desk, table.pieces, table.dice)
+                .execute(campaign, coast, who, Optional.ofNullable(whose), round);
     }
 
     private Strike strike() {

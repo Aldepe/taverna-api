@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.identity.domain.Account;
 import io.github.aldepe.taverna.identity.domain.EmailAddress;
 import io.github.aldepe.taverna.shared.AccountId;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
@@ -79,6 +80,9 @@ public class People {
 
     /** As if Taverna had just been installed. */
     public void forgetEveryone() {
-        database.sql("truncate account, email_link, spring_session cascade").update();
+        // Not with "truncate": it would also take away the catalogue, where some monsters belong to somebody.
+        for (var table : List.of("email_link", "spring_session", "campaign", "account")) {
+            database.sql("delete from " + table).update();
+        }
     }
 }

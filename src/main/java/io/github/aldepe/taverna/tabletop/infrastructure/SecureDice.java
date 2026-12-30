@@ -8,12 +8,19 @@ import org.springframework.stereotype.Component;
 @Component
 class SecureDice implements DicePort {
 
-    private static final int SIDES = 20;
-
     private final SecureRandom random = new SecureRandom();
 
     @Override
     public int d20() {
-        return random.nextInt(SIDES) + 1;
+        return roll(20);
+    }
+
+    @Override
+    public int d6() {
+        return roll(6);
+    }
+
+    private int roll(int sides) {
+        return random.nextInt(sides) + 1;
     }
 }

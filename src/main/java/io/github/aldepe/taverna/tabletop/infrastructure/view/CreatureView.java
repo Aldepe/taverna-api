@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.tabletop.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.platform.EmblemView;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
@@ -28,8 +29,11 @@ public record CreatureView(
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 200)
         String name,
 
-        @Schema(description = "Missing when it only has its letter")
+        @Schema(description = "Missing when it has a drawing, or only its letter")
         UUID image,
+
+        @Schema(description = "What is on its medal when there is no image") @Valid
+        EmblemView emblem,
 
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "How many squares it takes up on each side")
         double size,
@@ -53,6 +57,7 @@ public record CreatureView(
                 seen.id().value(),
                 seen.look().name(),
                 seen.look().image().map(ImageId::value).orElse(null),
+                seen.look().emblem().map(EmblemView::of).orElse(null),
                 seen.look().size(),
                 seen.look().owner().map(AccountId::value).orElse(null),
                 seen.health().map(HealthView::of).orElse(null),
@@ -67,19 +72,21 @@ public record CreatureView(
         return new Creature(
                 new CreatureId(id),
                 campaign,
-                look(name, image, size, owner),
+                look(name, image, emblem, size, owner),
                 Optional.ofNullable(health).map(HealthView::toHealth),
                 Optional.ofNullable(sheet).map(SheetView::toStats).orElse(Stats.UNKNOWN),
                 states.stream().map(StateView::toState).toList(),
                 secrets.map(SheetView.SecretsView::notes).orElse(""),
                 secrets.map(SheetView.SecretsView::shown),
+                secrets.map(SheetView.SecretsView::nature).map(NatureView::toNature),
                 0);
     }
 
-    public static Look look(String name, UUID image, double size, UUID owner) {
+    public static Look look(String name, UUID image, EmblemView emblem, double size, UUID owner) {
         return new Look(
                 name,
                 Optional.ofNullable(image).map(ImageId::new),
+                Optional.ofNullable(emblem).map(EmblemView::toEmblem),
                 size,
                 Optional.ofNullable(owner).map(AccountId::new));
     }

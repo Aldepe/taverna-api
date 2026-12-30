@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.images.application;
 
 import io.github.aldepe.taverna.images.domain.Image;
-import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.images.domain.Shelf;
 import java.io.InputStream;
 
 /** Where the images themselves are. What is saved and deleted here ends like the rest of the use case. */
@@ -19,5 +19,5 @@ public interface ImageFilesPort {
 
     void delete(Image image);
 
-    void deleteAll(CampaignId campaign);
+    void deleteAll(Shelf shelf);
 }

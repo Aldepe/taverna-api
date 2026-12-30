@@ -3,7 +3,7 @@ package io.github.aldepe.taverna.story.infrastructure.view;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.shared.ImageId;
-import io.github.aldepe.taverna.story.domain.PageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.PieceKind;
 import io.github.aldepe.taverna.story.domain.SeenPiece;
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -4,10 +4,11 @@ import static java.util.stream.Collectors.toMap;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.application.PageRepositoryPort;
 import io.github.aldepe.taverna.story.domain.Page;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.Shown;
 import jakarta.persistence.EntityManager;
@@ -35,6 +36,12 @@ class JpaPageRepository implements PageRepositoryPort {
         return pages.findById(id.value())
                 .map(PageEntity::toPage)
                 .filter(page -> page.campaign().equals(campaign));
+    }
+
+    @Override
+    public Optional<Page> about(CampaignId campaign, EntryId entry, PageKind kind) {
+        return pages.findFirstByCampaignIdAndEntryIdAndKindOrderByPlaceAscIdAsc(campaign.value(), entry.value(), kind)
+                .map(PageEntity::toPage);
     }
 
     @Override

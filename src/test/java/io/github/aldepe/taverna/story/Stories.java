@@ -11,10 +11,10 @@ import java.util.UUID;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** What the tests of the story do again and again. */
-final class Stories {
+public final class Stories {
 
     static final Map<String, Object> NOBODY = Map.of("everybody", false, "players", List.of());
-    static final Map<String, Object> EVERYBODY = Map.of("everybody", true, "players", List.of());
+    public static final Map<String, Object> EVERYBODY = Map.of("everybody", true, "players", List.of());
 
     private Stories() {}
 
@@ -22,15 +22,15 @@ final class Stories {
         return "/api/v1/campaigns/" + campaign;
     }
 
-    static String page(String campaign, UUID page) {
+    public static String page(String campaign, UUID page) {
         return address(campaign) + "/pages/" + page;
     }
 
-    static UUID addPage(Browser dm, String campaign, String kind, String title) throws Exception {
+    public static UUID addPage(Browser dm, String campaign, String kind, String title) throws Exception {
         return addPage(dm, campaign, kind, title, null);
     }
 
-    static UUID addPage(Browser dm, String campaign, String kind, String title, UUID parent) throws Exception {
+    public static UUID addPage(Browser dm, String campaign, String kind, String title, UUID parent) throws Exception {
         var id = UUID.randomUUID();
         var body = new HashMap<String, Object>(Map.of("id", id, "kind", kind, "title", title));
         body.put("parent", parent);

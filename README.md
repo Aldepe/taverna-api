@@ -2,7 +2,7 @@
 
 Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs on your own PC. It keeps the data, decides who can see and do what, and gives the web to the browser. The web has its own repository, `taverna-web`.
 
-**Where it is now:** accounts, campaigns, the story, the table and the combat. Everybody has an account, and a DM creates campaigns and invites the players with a link. The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The character sheets and the monsters of the books come later, so for now the numbers are written by hand.
+**Where it is now:** accounts, campaigns, the story, the table, the combat, and the monsters with their encounters. Everybody has an account, and a DM creates campaigns and invites the players with a link. The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The rules come with it, in Spanish: 331 monsters, 339 spells, 415 things and everything else that the free document has. The DM prepares an encounter with them, and at the table each enemy already has its numbers. The character sheets come later.
 
 ## Play with it
 
@@ -56,6 +56,12 @@ With `LOCAL_NETWORK=true`, `start.bat` says which address the others have to ope
 
 Do it only at home. Inside the network everything travels without encryption, passwords included, so somebody in the same Wi-Fi of a bar or a hotel could read it. Windows may ask whether Java can accept connections, and only the private networks are needed. If it does not ask, Java already had permission, maybe for the public ones too.
 
+### The monsters and the rules
+
+They come from the System Reference Document 5.2.1, the part of D&D that Wizards of the Coast lets anybody use, and they are kept in your own database. So all of it works without Internet. The beholder and some others are not in it, because they are not free, but a DM can write their own monsters, from nothing or from another one.
+
+Once a week, Taverna looks at whether the [public API](https://www.dnd5eapi.co) has something that is not in the document. What it finds arrives in English. It only asks for that, and says nothing about you. With the variable `TAVERNA_PUBLIC_API` it can ask another server that works in the same way. [Decision 0016](docs/decisions/0016-the-catalogue-is-already-here-and-in-spanish.md) explains why there are two sources.
+
 ### When something goes wrong
 
 The scripts say what happened and what to do. The logs are in `C:\Users\<you>\Taverna\logs`: `taverna.log` for the server, which also says why a message could not be sent, and `build-server.log` or `build-web.log` for an update that failed. Problems that already have a known cause are in [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -100,6 +106,8 @@ campaigns/
 | `images` | The images that the DM uploads. It checks them, keeps them in a folder and gives them to whoever can see them |
 | `tabletop` | The table: maps, grids and drawings, the creatures and their tokens, the combat, and who can see and do what with all of it |
 | `story` | What the DM writes and what the players have been shown of it: the pages, the scene that is on the screen, the sessions, the notes of each one and the search |
+| `catalogue` | The monsters, the spells, the things and the rules, where they come from, and the monsters that each DM writes |
+| `encounters` | Who is waiting in each encounter, for how many characters, and how they get to the map |
 | `live` | The connection with whoever has a campaign open: who is there, and what has to be told to each one |
 | `status` | Says which version is running and since when |
 | `platform` | What every module needs from Spring: security, errors, transactions and giving the web to the browser |
@@ -110,3 +118,9 @@ Dependencies go inwards, and a module can only use what is directly in the packa
 Flyway creates the tables from `src/main/resources/db/migration` when the server starts. A migration that has reached `main` is never edited: the next change goes in a new file.
 
 The reasons behind all this are in [docs/decisions](docs/decisions), and the way of working in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## The rules
+
+The files of the catalogue are in `src/main/resources/catalogue`, and the tool that wrote them in [tools/srd](tools/srd):
+
+> This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

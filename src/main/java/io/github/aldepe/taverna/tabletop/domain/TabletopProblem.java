@@ -22,6 +22,7 @@ public enum TabletopProblem implements Reason {
     WITHOUT_HEALTH(Kind.CONFLICT, "Nobody has written down how many points this creature has."),
     STATE_NOT_VALID(Kind.NOT_ACCEPTABLE, "There is no such level, or it lasts too few rounds or too many."),
     NOTES_TOO_LONG(Kind.NOT_ACCEPTABLE, "The notes can have up to 4000 characters."),
+    POWER_NOT_VALID(Kind.NOT_ACCEPTABLE, "This creature cannot do that, or not so many times."),
     NO_COMBAT(Kind.NOT_FOUND, "There is no combat on this map."),
     NOT_FIGHTING(Kind.CONFLICT, "This creature is not in the combat."),
     NOT_YOUR_TURN(Kind.NOT_ALLOWED, "Only the DM can end the turn of somebody else."),

@@ -4,19 +4,23 @@ import static java.util.stream.Collectors.toMap;
 
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.campaigns.Seat;
+import io.github.aldepe.taverna.catalogue.Catalogue;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.live.Listener;
 import io.github.aldepe.taverna.live.Listeners;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Emblem;
+import io.github.aldepe.taverna.shared.Enamel;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.story.domain.Note;
 import io.github.aldepe.taverna.story.domain.NoteId;
 import io.github.aldepe.taverna.story.domain.Page;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.Piece;
 import io.github.aldepe.taverna.story.domain.PieceId;
@@ -25,6 +29,7 @@ import io.github.aldepe.taverna.story.domain.Shown;
 import io.github.aldepe.taverna.story.domain.Stage;
 import io.github.aldepe.taverna.story.domain.StoryEvent;
 import io.github.aldepe.taverna.story.domain.StoryNews;
+import io.github.aldepe.taverna.story.domain.Subject;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -39,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 
 /** A story for the tests of the rules: a campaign with its DM and two players, and everything in memory. */
@@ -80,6 +86,7 @@ final class WritingDesk {
     final Stages stages = new Stages();
     final Notes notes = new Notes();
     final Images images = new Images();
+    final Entries entries = new Entries();
     final Set<AccountId> here = new HashSet<>();
     /** What has been told, before deciding who can know it. */
     final List<StoryEvent> told = new ArrayList<>();
@@ -123,9 +130,48 @@ final class WritingDesk {
         }
     }
 
+    /** What there is in the catalogue. The monsters fight with the least that they can. */
+    static final class Entries implements Catalogue {
+
+        final Map<EntryId, Card> all = new HashMap<>();
+
+        EntryId add(Kind kind, String name) {
+            return add(kind, name, Optional.empty());
+        }
+
+        EntryId add(Kind kind, String name, Optional<ImageId> face) {
+            var id = new EntryId(UUID.randomUUID());
+            var emblem = Optional.of(new Emblem("goblin-head", Enamel.BLUE)).filter(it -> kind == Kind.MONSTER);
+            all.put(id, new Card(id, kind, name, emblem, face));
+            return id;
+        }
+
+        @Override
+        public Card card(EntryId entry, AccountId dm) {
+            return Optional.ofNullable(all.get(entry)).orElseThrow(() -> new RefusedException(Others.NOT_FOUND));
+        }
+
+        @Override
+        public Fighter fighter(EntryId monster, AccountId dm) {
+            var card = card(monster, dm);
+            if (card.kind() != Kind.MONSTER) {
+                throw new RefusedException(Others.NOT_FOUND);
+            }
+            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, List.of(), List.of());
+        }
+    }
+
     final class Pages implements PageRepositoryPort {
 
         private final Map<PageId, Page> saved = new LinkedHashMap<>();
+
+        @Override
+        public Optional<Page> about(CampaignId campaign, EntryId entry, PageKind kind) {
+            return saved.values().stream()
+                    .filter(page -> page.kind() == kind
+                            && page.subject().flatMap(Subject::entry).equals(Optional.of(entry)))
+                    .findFirst();
+        }
 
         @Override
         public Optional<Page> find(CampaignId campaign, PageId id) {
@@ -326,6 +372,7 @@ final class WritingDesk {
 
         final List<ImageId> ofTokens = new ArrayList<>();
         final List<ImageId> deleted = new ArrayList<>();
+        final Map<ImageId, ImageId> copies = new HashMap<>();
 
         @Override
         public MapImage keepMap(CampaignId campaign, String name, byte[] image, byte[] small) {
@@ -335,6 +382,17 @@ final class WritingDesk {
         @Override
         public ImageId keepPicture(CampaignId campaign, String name, byte[] image, byte[] small) {
             return ImageId.random();
+        }
+
+        @Override
+        public ImageId keepFace(AccountId owner, String name, byte[] image) {
+            throw new UnsupportedOperationException("A story has no monsters");
+        }
+
+        /** The one of the campaign is another one. */
+        @Override
+        public ImageId faceIn(CampaignId campaign, ImageId face) {
+            return copies.computeIfAbsent(face, original -> ImageId.random());
         }
 
         @Override

@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.story.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.story.application.SearchPort;
 import io.github.aldepe.taverna.story.domain.Found;
@@ -8,7 +9,6 @@ import io.github.aldepe.taverna.story.domain.Found.Fragment;
 import io.github.aldepe.taverna.story.domain.Found.InNote;
 import io.github.aldepe.taverna.story.domain.Found.InPage;
 import io.github.aldepe.taverna.story.domain.NoteId;
-import io.github.aldepe.taverna.story.domain.PageId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

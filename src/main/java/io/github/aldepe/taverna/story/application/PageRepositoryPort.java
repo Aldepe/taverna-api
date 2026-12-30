@@ -2,9 +2,10 @@ package io.github.aldepe.taverna.story.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.Page;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import io.github.aldepe.taverna.story.domain.Shown;
 import java.util.Collection;
@@ -14,6 +15,9 @@ import java.util.Optional;
 public interface PageRepositoryPort {
 
     Optional<Page> find(CampaignId campaign, PageId id);
+
+    /** The one of this kind that is about something of the catalogue, if there is one already. */
+    Optional<Page> about(CampaignId campaign, EntryId entry, PageKind kind);
 
     /** The ones of each kind are in the order in which the story tells them, from the first act to what is loose. */
     List<Page> in(CampaignId campaign);

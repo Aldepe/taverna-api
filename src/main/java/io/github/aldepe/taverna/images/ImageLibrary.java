@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.images;
 
+import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 
@@ -14,6 +15,15 @@ public interface ImageLibrary {
 
     /** The same for something to look at. */
     ImageId keepPicture(CampaignId campaign, String name, byte[] image, byte[] small);
+
+    /** The face of something that belongs to a person and not to a campaign. */
+    ImageId keepFace(AccountId owner, String name, byte[] image);
+
+    /**
+     * The same face, but among the ones of a campaign, where its players can see it. However many times it is asked for,
+     * there is only one copy in each.
+     */
+    ImageId faceIn(CampaignId campaign, ImageId face);
 
     /** Refuses when the campaign has no such image for its tokens. */
     void checkToken(CampaignId campaign, ImageId image);

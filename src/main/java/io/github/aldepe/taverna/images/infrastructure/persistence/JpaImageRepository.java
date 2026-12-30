@@ -3,6 +3,9 @@ package io.github.aldepe.taverna.images.infrastructure.persistence;
 import io.github.aldepe.taverna.images.application.ImageRepositoryPort;
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageKind;
+import io.github.aldepe.taverna.images.domain.Shelf;
+import io.github.aldepe.taverna.images.domain.Shelf.OfAccount;
+import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 import jakarta.persistence.EntityManager;
@@ -34,8 +37,17 @@ class JpaImageRepository implements ImageRepositoryPort {
     }
 
     @Override
-    public int count(CampaignId campaign) {
-        return images.countByCampaignId(campaign.value());
+    public Optional<Image> copyIn(CampaignId campaign, ImageId original) {
+        return images.findFirstByCampaignIdAndCopyOf(campaign.value(), original.value())
+                .map(ImageEntity::toImage);
+    }
+
+    @Override
+    public int count(Shelf shelf) {
+        return switch (shelf) {
+            case OfCampaign(var campaign) -> images.countByCampaignId(campaign.value());
+            case OfAccount(var account) -> images.countByAccountId(account.value());
+        };
     }
 
     @Override

@@ -1,0 +1,13 @@
+{
+  "name": "taverna-srd",
+  "private": true,
+  "type": "module",
+  "description": "Reads the official document with the rules in Spanish and writes the files of the catalogue",
+  "scripts": {
+    "extract": "node extract.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

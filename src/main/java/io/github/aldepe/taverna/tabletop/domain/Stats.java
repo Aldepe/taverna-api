@@ -12,7 +12,7 @@ public record Stats(Optional<Integer> armorClass, int initiativeBonus, String sp
 
     private static final int MOST_ARMOR = 99;
     private static final int BIGGEST_BONUS = 50;
-    private static final int MAX_SPEED_LENGTH = 60;
+    private static final int MAX_SPEED_LENGTH = 120;
 
     public Stats {
         Objects.requireNonNull(armorClass, "armorClass");

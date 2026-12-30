@@ -2,10 +2,10 @@ package io.github.aldepe.taverna.story.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.MarkedText;
 import io.github.aldepe.taverna.story.domain.Note;
 import io.github.aldepe.taverna.story.domain.NoteId;
-import io.github.aldepe.taverna.story.domain.PageId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

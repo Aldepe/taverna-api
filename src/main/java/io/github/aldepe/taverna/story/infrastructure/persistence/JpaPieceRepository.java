@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.story.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.application.PieceRepositoryPort;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.domain.Piece;
 import io.github.aldepe.taverna.story.domain.PieceId;
 import io.github.aldepe.taverna.story.domain.PieceKind;

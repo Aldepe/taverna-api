@@ -4,6 +4,9 @@ import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageFile;
 import io.github.aldepe.taverna.images.domain.ImageFormat;
 import io.github.aldepe.taverna.images.domain.ImageKind;
+import io.github.aldepe.taverna.images.domain.Shelf.OfAccount;
+import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
+import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 import jakarta.persistence.Column;
@@ -13,6 +16,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
@@ -22,8 +26,12 @@ class ImageEntity {
     @Id
     private UUID id;
 
-    @Column(name = "campaign_id", nullable = false, updatable = false)
+    /** Either this one or the next. */
+    @Column(name = "campaign_id", updatable = false)
     private UUID campaignId;
+
+    @Column(name = "account_id", updatable = false)
+    private UUID accountId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, updatable = false)
@@ -48,12 +56,16 @@ class ImageEntity {
     @Column(name = "uploaded_at", nullable = false, updatable = false)
     private Instant uploadedAt;
 
+    @Column(name = "copy_of", updatable = false)
+    private UUID copyOf;
+
     /** For Hibernate. */
     protected ImageEntity() {}
 
     ImageEntity(Image image) {
         this.id = image.id().value();
-        this.campaignId = image.campaign().value();
+        this.campaignId = image.shelf().inCampaign().map(CampaignId::value).orElse(null);
+        this.accountId = image.shelf().inAccount().map(AccountId::value).orElse(null);
         this.kind = image.kind();
         this.name = image.name();
         this.format = image.file().format();
@@ -61,10 +73,21 @@ class ImageEntity {
         this.height = image.file().height();
         this.bytes = image.file().bytes();
         this.uploadedAt = image.uploadedAt();
+        this.copyOf = image.copyOf().map(ImageId::value).orElse(null);
     }
 
     Image toImage() {
         var file = new ImageFile(format, width, height, bytes);
-        return new Image(new ImageId(id), new CampaignId(campaignId), kind, name, file, uploadedAt);
+        var shelf = campaignId == null
+                ? new OfAccount(new AccountId(accountId))
+                : new OfCampaign(new CampaignId(campaignId));
+        return new Image(
+                new ImageId(id),
+                shelf,
+                kind,
+                name,
+                file,
+                uploadedAt,
+                Optional.ofNullable(copyOf).map(ImageId::new));
     }
 }

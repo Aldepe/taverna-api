@@ -12,7 +12,11 @@ public enum PageKind {
     QUEST,
     ITEM,
     DOCUMENT,
-    LORE;
+    LORE,
+    /** Who they are going to fight against, and where. What is in it is a matter of another module. */
+    ENCOUNTER,
+    /** A monster that the players have already seen. It comes from the catalogue. */
+    CREATURE;
 
     /** The ones that cannot be in any other are loose. */
     public boolean canBeIn(PageKind parent) {
@@ -31,6 +35,25 @@ public enum PageKind {
 
     /** Its image is one of the tokens, so that the same face is on the map. */
     public boolean hasAFace() {
-        return this == PERSON;
+        return this == PERSON || this == CREATURE;
+    }
+
+    public boolean isOnlyForTheDm() {
+        return this == ENCOUNTER;
+    }
+
+    /** Where something happens. */
+    boolean hasAMap() {
+        return this == SCENE || this == ENCOUNTER;
+    }
+
+    /** Nobody writes one from nothing. */
+    public boolean comesFromTheCatalogue() {
+        return this == CREATURE;
+    }
+
+    /** Whoever knows it can also read its sheet in the catalogue. The numbers of a monster are only for the DM. */
+    boolean showsItsSheet() {
+        return this == ITEM || this == LORE;
     }
 }

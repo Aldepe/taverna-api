@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 
 /**
@@ -25,6 +26,7 @@ public record Creature(
         List<State> states,
         String notes,
         Optional<HealthShown> shown,
+        Optional<Nature> nature,
         int version) {
 
     public static final int MAX_NOTES_LENGTH = 4000;
@@ -36,11 +38,26 @@ public record Creature(
         Objects.requireNonNull(health, "health");
         Objects.requireNonNull(stats, "stats");
         Objects.requireNonNull(shown, "shown");
+        Objects.requireNonNull(nature, "nature");
         states = List.copyOf(states);
         notes = Texts.paragraphs(notes, MAX_NOTES_LENGTH, TabletopProblem.NOTES_TOO_LONG);
         if (states.stream().map(State::condition).distinct().count() < states.size()) {
             throw new RefusedException(TabletopProblem.STATE_NOT_VALID);
         }
+    }
+
+    /** Without anything behind it: a character, or something that the DM has made up. */
+    public Creature(
+            CreatureId id,
+            CampaignId campaign,
+            Look look,
+            Optional<Health> health,
+            Stats stats,
+            List<State> states,
+            String notes,
+            Optional<HealthShown> shown,
+            int version) {
+        this(id, campaign, look, health, stats, states, notes, shown, Optional.empty(), version);
     }
 
     /** Somebody plays with it, so it stays in the campaign also when it is not on any map. */
@@ -70,21 +87,21 @@ public record Creature(
     }
 
     public Creature looking(Look newLook) {
-        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, version + 1);
+        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, nature, version + 1);
     }
 
     /** Without a maximum, nobody counts its points. */
     public Creature withNumbers(Optional<Integer> maxHealth, Stats newStats) {
         var newHealth = maxHealth.map(max -> health.map(now -> now.upTo(max)).orElseGet(() -> Health.full(max)));
-        return new Creature(id, campaign, look, newHealth, newStats, states, notes, shown, version + 1);
+        return new Creature(id, campaign, look, newHealth, newStats, states, notes, shown, nature, version + 1);
     }
 
     public Creature withNotes(String newNotes) {
-        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, version);
+        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, nature, version);
     }
 
     public Creature showingHealth(Optional<HealthShown> how) {
-        return new Creature(id, campaign, look, health, stats, states, notes, how, version);
+        return new Creature(id, campaign, look, health, stats, states, notes, how, nature, version);
     }
 
     /** A creature is only once under each condition, so this takes the place of the one that there was. */
@@ -102,17 +119,32 @@ public record Creature(
         return withStates(states.stream().filter(state -> !state.isOverAfter(round)));
     }
 
+    /** Some of what it had already used comes back, and for some of it a die decides. */
+    public Creature beginningItsTurn(IntSupplier die) {
+        return withNature(nature.map(it -> it.whenItsTurnBegins(die)));
+    }
+
+    /** How many times it has done one of the things that it can only do a few times. */
+    public Creature using(int power, int times) {
+        var known = nature.orElseThrow(() -> new RefusedException(TabletopProblem.POWER_NOT_VALID));
+        return withNature(Optional.of(known.using(power, times)));
+    }
+
+    private Creature withNature(Optional<Nature> newNature) {
+        return new Creature(id, campaign, look, health, stats, states, notes, shown, newNature, version);
+    }
+
     /** Without rounds to count, what was going to last some of them ends now. */
     public Creature afterTheCombat() {
         return withStates(states.stream().filter(state -> state.lastRound().isEmpty()));
     }
 
     private Creature withStates(Stream<State> newStates) {
-        return new Creature(id, campaign, look, health, stats, newStates.toList(), notes, shown, version);
+        return new Creature(id, campaign, look, health, stats, newStates.toList(), notes, shown, nature, version);
     }
 
     private Creature withHealth(Health newHealth) {
-        return new Creature(id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, version);
+        return new Creature(id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, nature, version);
     }
 
     /** How it ends up, and what that did to it. */
@@ -140,7 +172,8 @@ public record Creature(
     /** Whoever plays with it knows all its numbers, and the secrets are only for the DM. */
     public SeenCreature seenBy(Viewer viewer, HealthRules rules) {
         var knowsItAll = viewer.dm() || belongsTo(viewer.account());
-        var secrets = Optional.of(new SeenCreature.Secrets(notes, shown)).filter(it -> viewer.dm());
+        var secrets =
+                Optional.of(new SeenCreature.Secrets(notes, shown, nature)).filter(it -> viewer.dm());
         return new SeenCreature(
                 id,
                 look,

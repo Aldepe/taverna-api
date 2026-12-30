@@ -24,5 +24,5 @@ public record SeenCreature(
     public record Sheet(int version, Stats stats, Optional<Secrets> secrets) {}
 
     /** Only for the DM. */
-    public record Secrets(String notes, Optional<HealthShown> shown) {}
+    public record Secrets(String notes, Optional<HealthShown> shown, Optional<Nature> nature) {}
 }
