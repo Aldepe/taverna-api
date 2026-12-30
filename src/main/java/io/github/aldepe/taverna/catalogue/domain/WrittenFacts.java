@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.rulebook.Weapon;
 import io.github.aldepe.taverna.rulebook.Weapon.Property;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -50,9 +51,9 @@ final class WrittenFacts {
             EquipmentCategory.HEAVY_ARMOR, ArmorKind.HEAVY,
             EquipmentCategory.SHIELD, ArmorKind.SHIELD);
 
-    private static final Pattern SKILL = Pattern.compile("([\\p{L} ]+?) ([+-]\\d+)");
+    private static final Pattern SKILL = Pattern.compile("(\\p{L}[\\p{L} ]*?) ([+-]\\d+)");
 
-    private static final Map<String, Skill> SKILLS = Map.ofEntries(
+    private static final Map<String, Skill> IN_SPANISH = Map.ofEntries(
             Map.entry("acrobacias", Skill.ACROBATICS),
             Map.entry("conocimiento arcano", Skill.ARCANA),
             Map.entry("atletismo", Skill.ATHLETICS),
@@ -71,6 +72,14 @@ final class WrittenFacts {
             Map.entry("sigilo", Skill.STEALTH),
             Map.entry("supervivencia", Skill.SURVIVAL),
             Map.entry("trato con animales", Skill.ANIMAL_HANDLING));
+
+    private static final Map<String, Skill> SKILLS = new HashMap<>(IN_SPANISH);
+
+    static {
+        for (var skill : Skill.values()) {
+            SKILLS.put(skill.name().toLowerCase(Locale.ROOT).replace('_', ' '), skill);
+        }
+    }
 
     private WrittenFacts() {}
 
@@ -147,7 +156,7 @@ final class WrittenFacts {
                 .orElse(0);
     }
 
-    /** From "Percepción +5, Sigilo +7". */
+    /** From "Percepción +5, Sigilo +7", also in English. */
     static Map<Skill, Integer> skills(String text) {
         var some = new EnumMap<Skill, Integer>(Skill.class);
         SKILL.matcher(text)

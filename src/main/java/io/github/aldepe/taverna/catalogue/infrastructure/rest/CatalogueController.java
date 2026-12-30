@@ -154,9 +154,6 @@ class CatalogueController {
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
             EntrySource source,
 
-            @Schema(description = "Which of its books, when it has several")
-            String book,
-
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
             SourceStatus state,
 
@@ -174,7 +171,6 @@ class CatalogueController {
         static SourceResponse of(SourceState state) {
             return new SourceResponse(
                     state.source().source(),
-                    state.source().book().isEmpty() ? null : state.source().book(),
                     state.state(),
                     state.beganAt(),
                     state.succeededAt().orElse(null),

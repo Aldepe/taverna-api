@@ -9,6 +9,8 @@ alter table entry alter column category type varchar(40);
 alter table entry drop constraint entry_source_check;
 alter table entry add constraint entry_source_check check (source in ('SRD', 'SRD_2014', 'PUBLIC_API', 'OPEN5E'));
 alter table entry add column book varchar(40) not null default '';
+alter table entry alter column edition type varchar(80);
+alter table entry alter column licence type varchar(40);
 
 alter table catalogue_source drop constraint catalogue_source_source_check;
 alter table catalogue_source add constraint catalogue_source_source_check

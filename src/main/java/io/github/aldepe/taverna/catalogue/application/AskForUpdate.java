@@ -23,9 +23,12 @@ public class AskForUpdate {
         this.updates = updates;
     }
 
+    /** The books are apart, because each DM chooses theirs. */
     public List<SourceState> read(CampaignId campaign, AccountId who) {
         seats.asDm(campaign, who);
-        return sources.all();
+        return sources.all().stream()
+                .filter(state -> state.source().book().isEmpty())
+                .toList();
     }
 
     /** It goes on by itself after this. */

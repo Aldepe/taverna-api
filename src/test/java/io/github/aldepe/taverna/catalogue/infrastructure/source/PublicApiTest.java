@@ -75,7 +75,7 @@ class PublicApiTest {
     }
 
     private static PublicApi apiAt(String address) {
-        return new PublicApi(URI.create(address), JsonMapper.shared(), Clock.systemUTC());
+        return new PublicApi(new Courier(URI.create(address), JsonMapper.shared()), Clock.systemUTC());
     }
 
     private Entry read(EntryKind kind, String id) {

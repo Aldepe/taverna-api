@@ -252,6 +252,11 @@ class CatalogueUpdateTest {
         }
 
         @Override
+        public Map<String, Integer> countOfEachBook() {
+            throw new UnsupportedOperationException("Nobody looks at the books while it is updated");
+        }
+
+        @Override
         public void delete(EntryId id) {
             throw new UnsupportedOperationException("What is published is never deleted");
         }

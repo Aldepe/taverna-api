@@ -16,6 +16,7 @@ import io.github.aldepe.taverna.catalogue.domain.Feature;
 import io.github.aldepe.taverna.catalogue.domain.HeroSheet;
 import io.github.aldepe.taverna.catalogue.domain.MagicItem;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
+import io.github.aldepe.taverna.catalogue.domain.Monster.Detail;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Section;
 import io.github.aldepe.taverna.catalogue.domain.MonsterSize;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
@@ -329,6 +330,18 @@ class SpanishDocumentTest {
         assertThat(orc.features(Section.ACTIONS))
                 .extracting(Feature::name)
                 .containsExactly("Hacha a dos manos", "Jabalina");
+    }
+
+    @Test
+    void everySkillOfAMonsterIsANumberToRoll() {
+        assertThat(EVERYTHING)
+                .extracting(Entry::sheet)
+                .filteredOn(Monster.class::isInstance)
+                .map(Monster.class::cast)
+                .allSatisfy(monster -> {
+                    var written = monster.details().getOrDefault(Detail.SKILLS, "");
+                    assertThat(monster.skills()).hasSize(written.isEmpty() ? 0 : written.split(", ").length);
+                });
     }
 
     @Test

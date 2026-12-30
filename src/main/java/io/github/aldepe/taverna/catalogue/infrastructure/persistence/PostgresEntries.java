@@ -21,8 +21,10 @@ import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -165,6 +167,16 @@ class PostgresEntries implements EntryRepositoryPort {
                 .param("owner", owner.value())
                 .query(Integer.class)
                 .single();
+    }
+
+    @Override
+    public Map<String, Integer> countOfEachBook() {
+        var counts = new HashMap<String, Integer>();
+        database.sql("select book, count(*) as many from entry where book <> '' group by book")
+                .query(row -> {
+                    counts.put(row.getString("book"), row.getInt("many"));
+                });
+        return counts;
     }
 
     @Override

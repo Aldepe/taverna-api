@@ -72,6 +72,11 @@ public final class Library implements EntryRepositoryPort {
     }
 
     @Override
+    public Map<String, Integer> countOfEachBook() {
+        throw new UnsupportedOperationException("There are no books here");
+    }
+
+    @Override
     public void delete(EntryId id) {
         throw new UnsupportedOperationException("Nobody deletes anything");
     }

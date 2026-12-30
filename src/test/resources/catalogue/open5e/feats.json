@@ -1,0 +1,25 @@
+[
+  {
+    "key": "toh_barrel-lifter",
+    "name": "Barrel Lifter",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "desc": "You carry barrels.",
+    "prerequisite": "*Strength 13 or higher*",
+    "benefits": [
+      {
+        "desc": "Increase your Strength or Constitution score by 1, to a maximum of 20."
+      },
+      {
+        "desc": "Your hit point maximum increases by 1, and it increases by 1 again whenever you gain a level."
+      },
+      {
+        "desc": "Your speed increases by 10 feet."
+      }
+    ]
+  }
+]

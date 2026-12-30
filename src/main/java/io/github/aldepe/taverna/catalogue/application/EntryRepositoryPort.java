@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,6 +32,9 @@ public interface EntryRepositoryPort {
     void save(List<Entry> entries);
 
     int countOf(AccountId owner);
+
+    /** Only the ones that have any. */
+    Map<String, Integer> countOfEachBook();
 
     void delete(EntryId id);
 }

@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -17,11 +18,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
@@ -131,6 +134,25 @@ class SpanishDocument implements ContentProviderPort {
                 .flatMap(kind -> new String(contentOf(edition.files().get(kind)), StandardCharsets.UTF_8)
                         .lines()
                         .map(line -> how.apply(kind, mapper.readTree(line))));
+    }
+
+    /** Other books name them, and they are all in English. */
+    Map<String, OpenSpells.Known> spellsByTheirNameInEnglish() {
+        return new String(contentOf(edition.files().get(EntryKind.SPELL)), StandardCharsets.UTF_8)
+                .lines()
+                .map(mapper::readTree)
+                .collect(Collectors.toMap(
+                        line -> line.path("english").asString().toLowerCase(Locale.ROOT),
+                        line -> new OpenSpells.Known(
+                                Published.idFor(
+                                        edition.source(),
+                                        EntryKind.SPELL,
+                                        line.path(ID).asString()),
+                                line.path("sheet")
+                                        .path("classes")
+                                        .valueStream()
+                                        .map(name -> CharacterClass.valueOf(name.asString()))
+                                        .toList())));
     }
 
     private Entry toEntry(EntryKind kind, JsonNode line, Instant now) {

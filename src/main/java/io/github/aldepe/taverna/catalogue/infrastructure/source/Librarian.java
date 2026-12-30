@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.catalogue.infrastructure.source;
 import static io.github.aldepe.taverna.platform.WithTransaction.afterCommit;
 
 import io.github.aldepe.taverna.catalogue.application.CatalogueUpdate;
+import io.github.aldepe.taverna.catalogue.application.ContentProviderPort;
 import io.github.aldepe.taverna.catalogue.application.KeepUpToDate;
 import io.github.aldepe.taverna.catalogue.application.UpdatesPort;
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
@@ -33,14 +34,21 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
 
     private final List<SpanishDocument> documents;
     private final Optional<PublicApi> api;
+    private final OpenBooks books;
     private final CatalogueUpdate update;
     private final KeepUpToDate keep;
     private final ScheduledExecutorService aside = new ScheduledThreadPoolExecutor(
             1, Thread.ofPlatform().name("catalogue").daemon().factory());
 
-    Librarian(List<SpanishDocument> documents, Optional<PublicApi> api, CatalogueUpdate update, KeepUpToDate keep) {
+    Librarian(
+            List<SpanishDocument> documents,
+            Optional<PublicApi> api,
+            OpenBooks books,
+            CatalogueUpdate update,
+            KeepUpToDate keep) {
         this.documents = List.copyOf(documents);
         this.api = api;
+        this.books = books;
         this.update = update;
         this.keep = keep;
     }
@@ -67,7 +75,9 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
 
     @Override
     public void ask(SourceId source) {
-        var asked = api.filter(it -> it.source().equals(source))
+        var asked = api.<ContentProviderPort>map(it -> it)
+                .filter(it -> it.source().equals(source))
+                .or(() -> books.provider(source))
                 .orElseThrow(() -> new RefusedException(CatalogueProblem.NOBODY_TO_ASK));
         keep.begin(source);
         afterCommit(() -> aside.execute(() -> update.takeWhatIsMissing(asked)));

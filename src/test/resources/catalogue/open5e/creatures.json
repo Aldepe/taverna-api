@@ -1,0 +1,123 @@
+[
+  {
+    "key": "tdcs_landlord-of-the-deep",
+    "name": "Landlord of the Deep",
+    "document": {
+      "key": "tdcs",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "type": {
+      "key": "aberration"
+    },
+    "size": {
+      "key": "titanic"
+    },
+    "challenge_rating": 12,
+    "speed": {
+      "walk": 0,
+      "fly": 40,
+      "hover": true,
+      "unit": "feet"
+    },
+    "subcategory": null,
+    "alignment": "Neutral Evil",
+    "languages": {
+      "as_string": "Common, telepathy 60 ft."
+    },
+    "armor_class": 17,
+    "hit_points": 152,
+    "hit_dice": "16d12+48",
+    "experience_points": 8400,
+    "ability_scores": {
+      "strength": 42,
+      "dexterity": 10,
+      "constitution": 16,
+      "intelligence": 18,
+      "wisdom": 13,
+      "charisma": 20
+    },
+    "initiative_bonus": 4,
+    "saving_throws_all": {
+      "strength": 16,
+      "dexterity": 4,
+      "constitution": 7,
+      "intelligence": 4,
+      "wisdom": 1,
+      "charisma": 9
+    },
+    "skill_bonuses": {
+      "persuasion": 9,
+      "sleight_of_hand": 4
+    },
+    "passive_perception": 11,
+    "resistances_and_immunities": {
+      "damage_resistances_display": "cold",
+      "damage_immunities_display": "poison",
+      "condition_immunities_display": "charmed"
+    },
+    "darkvision_range": 120,
+    "truesight_range": null,
+    "traits": [
+      {
+        "name": "Rent Day (3/Day)",
+        "desc": "It remembers every debt."
+      },
+      {
+        "name": "The landlord can take 2 legendary actions",
+        "desc": "Only one of them at a time."
+      }
+    ],
+    "actions": [
+      {
+        "name": "Eviction",
+        "desc": "_Melee Weapon Attack:_ +8 to hit.",
+        "action_type": "ACTION",
+        "order_in_statblock": 2,
+        "legendary_action_cost": null,
+        "limited_to_form": null,
+        "usage_limits": {
+          "type": "RECHARGE_ON_ROLL",
+          "param": 5
+        }
+      },
+      {
+        "name": "Spellcasting",
+        "desc": "It casts one of these spells:\nAt will: light, message\n1/day each: darkness, hold person (as an action)",
+        "action_type": "ACTION",
+        "order_in_statblock": 0,
+        "usage_limits": null
+      },
+      {
+        "name": "Out! Everybody has to leave the room",
+        "desc": "",
+        "action_type": "REACTION",
+        "order_in_statblock": 0,
+        "usage_limits": null
+      },
+      {
+        "name": "Slam the Door",
+        "desc": "It closes a door.",
+        "action_type": "LEGENDARY_ACTION",
+        "order_in_statblock": 0,
+        "legendary_action_cost": 2,
+        "limited_to_form": "Human Form Only",
+        "usage_limits": null
+      }
+    ]
+  },
+  {
+    "key": "tdcs_of-nothing-known",
+    "name": "Of Nothing Known",
+    "document": {
+      "key": "tdcs",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "type": {
+      "key": "a type that did not exist"
+    }
+  }
+]

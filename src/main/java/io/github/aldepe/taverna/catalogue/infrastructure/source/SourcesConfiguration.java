@@ -6,6 +6,7 @@ import io.github.aldepe.taverna.catalogue.infrastructure.source.SpanishDocument.
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
 import java.net.URI;
 import java.time.Clock;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,17 @@ class SourcesConfiguration {
     @Bean
     @ConditionalOnExpression("!'${taverna.catalogue.public-api}'.isEmpty()")
     PublicApi publicApi(@Value("${taverna.catalogue.public-api}") URI address, JsonMapper mapper, Clock clock) {
-        return new PublicApi(address, mapper, clock);
+        return new PublicApi(new Courier(address, mapper), clock);
+    }
+
+    /** The same: without an address, nobody can choose any. */
+    @Bean
+    OpenBooks openBooks(
+            @Value("${taverna.catalogue.open-books}") String address,
+            SpanishDocument newDocument,
+            JsonMapper mapper,
+            Clock clock) {
+        return new OpenBooks(
+                Optional.of(address).filter(it -> !it.isBlank()).map(URI::create), newDocument, mapper, clock);
     }
 }
