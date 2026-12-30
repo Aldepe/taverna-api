@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.tabletop.infrastructure.view;
+package io.github.aldepe.taverna.platform;
 
 /** How a part of a map travels. */
 public final class AreaView {
