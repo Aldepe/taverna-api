@@ -183,14 +183,19 @@ function Close-Internet {
     if (Get-Tailscale) { cmd /c "`"$(Get-Tailscale)`" funnel --https=443 off >nul 2>&1" }
 }
 
-# This PC would get to its own address without leaving the house. So it asks a public server where the address leads, and
-# goes that way, as anybody else would.
+# Where everybody else finds a name, or nothing. Windows sends the names of Tailscale to Tailscale, whatever server they
+# are asked to, and in this PC they lead to this PC. So this one is asked on a web page.
+function Get-PublicPlace([string]$Name) {
+    $page = (curl.exe --silent --max-time 10 --header 'accept: application/dns-json' "https://1.1.1.1/dns-query?name=$Name&type=A") -join ''
+    return [regex]::Match($page, '"data"\s*:\s*"(\d+\.\d+\.\d+\.\d+)"').Groups[1].Value
+}
+
+# Goes out to the Internet and comes back, as anybody else would.
 function Test-FromOutside([string]$Address) {
     $name = ([uri]$Address).Host
-    $found = Resolve-DnsName $name -Type A -Server 1.1.1.1 -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue |
-        Where-Object { $_.Type -eq 'A' } | Select-Object -First 1
-    if (-not $found) { return $false }
-    $answer = curl.exe --silent --max-time 20 --resolve "${name}:443:$($found.IPAddress)" "$Address/api/v1/status"
+    $place = Get-PublicPlace $name
+    if (-not $place) { return $false }
+    $answer = curl.exe --silent --max-time 20 --resolve "${name}:443:$place" "$Address/api/v1/status"
     return ($answer -join '') -match '"version"'
 }
 
