@@ -168,10 +168,7 @@ public record Monster(
 
     @Override
     public Facets facets() {
-        return Facets.of(type)
-                .withLevel(worth.challenge().value())
-                .withSizes(sizes)
-                .withWords(tags);
+        return Facets.of(type).withLevel(worth.challenge().value()).withWords(tags);
     }
 
     public List<Feature> features(Section section) {

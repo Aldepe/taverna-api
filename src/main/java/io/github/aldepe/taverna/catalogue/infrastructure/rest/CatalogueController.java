@@ -7,7 +7,6 @@ import io.github.aldepe.taverna.catalogue.application.ReadCatalogue;
 import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.catalogue.domain.EntrySource;
-import io.github.aldepe.taverna.catalogue.domain.MonsterSize;
 import io.github.aldepe.taverna.catalogue.domain.Question;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
@@ -88,7 +87,6 @@ class CatalogueController {
                     @RequestParam(required = false)
                     Double from,
             @RequestParam(required = false) Double to,
-            @RequestParam(required = false) MonsterSize size,
             @RequestParam(required = false) Rarity rarity,
             @Parameter(description = "The class that can cast it") @RequestParam(required = false)
                     CharacterClass forClass,
@@ -106,7 +104,6 @@ class CatalogueController {
                 categories,
                 Optional.ofNullable(from),
                 Optional.ofNullable(to),
-                Optional.ofNullable(size),
                 Optional.ofNullable(rarity),
                 Optional.ofNullable(forClass),
                 own,

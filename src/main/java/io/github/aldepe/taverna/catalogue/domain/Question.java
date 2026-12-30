@@ -12,7 +12,6 @@ public record Question(
         Set<String> categories,
         Optional<Double> from,
         Optional<Double> to,
-        Optional<MonsterSize> size,
         Optional<Rarity> rarity,
         Optional<CharacterClass> forClass,
         boolean onlyOwn,
@@ -26,7 +25,6 @@ public record Question(
         categories = Set.copyOf(categories);
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
-        Objects.requireNonNull(size, "size");
         Objects.requireNonNull(rarity, "rarity");
         Objects.requireNonNull(forClass, "forClass");
         limit = Math.clamp(limit, 1, MOST);
@@ -38,7 +36,6 @@ public record Question(
                 List.of(),
                 Set.of(kind),
                 Set.of(),
-                Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),

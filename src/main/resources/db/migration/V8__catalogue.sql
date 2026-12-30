@@ -20,7 +20,6 @@ create table entry (
     -- What people look for. All of it is inside the sheet too.
     category      varchar(20) not null,
     level         numeric(5, 3),
-    sizes         varchar(10)[] not null,
     rarity        varchar(10),
     classes       varchar(10)[] not null,
     other_words   text not null,

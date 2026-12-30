@@ -87,13 +87,12 @@ class CatalogueApiTest {
     }
 
     @Test
-    void theDmChoosesByTypeByChallengeAndBySize() throws Exception {
+    void theDmChoosesByTypeAndByChallenge() throws Exception {
         look(table.dm(), "kinds=MONSTER&categories=UNDEAD&to=0.25")
                 .andExpect(jsonPath("$[*].monster.type", everyItem(is("UNDEAD"))))
                 .andExpect(jsonPath("$[*].name", hasItems("Esqueleto", "Zombi")))
                 .andExpect(jsonPath("$[*].name", not(hasItem("Liche"))));
-        look(table.dm(), "kinds=MONSTER&categories=DRAGON,GIANT&from=20&size=GARGANTUAN")
-                .andExpect(jsonPath("$[*].monster.sizes[0]", everyItem(is("GARGANTUAN"))))
+        look(table.dm(), "kinds=MONSTER&categories=DRAGON,GIANT&from=20")
                 .andExpect(jsonPath("$[*].name", hasItem("Dragón rojo anciano")));
         look(table.dm(), "kinds=SPELL&from=3&to=3&forClass=WIZARD&text=bola")
                 .andExpect(jsonPath("$[*].name", contains("Bola de fuego")));

@@ -39,16 +39,16 @@ import org.springframework.stereotype.Repository;
 class PostgresEntries implements EntryRepositoryPort {
 
     private static final String SAVE = """
-            insert into entry (id, kind, name, english, sheet, category, level, sizes, rarity, classes, other_words,
+            insert into entry (id, kind, name, english, sheet, category, level, rarity, classes, other_words,
                                source, original_id, covers, ruleset, edition, language, licence, page, synced_at,
                                owner_id, based_on_id, face_id, version)
-            values (:id, :kind, :name, :english, cast(:sheet as jsonb), :category, :level, :sizes, :rarity, :classes,
+            values (:id, :kind, :name, :english, cast(:sheet as jsonb), :category, :level, :rarity, :classes,
                     :otherWords, :source, :originalId, cast(:covers as varchar[]), :ruleset, :edition, :language, :licence, :page,
                     :syncedAt, :owner, :basedOn, :face, :version)
             on conflict (id) do update set
                 name = excluded.name, english = excluded.english, sheet = excluded.sheet,
-                category = excluded.category, level = excluded.level, sizes = excluded.sizes,
-                rarity = excluded.rarity, classes = excluded.classes, other_words = excluded.other_words,
+                category = excluded.category, level = excluded.level, rarity = excluded.rarity,
+                classes = excluded.classes, other_words = excluded.other_words,
                 covers = excluded.covers, ruleset = excluded.ruleset, edition = excluded.edition,
                 language = excluded.language, licence = excluded.licence, page = excluded.page,
                 synced_at = excluded.synced_at, based_on_id = excluded.based_on_id, face_id = excluded.face_id,
@@ -69,7 +69,6 @@ class PostgresEntries implements EntryRepositoryPort {
               and (:anyCategory or e.category in (:categories))
               and (cast(:from as numeric) is null or e.level >= :from)
               and (cast(:to as numeric) is null or e.level <= :to)
-              and (cast(:size as varchar) is null or :size = any (e.sizes))
               and (cast(:rarity as varchar) is null or e.rarity = :rarity)
               and (cast(:forClass as varchar) is null or :forClass = any (e.classes))
               and (not :onlyOwn or e.owner_id is not null)
@@ -113,7 +112,6 @@ class PostgresEntries implements EntryRepositoryPort {
                 .param("categories", question.categories().isEmpty() ? Set.of("") : question.categories())
                 .param("from", question.from().orElse(null), Types.NUMERIC)
                 .param("to", question.to().orElse(null), Types.NUMERIC)
-                .param("size", question.size().map(Enum::name).orElse(null), Types.VARCHAR)
                 .param("rarity", question.rarity().map(Enum::name).orElse(null), Types.VARCHAR)
                 .param("forClass", question.forClass().map(Enum::name).orElse(null), Types.VARCHAR)
                 .param("onlyOwn", question.onlyOwn())
@@ -166,7 +164,6 @@ class PostgresEntries implements EntryRepositoryPort {
                 .addValue("sheet", json.write(entry.sheet()))
                 .addValue("category", facets.category())
                 .addValue("level", facets.level().orElse(null), Types.NUMERIC)
-                .addValue("sizes", names(facets.sizes()).toArray(String[]::new), Types.ARRAY, "varchar")
                 .addValue("rarity", facets.rarity().map(Enum::name).orElse(null), Types.VARCHAR)
                 .addValue("classes", names(facets.classes()).toArray(String[]::new), Types.ARRAY, "varchar")
                 .addValue("otherWords", facets.words());
