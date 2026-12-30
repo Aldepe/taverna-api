@@ -12,7 +12,7 @@ public enum PageStatus {
 
     static Optional<PageStatus> atTheBeginningOf(PageKind kind) {
         return switch (kind) {
-            case CHAPTER, SCENE, SESSION -> Optional.of(DRAFT);
+            case CHAPTER, SCENE, SESSION, ENCOUNTER -> Optional.of(DRAFT);
             case QUEST -> Optional.of(OPEN);
             default -> Optional.empty();
         };
@@ -20,7 +20,7 @@ public enum PageStatus {
 
     boolean fits(PageKind kind) {
         return switch (kind) {
-            case CHAPTER, SCENE, SESSION -> this == DRAFT || this == READY || this == DONE;
+            case CHAPTER, SCENE, SESSION, ENCOUNTER -> this == DRAFT || this == READY || this == DONE;
             case QUEST -> this == OPEN || this == DONE || this == FAILED;
             default -> false;
         };

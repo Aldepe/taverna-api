@@ -20,3 +20,18 @@ create table creature_power (
     rolled         int,
     primary key (creature_id, place)
 );
+
+-- A page can be an encounter, or a monster that the players have seen.
+alter table page drop constraint page_kind_check;
+alter table page add constraint page_kind_check
+    check (kind in ('ACT', 'CHAPTER', 'SCENE', 'SESSION', 'PERSON', 'PLACE', 'FACTION', 'QUEST', 'ITEM', 'DOCUMENT',
+                    'LORE', 'ENCOUNTER', 'CREATURE'));
+-- The domain already says it, and this is the last thing that should ever fail.
+alter table page add constraint page_encounter_is_secret check (not (shown_to_all and kind = 'ENCOUNTER'));
+-- What it is about, when it is something of the catalogue. In somebody, it is how they fight.
+alter table page add column entry_id uuid references entry (id) on delete set null;
+alter table page add column drawing varchar(40);
+alter table page add column enamel varchar(10);
+alter table page add constraint page_emblem check ((drawing is null) = (enamel is null));
+
+create index page_entry_id on page (entry_id);

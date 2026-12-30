@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.story.infrastructure.persistence;
 import io.github.aldepe.taverna.story.domain.PageKind;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -20,6 +21,9 @@ interface PageJpaRepository extends JpaRepository<PageEntity, UUID> {
 
     @Query("select p from PageEntity p " + IN_THE_ORDER_OF_THE_STORY)
     List<PageEntity> findInOrder(UUID campaign, Collection<PageKind> kinds);
+
+    Optional<PageEntity> findFirstByCampaignIdAndEntryIdAndKindOrderByPlaceAscIdAsc(
+            UUID campaignId, UUID entryId, PageKind kind);
 
     List<PageEntity> findByCampaignIdAndKindAndParentIdIsNullOrderByPlaceAscIdAsc(UUID campaignId, PageKind kind);
 

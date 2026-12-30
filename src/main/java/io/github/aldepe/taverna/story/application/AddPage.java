@@ -36,6 +36,9 @@ public class AddPage {
         if (pages.count(campaign) >= MAX_PAGES) {
             throw new RefusedException(StoryProblem.TOO_MANY_PAGES);
         }
+        if (kind.comesFromTheCatalogue()) {
+            throw new RefusedException(StoryProblem.PAGE_NOT_VALID);
+        }
         if (parent.map(it -> scribe.page(campaign, it))
                 .filter(it -> !kind.canBeIn(it.kind()))
                 .isPresent()) {
