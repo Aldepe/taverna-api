@@ -1,28 +1,43 @@
 package io.github.aldepe.taverna.images.domain;
 
-import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.Texts;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 
-/** An image of a campaign. It never changes: another image is another one, with another identifier. */
-public record Image(ImageId id, CampaignId campaign, ImageKind kind, String name, ImageFile file, Instant uploadedAt) {
+/**
+ * An image of a campaign or of somebody. It never changes: another image is another one, with another identifier. The
+ * one of a campaign can be a copy of the one that somebody has.
+ */
+public record Image(
+        ImageId id,
+        Shelf shelf,
+        ImageKind kind,
+        String name,
+        ImageFile file,
+        Instant uploadedAt,
+        Optional<ImageId> copyOf) {
 
     public static final int MAX_NAME_LENGTH = 80;
 
     public Image {
         Objects.requireNonNull(id, "id");
-        Objects.requireNonNull(campaign, "campaign");
+        Objects.requireNonNull(shelf, "shelf");
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(file, "file");
         Objects.requireNonNull(uploadedAt, "uploadedAt");
+        Objects.requireNonNull(copyOf, "copyOf");
         name = Texts.name(name, MAX_NAME_LENGTH, ImageProblem.IMAGE_NAME_NOT_VALID);
     }
 
-    public static Image uploadedAt(Instant now, CampaignId campaign, ImageKind kind, String name, byte[] content) {
-        return new Image(ImageId.random(), campaign, kind, name, checked(kind, content), now);
+    public static Image uploadedAt(Instant now, Shelf shelf, ImageKind kind, String name, byte[] content) {
+        return new Image(ImageId.random(), shelf, kind, name, checked(kind, content), now, Optional.empty());
+    }
+
+    public Image copiedTo(Shelf other, Instant now) {
+        return new Image(ImageId.random(), other, kind, name, file, now, Optional.of(id));
     }
 
     /** What a file really is, if it is an image and fits in what it is for. */

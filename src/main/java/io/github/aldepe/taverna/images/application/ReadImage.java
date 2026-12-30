@@ -4,6 +4,8 @@ import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.images.ImageAudience;
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageProblem;
+import io.github.aldepe.taverna.images.domain.Shelf.OfAccount;
+import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -30,10 +32,14 @@ public class ReadImage {
     }
 
     private boolean canSee(Image image, AccountId who) {
-        return seats.in(image.campaign()).stream()
-                .filter(seat -> seat.account().equals(who))
-                .anyMatch(seat ->
-                        seat.dm() || audiences.stream().anyMatch(audience -> audience.shows(image.id(), who)));
+        return switch (image.shelf()) {
+            case OfAccount(var account) -> account.equals(who);
+            case OfCampaign(var campaign) ->
+                seats.in(campaign).stream()
+                        .filter(seat -> seat.account().equals(who))
+                        .anyMatch(seat ->
+                                seat.dm() || audiences.stream().anyMatch(audience -> audience.shows(image.id(), who)));
+        };
     }
 
     private static RefusedException notFound() {

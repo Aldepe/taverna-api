@@ -4,7 +4,7 @@ import io.github.aldepe.taverna.images.application.ImageFilesPort.Version;
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageKind;
 import io.github.aldepe.taverna.images.domain.ImageProblem;
-import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.images.domain.Shelf;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.time.Clock;
 
@@ -24,9 +24,16 @@ final class NewImages {
         this.clock = clock;
     }
 
-    Image keep(CampaignId campaign, ImageKind kind, String name, byte[] content) {
-        var image = Image.uploadedAt(clock.instant(), campaign, kind, name, content);
-        if (images.count(campaign) >= MAX_IMAGES) {
+    Image keep(Shelf shelf, ImageKind kind, String name, byte[] content) {
+        return add(Image.uploadedAt(clock.instant(), shelf, kind, name, content), content);
+    }
+
+    Image copy(Image original, Shelf shelf, byte[] content) {
+        return add(original.copiedTo(shelf, clock.instant()), content);
+    }
+
+    private Image add(Image image, byte[] content) {
+        if (images.count(image.shelf()) >= MAX_IMAGES) {
             throw new RefusedException(ImageProblem.TOO_MANY_IMAGES);
         }
         images.add(image);

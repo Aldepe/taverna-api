@@ -338,6 +338,16 @@ final class WritingDesk {
         }
 
         @Override
+        public ImageId keepFace(AccountId owner, String name, byte[] image) {
+            throw new UnsupportedOperationException("A story has no monsters");
+        }
+
+        @Override
+        public ImageId faceIn(CampaignId campaign, ImageId face) {
+            throw new UnsupportedOperationException("A story has no monsters");
+        }
+
+        @Override
         public void checkToken(CampaignId campaign, ImageId image) {
             if (!ofTokens.contains(image)) {
                 throw new RefusedException(Others.NOT_FOUND);

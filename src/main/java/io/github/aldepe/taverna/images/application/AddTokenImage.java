@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.images.application;
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageKind;
+import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -22,6 +23,6 @@ public class AddTokenImage {
 
     public Image execute(CampaignId campaign, AccountId who, String name, byte[] content) {
         seats.asDm(campaign, who);
-        return newImages.keep(campaign, ImageKind.TOKEN, name, content);
+        return newImages.keep(new OfCampaign(campaign), ImageKind.TOKEN, name, content);
     }
 }

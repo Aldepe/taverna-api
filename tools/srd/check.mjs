@@ -12,7 +12,10 @@ const mine = (name) =>
         .readFileSync(new URL(`${name}.jsonl`, FOLDER), 'utf8')
         .trim()
         .split('\n')
-        .map((line) => JSON.parse(line));
+        .map((line) => {
+            const { name: spanish, english, sheet } = JSON.parse(line);
+            return { ...sheet, name: spanish, english };
+        });
 
 async function theirs(path) {
     const answer = await fetch(`${OPEN5E}/${path}/?document__key=srd-2024&limit=500`);
@@ -31,8 +34,8 @@ const monster = (one) => ({
     challenge: Number(number(one.challenge)),
     experience: one.experience,
     initiative: one.initiative,
-    scores: abilities(Object.values(one.abilities).map(([score]) => score)),
-    saves: abilities(Object.values(one.abilities).map(([, save]) => save)),
+    scores: abilities(Object.values(one.abilities).map(({ score }) => score)),
+    saves: abilities(Object.values(one.abilities).map(({ save }) => save)),
 });
 const theirMonster = (one) => ({
     armorClass: one.armor_class,

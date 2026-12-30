@@ -159,7 +159,7 @@ function abilities(lines, corrections = {}) {
     return Object.fromEntries(
         found.map(([, name, score, , save]) => [
             ABILITIES[name],
-            [Number(score), corrections[ABILITIES[name]] ?? signed(save)],
+            { score: Number(score), save: corrections[ABILITIES[name]] ?? signed(save) },
         ]),
     );
 }

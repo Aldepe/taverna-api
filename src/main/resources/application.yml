@@ -66,6 +66,11 @@ management:
         readiness:
           include: readinessState,db
 
+taverna:
+  catalogue:
+    # Where to look for what is not in the Spanish document yet. Empty, to never ask anybody.
+    public-api: ${TAVERNA_PUBLIC_API:https://www.dnd5eapi.co}
+
 # The API documentation is only for development.
 springdoc:
   api-docs:

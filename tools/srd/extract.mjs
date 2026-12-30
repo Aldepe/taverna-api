@@ -38,9 +38,14 @@ for (const [name, entries] of Object.entries(everything)) {
         throw new Error(`Two of the ${name} have the same id`);
     }
     // One in each line, so that a correction is a change of one line.
-    const lines = entries.sort(byId).map((entry) => `${JSON.stringify(entry)}\n`);
+    const lines = entries.sort(byId).map((entry) => `${JSON.stringify(inTwoParts(entry))}\n`);
     fs.writeFileSync(new URL(`${name}.jsonl`, FOLDER), lines.join(''));
     console.log(`${String(entries.length).padStart(4)} ${name}`);
+}
+
+/** What it is, and its sheet with the shape that it has in the database. */
+function inTwoParts({ id, name, english = '', covers = [], page, ...sheet }) {
+    return { id, name, english, covers, page, sheet };
 }
 
 function byId(one, other) {
