@@ -12,7 +12,7 @@ public record Score(int score, int save) {
 
     public Score {
         if (score < 1 || score > MOST || Math.abs(save) > BIGGEST_BONUS) {
-            throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+            throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
         }
     }
 }

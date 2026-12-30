@@ -5,11 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
+import io.github.aldepe.taverna.rulebook.Subclass;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.RefusedException;
-import io.github.aldepe.taverna.shared.Viewer;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -19,14 +20,14 @@ import org.junit.jupiter.api.Test;
 class EntryTest {
 
     private static final AccountId NEREA = AccountId.random();
-    private static final Viewer DM = new Viewer(NEREA, true);
-    private static final Viewer PLAYER = new Viewer(AccountId.random(), false);
+    private static final Reader DM = new Reader(NEREA, true);
+    private static final Reader PLAYER = new Reader(NEREA, false);
     private static final Monster GOBLIN = Monsters.with(Map.of());
     private static final Rule FALLING = new Rule(RuleFamily.DANGER, "peligro", "Al caer desde una gran altura…");
 
     private static Published from(EntrySource source, String id) {
         return new Published(
-                source,
+                SourceId.of(source),
                 id,
                 Set.of(id),
                 "2024",
@@ -48,13 +49,30 @@ class EntryTest {
     }
 
     @Test
-    void whatSomebodyHasWrittenIsOnlyForThem() {
+    void aMonsterThatSomebodyHasWrittenIsOnlyForThem() {
         var mine = Entry.own(new EntryId(UUID.randomUUID()), "Goblin tuerto", NEREA, Optional.empty(), GOBLIN);
 
         assertThat(mine.visibleTo(DM)).isTrue();
-        assertThat(mine.visibleTo(new Viewer(AccountId.random(), true))).isFalse();
-        // The same person, when they play in the campaign of somebody else.
-        assertThat(mine.visibleTo(new Viewer(NEREA, false))).isFalse();
+        assertThat(mine.visibleTo(PLAYER)).isFalse();
+        assertThat(mine.visibleTo(new Reader(AccountId.random(), true))).isFalse();
+    }
+
+    @Test
+    void whatADmWritesForTheCharactersIsForTheirPlayersToo() {
+        var oath = new HeroSheet(new Subclass(new EntryId(UUID.randomUUID()), "Juran…", Optional.empty(), List.of()));
+        var mine = Entry.own(new EntryId(UUID.randomUUID()), "Juramento del faro", NEREA, Optional.empty(), oath);
+
+        assertThat(mine.visibleTo(DM)).isTrue();
+        assertThat(mine.visibleTo(PLAYER)).isTrue();
+        // In the campaign of somebody else there is no such thing, also for its author.
+        assertThat(mine.visibleTo(new Reader(AccountId.random(), false))).isFalse();
+    }
+
+    @Test
+    void aMonsterDoesNotTurnIntoSomethingElse() {
+        var mine = Entry.own(new EntryId(UUID.randomUUID()), "Goblin tuerto", NEREA, Optional.empty(), GOBLIN);
+
+        assertThatThrownBy(() -> mine.written("Caídas", FALLING)).isInstanceOf(RefusedException.class);
     }
 
     @Test
@@ -86,9 +104,12 @@ class EntryTest {
     }
 
     @Test
-    void theNameOfAnOwnOneFitsUnderAMedal() {
+    void theNameOfAnOwnMonsterFitsUnderAMedal() {
         assertThatThrownBy(() ->
                         Entry.own(new EntryId(UUID.randomUUID()), "x".repeat(37), NEREA, Optional.empty(), GOBLIN))
                 .isInstanceOf(RefusedException.class);
+        assertThat(Entry.own(new EntryId(UUID.randomUUID()), "x".repeat(37), NEREA, Optional.empty(), FALLING)
+                        .name())
+                .hasSize(37);
     }
 }

@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.catalogue.application;
 
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
@@ -30,6 +31,6 @@ public class AskForUpdate {
     /** It goes on by itself after this. */
     public void execute(CampaignId campaign, AccountId who) {
         seats.asDm(campaign, who);
-        updates.ask(EntrySource.PUBLIC_API);
+        updates.ask(SourceId.of(EntrySource.PUBLIC_API));
     }
 }

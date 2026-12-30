@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.catalogue.domain;
+package io.github.aldepe.taverna.rulebook;
 
 /** The ones that can cast spells. */
 public enum CharacterClass {

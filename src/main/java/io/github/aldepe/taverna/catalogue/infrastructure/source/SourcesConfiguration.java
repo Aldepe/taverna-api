@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.catalogue.infrastructure.source;
 
 import io.github.aldepe.taverna.catalogue.application.CatalogueUpdate;
 import io.github.aldepe.taverna.catalogue.application.KeepUpToDate;
+import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
 import java.net.URI;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,11 @@ class SourcesConfiguration {
     @Bean
     CatalogueUpdate catalogueUpdate(KeepUpToDate keep) {
         return new CatalogueUpdate(keep);
+    }
+
+    @Bean
+    SpanishDocument spanishDocument(JsonMapper mapper, SheetJson sheets, Clock clock) {
+        return new SpanishDocument(mapper, sheets, clock);
     }
 
     /** Without an address, there is only the document. */

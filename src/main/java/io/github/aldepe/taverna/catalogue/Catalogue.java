@@ -1,11 +1,13 @@
 package io.github.aldepe.taverna.catalogue;
 
+import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.Power;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -19,7 +21,12 @@ public interface Catalogue {
         SPELL,
         EQUIPMENT,
         MAGIC_ITEM,
-        RULE
+        RULE,
+        CLASS,
+        SUBCLASS,
+        SPECIES,
+        BACKGROUND,
+        FEAT
     }
 
     /** What is needed to talk about something without opening its sheet. The face is one of the images of the DM. */
@@ -36,10 +43,12 @@ public interface Catalogue {
             String challenge,
             int experience,
             int experienceInLair,
+            Map<Ability, Integer> saves,
             List<Power> powers,
             List<Power> powersInLair) {
 
         public Fighter {
+            saves = Map.copyOf(saves);
             powers = List.copyOf(powers);
             powersInLair = List.copyOf(powersInLair);
         }

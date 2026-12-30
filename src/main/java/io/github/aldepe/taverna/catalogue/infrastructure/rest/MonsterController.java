@@ -1,6 +1,6 @@
 package io.github.aldepe.taverna.catalogue.infrastructure.rest;
 
-import io.github.aldepe.taverna.catalogue.application.WriteMonsters;
+import io.github.aldepe.taverna.catalogue.application.WriteEntries;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.MonsterView;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.platform.AttemptLimiter;
@@ -47,11 +47,11 @@ class MonsterController {
 
     static final int FACES_OF_ONE_ACCOUNT = 200;
 
-    private final WriteMonsters writeMonsters;
+    private final WriteEntries writeEntries;
     private final AttemptLimiter attempts;
 
-    MonsterController(WriteMonsters writeMonsters, AttemptLimiter attempts) {
-        this.writeMonsters = writeMonsters;
+    MonsterController(WriteEntries writeEntries, AttemptLimiter attempts) {
+        this.writeEntries = writeEntries;
         this.attempts = attempts;
     }
 
@@ -64,7 +64,7 @@ class MonsterController {
             @AuthenticationPrincipal SignedInAccount me,
             @PathVariable UUID campaign,
             @Valid @RequestBody AddMonsterRequest body) {
-        writeMonsters.add(
+        writeEntries.add(
                 new CampaignId(campaign),
                 me.id(),
                 new EntryId(body.id()),
@@ -81,7 +81,7 @@ class MonsterController {
             @PathVariable UUID campaign,
             @PathVariable UUID monster,
             @Valid @RequestBody EditMonsterRequest body) {
-        writeMonsters.edit(
+        writeEntries.edit(
                 new CampaignId(campaign),
                 me.id(),
                 new EntryId(monster),
@@ -94,7 +94,7 @@ class MonsterController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteMonster", summary = "Delete one that whoever asks has written")
     void delete(@AuthenticationPrincipal SignedInAccount me, @PathVariable UUID campaign, @PathVariable UUID monster) {
-        writeMonsters.delete(new CampaignId(campaign), me.id(), new EntryId(monster));
+        writeEntries.delete(new CampaignId(campaign), me.id(), new EntryId(monster));
     }
 
     @PostMapping(path = "/{monster}/face", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -108,7 +108,7 @@ class MonsterController {
             @RequestPart MultipartFile image)
             throws IOException {
         attempts.count("faces of " + me.id(), FACES_OF_ONE_ACCOUNT);
-        return new FaceResponse(writeMonsters
+        return new FaceResponse(writeEntries
                 .putFace(new CampaignId(campaign), me.id(), new EntryId(monster), image.getBytes())
                 .value());
     }
@@ -118,7 +118,7 @@ class MonsterController {
     @Operation(operationId = "takeMonsterFaceAway", summary = "Go back to its drawing")
     void takeFaceAway(
             @AuthenticationPrincipal SignedInAccount me, @PathVariable UUID campaign, @PathVariable UUID monster) {
-        writeMonsters.takeFaceAway(new CampaignId(campaign), me.id(), new EntryId(monster));
+        writeEntries.takeFaceAway(new CampaignId(campaign), me.id(), new EntryId(monster));
     }
 
     record AddMonsterRequest(

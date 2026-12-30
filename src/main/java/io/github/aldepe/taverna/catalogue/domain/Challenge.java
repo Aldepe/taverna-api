@@ -12,7 +12,7 @@ public record Challenge(String text) {
 
     public Challenge {
         if (!FRACTIONS.containsKey(text) && !WHOLE.matcher(text).matches()) {
-            throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+            throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
         }
     }
 

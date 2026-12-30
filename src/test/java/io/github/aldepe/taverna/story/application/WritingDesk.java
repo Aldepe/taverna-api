@@ -157,7 +157,7 @@ final class WritingDesk {
             if (card.kind() != Kind.MONSTER) {
                 throw new RefusedException(Others.NOT_FOUND);
             }
-            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, List.of(), List.of());
+            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, Map.of(), List.of(), List.of());
         }
     }
 

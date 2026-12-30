@@ -12,21 +12,23 @@ import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Question;
+import io.github.aldepe.taverna.catalogue.domain.Reader;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.RuleFamily;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceStatus;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.RefusedException;
-import io.github.aldepe.taverna.shared.Viewer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +40,12 @@ import org.junit.jupiter.api.Test;
 
 class CatalogueUpdateTest {
 
+    private static final SourceId DOCUMENT = SourceId.of(EntrySource.SRD);
+    private static final SourceId API = SourceId.of(EntrySource.PUBLIC_API);
+
     private Instant now = Instant.parse("2026-12-30T18:00:00Z");
     private final Map<EntryId, Entry> saved = new HashMap<>();
-    private final Map<EntrySource, SourceState> states = new HashMap<>();
+    private final Map<SourceId, SourceState> states = new HashMap<>();
     private final KeepUpToDate keep = new KeepUpToDate(new States(), new Entries(), new Clock() {
         @Override
         public ZoneId getZone() {
@@ -61,33 +66,33 @@ class CatalogueUpdateTest {
 
     @Test
     void theDocumentIsReadOnlyWhenItHasChanged() {
-        var document = new Provider(EntrySource.SRD, "one", "agarrado", "cegado");
+        var document = new Provider(DOCUMENT, "one", "agarrado", "cegado");
 
         update.takeAll(document);
         update.takeAll(document);
         assertThat(saved).hasSize(2);
         assertThat(document.asked).isEqualTo(1);
 
-        update.takeAll(new Provider(EntrySource.SRD, "two", "agarrado", "cegado", "aturdido"));
+        update.takeAll(new Provider(DOCUMENT, "two", "agarrado", "cegado", "aturdido"));
         assertThat(saved).hasSize(3);
-        assertThat(states.get(EntrySource.SRD).edition()).isEqualTo("two");
-        assertThat(states.get(EntrySource.SRD).added()).isEqualTo(3);
+        assertThat(states.get(DOCUMENT).edition()).isEqualTo("two");
+        assertThat(states.get(DOCUMENT).added()).isEqualTo(3);
     }
 
     @Test
     void fromTheApiOnlyComesWhatNobodyHasInSpanish() {
-        update.takeAll(new Provider(EntrySource.SRD, "one", "grappled", "blinded"));
-        var api = new Provider(EntrySource.PUBLIC_API, null, "grappled", "blinded", "dazed");
+        update.takeAll(new Provider(DOCUMENT, "one", "grappled", "blinded"));
+        var api = new Provider(API, null, "grappled", "blinded", "dazed");
 
-        keep.begin(EntrySource.PUBLIC_API);
+        keep.begin(API);
         update.takeWhatIsMissing(api);
 
         assertThat(api.read).containsExactly("dazed");
         assertThat(saved.values()).extracting(Entry::name).contains("dazed").hasSize(3);
-        assertThat(states.get(EntrySource.PUBLIC_API).added()).isEqualTo(1);
+        assertThat(states.get(API).added()).isEqualTo(1);
 
         now = now.plus(Duration.ofDays(8));
-        keep.begin(EntrySource.PUBLIC_API);
+        keep.begin(API);
         update.takeWhatIsMissing(api);
         assertThat(api.read).as("it is not asked for again").containsExactly("dazed");
     }
@@ -95,30 +100,30 @@ class CatalogueUpdateTest {
     @Test
     void whenTheApiFailsInTheMiddleWhatHadArrivedStays() {
         var names = IntStream.range(0, 30).mapToObj(i -> "rule-" + i).toArray(String[]::new);
-        var api = new Provider(EntrySource.PUBLIC_API, null, names);
+        var api = new Provider(API, null, names);
         api.failsAt = "rule-25";
 
-        keep.begin(EntrySource.PUBLIC_API);
+        keep.begin(API);
         update.takeWhatIsMissing(api);
 
         assertThat(saved).hasSize(20);
-        assertThat(states.get(EntrySource.PUBLIC_API).state()).isEqualTo(SourceStatus.FAILED);
-        assertThat(states.get(EntrySource.PUBLIC_API).trouble()).contains(SourceTrouble.UNREACHABLE);
-        assertThat(states.get(EntrySource.PUBLIC_API).succeededAt()).isEmpty();
+        assertThat(states.get(API).state()).isEqualTo(SourceStatus.FAILED);
+        assertThat(states.get(API).trouble()).contains(SourceTrouble.UNREACHABLE);
+        assertThat(states.get(API).succeededAt()).isEmpty();
 
         api.failsAt = "";
         now = now.plus(Duration.ofMinutes(2));
-        keep.begin(EntrySource.PUBLIC_API);
+        keep.begin(API);
         update.takeWhatIsMissing(api);
         assertThat(saved).hasSize(30);
-        assertThat(states.get(EntrySource.PUBLIC_API).added()).isEqualTo(10);
+        assertThat(states.get(API).added()).isEqualTo(10);
     }
 
     @Test
     void twoPeopleDoNotAskAtTheSameTime() {
-        keep.begin(EntrySource.PUBLIC_API);
+        keep.begin(API);
 
-        assertThatThrownBy(() -> keep.begin(EntrySource.PUBLIC_API))
+        assertThatThrownBy(() -> keep.begin(API))
                 .isInstanceOfSatisfying(
                         RefusedException.class,
                         refused -> assertThat(refused.reason()).isEqualTo(CatalogueProblem.ALREADY_UPDATING));
@@ -126,32 +131,32 @@ class CatalogueUpdateTest {
 
     @Test
     void ifTheApplicationWasClosedInTheMiddleItCanBeginAgain() {
-        keep.begin(EntrySource.SRD);
+        keep.begin(DOCUMENT);
 
         keep.forgetInterrupted();
-        update.takeAll(new Provider(EntrySource.SRD, "one", "agarrado"));
+        update.takeAll(new Provider(DOCUMENT, "one", "agarrado"));
 
-        assertThat(states.get(EntrySource.SRD).state()).isEqualTo(SourceStatus.DONE);
+        assertThat(states.get(DOCUMENT).state()).isEqualTo(SourceStatus.DONE);
     }
 
     /** Has a few rules, and counts how many times it is asked. */
     private final class Provider implements ContentProviderPort {
 
-        private final EntrySource source;
+        private final SourceId source;
         private final String edition;
         private final List<String> rules;
         private final List<String> read = new ArrayList<>();
         private int asked;
         private String failsAt = "";
 
-        Provider(EntrySource source, String edition, String... rules) {
+        Provider(SourceId source, String edition, String... rules) {
             this.source = source;
             this.edition = edition;
             this.rules = List.of(rules);
         }
 
         @Override
-        public EntrySource source() {
+        public SourceId source() {
             return source;
         }
 
@@ -200,7 +205,7 @@ class CatalogueUpdateTest {
         }
 
         @Override
-        public Optional<SourceState> find(EntrySource source) {
+        public Optional<SourceState> find(SourceId source) {
             return Optional.ofNullable(states.get(source));
         }
 
@@ -218,7 +223,12 @@ class CatalogueUpdateTest {
         }
 
         @Override
-        public List<Entry> look(Viewer viewer, Question question) {
+        public List<Entry> find(Collection<EntryId> ids) {
+            throw new UnsupportedOperationException("Nobody asks for several while it is updated");
+        }
+
+        @Override
+        public List<Entry> look(Reader reader, Question question) {
             throw new UnsupportedOperationException("Nobody looks for anything while it is updated");
         }
 

@@ -1,9 +1,9 @@
 package io.github.aldepe.taverna.catalogue.application;
 
-import io.github.aldepe.taverna.campaigns.CampaignSeats;
+import io.github.aldepe.taverna.catalogue.EntryUse;
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
-import io.github.aldepe.taverna.catalogue.domain.Monster;
+import io.github.aldepe.taverna.catalogue.domain.Sheet;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
@@ -11,91 +11,81 @@ import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
-import io.github.aldepe.taverna.shared.Viewer;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * The monsters that somebody writes, from nothing or from another one. They belong to the account, so they are in all
- * the campaigns that this person directs. The one that it came from stays as it was.
+ * What a DM writes, from nothing or from something else: a monster, a subclass, a spell... It belongs to the account, so
+ * it is in all the campaigns that this person directs. The one that it came from stays as it was.
  */
 @UseCase
-public class WriteMonsters {
+public class WriteEntries {
 
-    static final int MOST = 500;
+    static final int MOST = 2000;
 
-    private final CampaignSeats seats;
+    private final Shelves shelves;
     private final EntryRepositoryPort entries;
     private final ImageLibrary images;
+    private final List<EntryUse> others;
 
-    WriteMonsters(CampaignSeats seats, EntryRepositoryPort entries, ImageLibrary images) {
-        this.seats = seats;
+    WriteEntries(Shelves shelves, EntryRepositoryPort entries, ImageLibrary images, List<EntryUse> others) {
+        this.shelves = shelves;
         this.entries = entries;
         this.images = images;
+        this.others = List.copyOf(others);
     }
 
     /** The web chooses the identifiers, so sending it twice, because the first answer got lost, writes only one. */
     public void add(
-            CampaignId campaign, AccountId who, EntryId id, String name, Optional<EntryId> basedOn, Monster monster) {
-        var dm = dm(campaign, who);
+            CampaignId campaign, AccountId who, EntryId id, String name, Optional<EntryId> basedOn, Sheet sheet) {
+        var dm = shelves.dm(campaign, who);
         if (entries.find(id).isPresent()) {
-            own(dm, id);
+            shelves.findOwn(id, dm);
             return;
         }
         if (entries.countOf(who) >= MOST) {
-            throw new RefusedException(CatalogueProblem.TOO_MANY_MONSTERS);
+            throw new RefusedException(CatalogueProblem.TOO_MANY_ENTRIES);
         }
-        basedOn.ifPresent(other -> visible(dm, other));
-        entries.save(List.of(Entry.own(id, name, who, basedOn, monster)));
+        basedOn.ifPresent(other -> shelves.find(other, dm));
+        entries.save(List.of(Entry.own(id, name, who, basedOn, sheet)));
     }
 
     /** The version is the one that was on the screen, so that nobody undoes what they have not seen. */
-    public void edit(CampaignId campaign, AccountId who, EntryId id, String name, Monster monster, int version) {
-        var entry = own(dm(campaign, who), id);
+    public void edit(CampaignId campaign, AccountId who, EntryId id, String name, Sheet sheet, int version) {
+        var entry = shelves.findOwn(id, shelves.dm(campaign, who));
         if (entry.mustBeOwn().version() != version) {
             throw new RefusedException(CatalogueProblem.ENTRY_CHANGED);
         }
-        entries.save(List.of(entry.written(name, monster)));
+        entries.save(List.of(entry.written(name, sheet)));
     }
 
-    /** The creatures that came out of it stay on the map, with their numbers. */
+    /**
+     * The creatures that came out of a monster stay on the map, with their numbers. A character would lose what it is, so
+     * what somebody is using cannot be deleted.
+     */
     public void delete(CampaignId campaign, AccountId who, EntryId id) {
-        var entry = own(dm(campaign, who), id);
+        var entry = shelves.findOwn(id, shelves.dm(campaign, who));
+        if (others.stream().anyMatch(module -> module.isUsing(id))) {
+            throw new RefusedException(CatalogueProblem.ENTRY_IN_USE);
+        }
         entries.delete(id);
         entry.mustBeOwn().face().ifPresent(images::delete);
     }
 
     /** Its own image, instead of a drawing. */
     public ImageId putFace(CampaignId campaign, AccountId who, EntryId id, byte[] image) {
-        var entry = own(dm(campaign, who), id);
+        var entry = shelves.findOwn(id, shelves.dm(campaign, who));
         var face = images.keepFace(who, entry.name(), image);
         change(entry, Optional.of(face));
         return face;
     }
 
     public void takeFaceAway(CampaignId campaign, AccountId who, EntryId id) {
-        change(own(dm(campaign, who), id), Optional.empty());
+        change(shelves.findOwn(id, shelves.dm(campaign, who)), Optional.empty());
     }
 
     private void change(Entry entry, Optional<ImageId> face) {
         entries.save(List.of(entry.withFace(face)));
         entry.mustBeOwn().face().ifPresent(images::delete);
-    }
-
-    private Viewer dm(CampaignId campaign, AccountId who) {
-        seats.asDm(campaign, who);
-        return new Viewer(who, true);
-    }
-
-    private Entry visible(Viewer dm, EntryId id) {
-        return entries.find(id)
-                .filter(entry -> entry.visibleTo(dm))
-                .orElseThrow(() -> new RefusedException(CatalogueProblem.ENTRY_NOT_FOUND));
-    }
-
-    private Entry own(Viewer dm, EntryId id) {
-        var entry = visible(dm, id);
-        entry.mustBeOwn();
-        return entry;
     }
 }

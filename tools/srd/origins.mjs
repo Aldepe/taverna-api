@@ -103,7 +103,7 @@ function toBackground({ name, page, lines }) {
         page,
         abilities: namedIn(fields['Puntuaciones de característica'], ABILITIES),
         feat: englishOf('feats', feat).id,
-        featList: list,
+        ...(list && { featOption: slug(list) }),
         skills: namedIn(fields['Competencias en habilidades'], SKILLS),
         tools: fields['Competencia con herramientas'],
         equipment: fields.Equipo[0].toUpperCase() + fields.Equipo.slice(1),

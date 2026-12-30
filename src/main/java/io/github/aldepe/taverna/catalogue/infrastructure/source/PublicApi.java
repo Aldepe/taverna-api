@@ -7,6 +7,7 @@ import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Sheet;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.io.IOException;
 import java.net.URI;
@@ -64,8 +65,8 @@ class PublicApi implements ContentProviderPort {
     }
 
     @Override
-    public EntrySource source() {
-        return EntrySource.PUBLIC_API;
+    public SourceId source() {
+        return SourceId.of(EntrySource.PUBLIC_API);
     }
 
     /** It does not say it anywhere. */
@@ -98,7 +99,7 @@ class PublicApi implements ContentProviderPort {
         try {
             var name = answer.path("name").asString();
             var origin = new Published(
-                    EntrySource.PUBLIC_API,
+                    source(),
                     which.id(),
                     Set.of(which.id()),
                     SpanishDocument.RULESET,
@@ -120,6 +121,8 @@ class PublicApi implements ContentProviderPort {
             case EQUIPMENT -> EnglishThings.equipment(answer);
             case MAGIC_ITEM -> EnglishThings.magicItem(answer);
             case RULE -> EnglishThings.condition(answer);
+            // The document already has all of these.
+            case CLASS, SUBCLASS, SPECIES, BACKGROUND, FEAT -> throw new IllegalArgumentException(kind.toString());
         };
     }
 

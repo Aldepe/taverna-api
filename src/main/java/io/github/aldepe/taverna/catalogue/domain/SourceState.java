@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /** When a source was asked for the last time, and how it went. The edition is the one of the last time that it worked. */
 public record SourceState(
-        EntrySource source,
+        SourceId source,
         String edition,
         SourceStatus state,
         Instant beganAt,
@@ -50,7 +50,7 @@ public record SourceState(
         Objects.requireNonNull(trouble, "trouble");
     }
 
-    public static SourceState beginning(EntrySource source, Instant now) {
+    public static SourceState beginning(SourceId source, Instant now) {
         return new SourceState(
                 source, "", SourceStatus.RUNNING, now, Optional.empty(), Optional.empty(), 0, Optional.empty());
     }
@@ -82,7 +82,7 @@ public record SourceState(
     }
 
     public boolean canBegin(Instant now) {
-        return !isRunning() && (source.isAtHand() || !now.isBefore(beganAt.plus(PAUSE)));
+        return !isRunning() && (source.source().isAtHand() || !now.isBefore(beganAt.plus(PAUSE)));
     }
 
     /** It worked long ago. If it is failing, it is not asked all the time. */

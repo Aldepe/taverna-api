@@ -6,7 +6,7 @@ import io.github.aldepe.taverna.catalogue.application.CatalogueUpdate;
 import io.github.aldepe.taverna.catalogue.application.KeepUpToDate;
 import io.github.aldepe.taverna.catalogue.application.UpdatesPort;
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
-import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
@@ -65,8 +65,8 @@ class Librarian implements ApplicationRunner, UpdatesPort, DisposableBean {
     }
 
     @Override
-    public void ask(EntrySource source) {
-        var asked = api.filter(it -> it.source() == source)
+    public void ask(SourceId source) {
+        var asked = api.filter(it -> it.source().equals(source))
                 .orElseThrow(() -> new RefusedException(CatalogueProblem.NOBODY_TO_ASK));
         keep.begin(source);
         afterCommit(() -> aside.execute(() -> update.takeWhatIsMissing(asked)));
