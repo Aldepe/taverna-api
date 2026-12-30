@@ -23,8 +23,8 @@ public interface Figures {
     /** How somebody looks. The size is how many squares it takes up on each side. */
     record Appearance(String name, Optional<ImageId> image, Optional<Emblem> emblem, double size) {}
 
-    /** The numbers that come out of a sheet. */
-    record Numbers(int hitPoints, int armorClass, int initiative, String speed) {}
+    /** The numbers that come out of a sheet. The darkvision is how many metres they see without any light. */
+    record Numbers(int hitPoints, int armorClass, int initiative, String speed, double darkvision) {}
 
     /** What comes out of a sheet: how somebody looks now, and their numbers. */
     record Update(Appearance look, Numbers numbers) {}
@@ -47,6 +47,7 @@ public interface Figures {
             int armorClass,
             int initiative,
             String speed,
+            double darkvision,
             EntryId monster,
             List<Power> powers) {
 

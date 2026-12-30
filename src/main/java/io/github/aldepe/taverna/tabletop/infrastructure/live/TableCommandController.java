@@ -1,11 +1,16 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.live;
 
+import static java.util.stream.Collectors.toSet;
+
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.live.DeviceGone;
 import io.github.aldepe.taverna.live.Done;
+import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.TokenId;
+import io.github.aldepe.taverna.tabletop.application.BuildWalls;
+import io.github.aldepe.taverna.tabletop.application.CarryLight;
 import io.github.aldepe.taverna.tabletop.application.Draw;
 import io.github.aldepe.taverna.tabletop.application.Draw.NewDrawing;
 import io.github.aldepe.taverna.tabletop.application.EditCreature;
@@ -14,6 +19,7 @@ import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.application.HideToken;
 import io.github.aldepe.taverna.tabletop.application.HoldToken;
 import io.github.aldepe.taverna.tabletop.application.MoveToken;
+import io.github.aldepe.taverna.tabletop.application.OpenPlaces;
 import io.github.aldepe.taverna.tabletop.application.PointAt;
 import io.github.aldepe.taverna.tabletop.application.PutToken;
 import io.github.aldepe.taverna.tabletop.application.PutToken.NewToken;
@@ -23,7 +29,12 @@ import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
+import io.github.aldepe.taverna.tabletop.domain.WallId;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.BuildCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.CarryLightCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.CarryTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.CoverCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.DemolishCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.DrawCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EditCreatureCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EraseCommand;
@@ -31,16 +42,19 @@ import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.EraseE
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.HideTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.LetGoTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.MoveTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.OpenDoorCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.PointCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.PutTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.RemoveTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.ShowHealthCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.TakeTokenCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.TurnTokenCommand;
+import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.UncoverCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.WriteNotesCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.live.TableCommand.WriteNumbersCommand;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.WallView;
 import jakarta.validation.Valid;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,6 +80,9 @@ class TableCommandController implements DeviceGone {
     private final Draw draw;
     private final Erase erase;
     private final PointAt pointAt;
+    private final CarryLight carryLight;
+    private final OpenPlaces openPlaces;
+    private final BuildWalls buildWalls;
 
     TableCommandController(
             PutToken putToken,
@@ -77,7 +94,10 @@ class TableCommandController implements DeviceGone {
             EditCreature editCreature,
             Draw draw,
             Erase erase,
-            PointAt pointAt) {
+            PointAt pointAt,
+            CarryLight carryLight,
+            OpenPlaces openPlaces,
+            BuildWalls buildWalls) {
         this.putToken = putToken;
         this.hideToken = hideToken;
         this.turnToken = turnToken;
@@ -88,6 +108,9 @@ class TableCommandController implements DeviceGone {
         this.draw = draw;
         this.erase = erase;
         this.pointAt = pointAt;
+        this.carryLight = carryLight;
+        this.openPlaces = openPlaces;
+        this.buildWalls = buildWalls;
     }
 
     @MessageMapping("/campaigns/{campaign}/maps/{map}")
@@ -129,7 +152,11 @@ class TableCommandController implements DeviceGone {
                         who,
                         new TokenId(it.token()),
                         Optional.ofNullable(it.maxHealth()),
-                        new Stats(Optional.ofNullable(it.armorClass()), it.initiativeBonus(), it.speed()),
+                        new Stats(
+                                Optional.ofNullable(it.armorClass()),
+                                it.initiativeBonus(),
+                                it.speed(),
+                                Optional.ofNullable(it.darkvision()).orElse(0.0)),
                         it.version());
             case WriteNotesCommand it -> editCreature.notes(campaign, map, who, new TokenId(it.token()), it.notes());
             case ShowHealthCommand it ->
@@ -138,6 +165,20 @@ class TableCommandController implements DeviceGone {
             case EraseCommand it -> erase.execute(campaign, map, who, new DrawingId(it.drawing()));
             case EraseEverythingCommand it -> erase.everything(campaign, map, who);
             case PointCommand it -> pointAt.execute(campaign, map, who, new Point(it.x(), it.y()));
+            case CarryLightCommand it ->
+                carryLight.execute(campaign, map, who, new TokenId(it.token()), Optional.ofNullable(it.light()));
+            case UncoverCommand it -> openPlaces.open(campaign, map, who, it.area(), player(it.only()));
+            case CoverCommand it -> openPlaces.close(campaign, map, who, it.area(), player(it.only()));
+            case BuildCommand it ->
+                buildWalls.build(
+                        campaign,
+                        map,
+                        who,
+                        it.walls().stream().map(WallView::toNewWall).toList());
+            case DemolishCommand it ->
+                buildWalls.demolish(
+                        campaign, map, who, it.walls().stream().map(WallId::new).collect(toSet()));
+            case OpenDoorCommand it -> buildWalls.open(campaign, map, who, new WallId(it.door()), it.open());
         }
         return Done.DONE;
     }
@@ -145,6 +186,10 @@ class TableCommandController implements DeviceGone {
     @Override
     public void gone(String device) {
         holdToken.letGoOfEverything(device);
+    }
+
+    private static Optional<AccountId> player(UUID only) {
+        return Optional.ofNullable(only).map(AccountId::new);
     }
 
     private static NewToken newToken(CampaignId campaign, PutTokenCommand it) {

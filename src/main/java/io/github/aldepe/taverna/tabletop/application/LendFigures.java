@@ -114,6 +114,7 @@ public class LendFigures implements Figures {
                 Optional.of(Health.full(hitPoints)),
                 stats,
                 List.of(),
+                Optional.empty(),
                 "",
                 Optional.empty(),
                 nature,
@@ -139,7 +140,7 @@ public class LendFigures implements Figures {
                         it.size(),
                         character.look().owner()),
                 it.hitPoints(),
-                new Stats(Optional.of(it.armorClass()), it.initiative(), it.speed()),
+                new Stats(Optional.of(it.armorClass()), it.initiative(), it.speed(), it.darkvision()),
                 Optional.of(Nature.of(it.monster(), it.powers())),
                 Bond.COMPANION);
         pieces.add(turn, companion);

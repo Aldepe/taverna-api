@@ -25,6 +25,7 @@ final class Desk {
     private final CampaignSeats seats;
     private final GameTableRepositoryPort tables;
     private final BattleMapRepositoryPort maps;
+    private final FogRepositoryPort fogs;
     private final TokenRepositoryPort tokens;
     private final CreatureRepositoryPort creatures;
     private final Clock clock;
@@ -33,12 +34,14 @@ final class Desk {
             CampaignSeats seats,
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
+            FogRepositoryPort fogs,
             TokenRepositoryPort tokens,
             CreatureRepositoryPort creatures,
             Clock clock) {
         this.seats = seats;
         this.tables = tables;
         this.maps = maps;
+        this.fogs = fogs;
         this.tokens = tokens;
         this.creatures = creatures;
         this.clock = clock;
@@ -46,6 +49,11 @@ final class Desk {
 
     Viewer member(CampaignId campaign, AccountId who) {
         return new Viewer(who, seats.asMember(campaign, who).dm());
+    }
+
+    Viewer dm(CampaignId campaign, AccountId who) {
+        seats.asDm(campaign, who);
+        return new Viewer(who, true);
     }
 
     /** To look at a map, or for what is not saved. */
@@ -64,8 +72,7 @@ final class Desk {
     }
 
     Turn turnOfDm(CampaignId campaign, AccountId who) {
-        seats.asDm(campaign, who);
-        return new Turn(new Viewer(who, true), tables.hold(campaign));
+        return new Turn(dm(campaign, who), tables.hold(campaign));
     }
 
     /** What is left to do when somebody is not in the campaign any more. */
@@ -76,7 +83,7 @@ final class Desk {
     /** For a player, a map that is not on the table does not exist. */
     private OpenMap open(GameTable table, MapId id, Viewer viewer) {
         return maps.find(table.campaign(), id)
-                .map(map -> new OpenMap(map, table.shows(id)))
+                .map(map -> new OpenMap(map, table.shows(id), fogs.on(id)))
                 .filter(map -> map.visibleTo(viewer))
                 .orElseThrow(() -> new RefusedException(TabletopProblem.MAP_NOT_FOUND));
     }
@@ -111,7 +118,7 @@ final class Desk {
         /** Also when whoever has the turn cannot see it: a character can have tokens on other maps. */
         OpenMap mapOf(Token token) {
             var map = maps.find(table.campaign(), token.map()).orElseThrow();
-            return new OpenMap(map, table.shows(map.id()));
+            return new OpenMap(map, table.shows(map.id()), fogs.on(map.id()));
         }
 
         /** For whoever cannot see it, it is not there. */

@@ -2674,6 +2674,231 @@
         "tags" : [ "encounters" ]
       }
     },
+    "/api/v1/campaigns/{campaign}/maps/{map}/fog" : {
+      "delete" : {
+        "operationId" : "takeFogAway",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "map",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TabletopProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such map for whoever is asking"
+          }
+        },
+        "summary" : "Everybody sees the whole map. Only the DM",
+        "tags" : [ "fog" ]
+      },
+      "put" : {
+        "operationId" : "coverMap",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "map",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FogRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TabletopProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such map for whoever is asking"
+          }
+        },
+        "summary" : "Put fog on a map, or change how it is opened. At the beginning it covers everything. Only the DM",
+        "tags" : [ "fog" ]
+      }
+    },
+    "/api/v1/campaigns/{campaign}/maps/{map}/pieces" : {
+      "put" : {
+        "description" : "Each piece is a JPEG of 512 pixels on each side, or what is left at the end of a row and of a column. They go from left to right and from top to bottom",
+        "operationId" : "cutMap",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "map",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "How many bytes each one has",
+          "in" : "query",
+          "name" : "sizes",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "description" : "How many bytes each one has",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "description" : "How many bytes each one has"
+            }
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "pieces" : {
+                    "type" : "string",
+                    "format" : "binary",
+                    "description" : "All of them, one after the other"
+                  }
+                },
+                "required" : [ "pieces" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TabletopProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such map for whoever is asking"
+          }
+        },
+        "summary" : "The image of the map cut in pieces, for the fog. Once is enough. Only the DM",
+        "tags" : [ "fog" ]
+      }
+    },
+    "/api/v1/campaigns/{campaign}/maps/{map}/pieces/{column}/{row}" : {
+      "get" : {
+        "operationId" : "getPiece",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "campaign",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "map",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "column",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "path",
+          "name" : "row",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "description" : "A sum of what is seen of it, so that the browser can keep it while it is the same",
+          "in" : "query",
+          "name" : "seen",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "",
+            "description" : "A sum of what is seen of it, so that the browser can keep it while it is the same"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/*" : { }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TabletopProblemResponse"
+                }
+              }
+            },
+            "description" : "A rule does not allow it, or there is no such map for whoever is asking"
+          }
+        },
+        "summary" : "A piece of the image of a map with fog, with only what whoever asks has seen of it",
+        "tags" : [ "fog" ]
+      }
+    },
     "/api/v1/campaigns/{campaign}/maps/{map}/tokens/{token}/rolls" : {
       "post" : {
         "operationId" : "rollForToken",
@@ -6043,6 +6268,19 @@
         },
         "required" : [ "arrivals", "hidden", "kind" ]
       },
+      "AsideView" : {
+        "type" : "object",
+        "properties" : {
+          "area" : {
+            "type" : "string"
+          },
+          "player" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "area", "player" ]
+      },
       "AskForRollsRequest" : {
         "type" : "object",
         "properties" : {
@@ -6279,6 +6517,31 @@
         },
         "required" : [ "abilities", "emblem", "equipment", "kits", "skills", "tools" ]
       },
+      "BackstageView" : {
+        "type" : "object",
+        "properties" : {
+          "asides" : {
+            "type" : "array",
+            "description" : "What some of the players see besides that",
+            "items" : {
+              "$ref" : "#/components/schemas/AsideView"
+            }
+          },
+          "dark" : {
+            "type" : "boolean",
+            "description" : "Then, each one only sees as far as they can"
+          },
+          "eyes" : {
+            "type" : "boolean",
+            "description" : "The characters open it as they go"
+          },
+          "open" : {
+            "type" : "string",
+            "description" : "What has been opened by hand for everybody"
+          }
+        },
+        "required" : [ "asides", "dark", "eyes", "open" ]
+      },
       "BarView" : {
         "type" : "object",
         "properties" : {
@@ -6475,6 +6738,25 @@
         },
         "required" : [ "eachLevel", "first" ]
       },
+      "BuildCommand" : {
+        "type" : "object",
+        "description" : "Only the DM",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "const" : "BUILD"
+          },
+          "walls" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WallView"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "type", "walls" ]
+      },
       "BuildView" : {
         "type" : "object",
         "description" : "Everything that a player has decided about their character. All the numbers come out of it",
@@ -6647,6 +6929,24 @@
           }
         },
         "required" : [ "description", "dm", "id", "name", "players", "role" ]
+      },
+      "CarryLightCommand" : {
+        "type" : "object",
+        "description" : "The DM, and whoever plays with it. Without a light, it puts out the one that it had",
+        "properties" : {
+          "light" : {
+            "$ref" : "#/components/schemas/Light"
+          },
+          "token" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "CARRY_LIGHT"
+          }
+        },
+        "required" : [ "token", "type" ]
       },
       "CarryTokenCommand" : {
         "type" : "object",
@@ -7380,6 +7680,28 @@
         },
         "required" : [ "playersTitle", "readers", "tags", "version" ]
       },
+      "CoverCommand" : {
+        "type" : "object",
+        "description" : "Cover it again. For everybody, it is also covered for each one. Only the DM",
+        "properties" : {
+          "area" : {
+            "type" : "string",
+            "description" : "Some of the cells of the mesh, row after row: how many are out, how many are in, how many are out again... Each number goes in groups of 7 bits, the lowest ones first, with the highest bit of the byte on while there are more, and all of it in base 64",
+            "maxLength" : 60000,
+            "minLength" : 0
+          },
+          "only" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Only what was open just for this player"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "COVER"
+          }
+        },
+        "required" : [ "area", "type" ]
+      },
       "CoverView" : {
         "type" : "object",
         "properties" : {
@@ -7548,6 +7870,10 @@
             "type" : "string",
             "format" : "uuid",
             "description" : "Missing when it has a drawing, or only its letter"
+          },
+          "light" : {
+            "$ref" : "#/components/schemas/Light",
+            "description" : "What it carries to see in the dark. Everybody can tell"
           },
           "name" : {
             "type" : "string",
@@ -7724,6 +8050,26 @@
           }
         },
         "required" : [ "password" ]
+      },
+      "DemolishCommand" : {
+        "type" : "object",
+        "description" : "Only the DM",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "const" : "DEMOLISH"
+          },
+          "walls" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 2000,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "type", "walls" ]
       },
       "DetailsView" : {
         "type" : "object",
@@ -8834,6 +9180,67 @@
         },
         "required" : [ "x", "y" ]
       },
+      "FogMessage" : {
+        "type" : "object",
+        "description" : "The fog of the map is different for whoever receives this",
+        "properties" : {
+          "fog" : {
+            "$ref" : "#/components/schemas/FogView",
+            "description" : "All of it, as it is now. Missing when it has been taken away"
+          },
+          "map" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stamp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "FOG"
+          }
+        },
+        "required" : [ "map", "stamp", "type" ]
+      },
+      "FogRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dark" : {
+            "type" : "boolean",
+            "description" : "Then, each one only sees as far as they can"
+          },
+          "eyes" : {
+            "type" : "boolean",
+            "description" : "The characters open it as they go"
+          }
+        },
+        "required" : [ "dark", "eyes" ]
+      },
+      "FogView" : {
+        "type" : "object",
+        "description" : "What covers a map. A player gets the image in pieces, only with what is clear or dim. The DM sees here what everybody does",
+        "properties" : {
+          "backstage" : {
+            "$ref" : "#/components/schemas/BackstageView",
+            "description" : "Only for the DM"
+          },
+          "cell" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many pixels of the image each cell has"
+          },
+          "clear" : {
+            "type" : "string",
+            "description" : "What they have in front of them"
+          },
+          "dim" : {
+            "type" : "string",
+            "description" : "What they know but do not see now. Missing when there is nothing like that"
+          }
+        },
+        "required" : [ "cell", "clear" ]
+      },
       "FormRequest" : {
         "type" : "object",
         "properties" : {
@@ -9605,7 +10012,7 @@
       },
       "ImageProblem" : {
         "type" : "string",
-        "enum" : [ "IMAGE_NOT_FOUND", "NOT_AN_IMAGE", "IMAGE_TOO_BIG", "IMAGE_NAME_NOT_VALID", "TOO_MANY_IMAGES" ]
+        "enum" : [ "IMAGE_NOT_FOUND", "NOT_AN_IMAGE", "IMAGE_TOO_BIG", "IMAGE_NAME_NOT_VALID", "PIECES_NOT_VALID", "TOO_MANY_IMAGES" ]
       },
       "ImageProblemResponse" : {
         "type" : "object",
@@ -9890,6 +10297,10 @@
         },
         "required" : [ "level" ]
       },
+      "Light" : {
+        "type" : "string",
+        "enum" : [ "CANDLE", "TORCH", "LAMP", "LANTERN" ]
+      },
       "LoadView" : {
         "type" : "object",
         "description" : "In kilos",
@@ -10032,6 +10443,10 @@
               "$ref" : "#/components/schemas/DrawingView"
             }
           },
+          "fog" : {
+            "$ref" : "#/components/schemas/FogView",
+            "description" : "Missing when nothing covers the map"
+          },
           "grid" : {
             "$ref" : "#/components/schemas/GridView"
           },
@@ -10065,6 +10480,13 @@
             "type" : "integer",
             "format" : "int32",
             "description" : "To send back when it is edited"
+          },
+          "walls" : {
+            "type" : "array",
+            "description" : "Only for the DM",
+            "items" : {
+              "$ref" : "#/components/schemas/WallView"
+            }
           },
           "width" : {
             "type" : "integer",
@@ -10559,6 +10981,24 @@
       "On" : {
         "type" : "string",
         "enum" : [ "INITIATIVE", "SAVE", "SKILL", "ABILITY", "DEATH" ]
+      },
+      "OpenDoorCommand" : {
+        "type" : "object",
+        "description" : "Open a door, or close it. Only the DM",
+        "properties" : {
+          "door" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "OPEN_DOOR"
+          }
+        },
+        "required" : [ "door", "open", "type" ]
       },
       "OpenSessionResponse" : {
         "type" : "object",
@@ -12002,6 +12442,11 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "darkvision" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "How many metres it sees without any light. Missing when it sees nothing"
+          },
           "initiativeBonus" : {
             "type" : "integer",
             "format" : "int32"
@@ -12778,6 +13223,18 @@
           "$ref" : "#/components/schemas/EraseEverythingCommand"
         }, {
           "$ref" : "#/components/schemas/PointCommand"
+        }, {
+          "$ref" : "#/components/schemas/CarryLightCommand"
+        }, {
+          "$ref" : "#/components/schemas/UncoverCommand"
+        }, {
+          "$ref" : "#/components/schemas/CoverCommand"
+        }, {
+          "$ref" : "#/components/schemas/BuildCommand"
+        }, {
+          "$ref" : "#/components/schemas/DemolishCommand"
+        }, {
+          "$ref" : "#/components/schemas/OpenDoorCommand"
         } ]
       },
       "TableMessage" : {
@@ -12806,6 +13263,12 @@
           "$ref" : "#/components/schemas/DrawingMessage"
         }, {
           "$ref" : "#/components/schemas/DrawingsGoneMessage"
+        }, {
+          "$ref" : "#/components/schemas/FogMessage"
+        }, {
+          "$ref" : "#/components/schemas/WallsMessage"
+        }, {
+          "$ref" : "#/components/schemas/WallsGoneMessage"
         }, {
           "$ref" : "#/components/schemas/PointedMessage"
         } ]
@@ -12838,7 +13301,7 @@
       },
       "TabletopProblem" : {
         "type" : "string",
-        "enum" : [ "MAP_NOT_FOUND", "MAP_NAME_NOT_VALID", "MAP_CHANGED", "GRID_NOT_VALID", "PLACE_NOT_VALID", "TOKEN_NOT_FOUND", "TOKEN_NOT_VALID", "CREATURE_ALREADY_HERE", "TOKEN_OWNER_NOT_FOUND", "NOT_YOUR_TOKEN", "TOKEN_IN_ANOTHER_HAND", "TOKEN_CHANGED", "NUMBERS_NOT_VALID", "HEALTH_NOT_VALID", "WITHOUT_HEALTH", "STATE_NOT_VALID", "NOTES_TOO_LONG", "CHARACTER_NOT_FOUND", "ROLL_NOT_VALID", "HAS_A_SHEET", "POWER_NOT_VALID", "NO_COMBAT", "NOT_FIGHTING", "NOT_YOUR_TURN", "INITIATIVE_NOT_VALID", "INITIATIVE_WRITTEN", "NOT_A_TIE", "PLAYERS_CANNOT_DRAW", "DRAWING_NOT_VALID", "NOT_YOUR_DRAWING", "TOO_MANY_THINGS" ]
+        "enum" : [ "MAP_NOT_FOUND", "MAP_NAME_NOT_VALID", "MAP_CHANGED", "GRID_NOT_VALID", "PLACE_NOT_VALID", "TOKEN_NOT_FOUND", "TOKEN_NOT_VALID", "CREATURE_ALREADY_HERE", "TOKEN_OWNER_NOT_FOUND", "NOT_YOUR_TOKEN", "TOKEN_IN_ANOTHER_HAND", "TOKEN_CHANGED", "NO_WAY_THERE", "NUMBERS_NOT_VALID", "HEALTH_NOT_VALID", "WITHOUT_HEALTH", "STATE_NOT_VALID", "NOTES_TOO_LONG", "CHARACTER_NOT_FOUND", "ROLL_NOT_VALID", "HAS_A_SHEET", "POWER_NOT_VALID", "NO_COMBAT", "NOT_FIGHTING", "NOT_YOUR_TURN", "INITIATIVE_NOT_VALID", "INITIATIVE_WRITTEN", "NOT_A_TIE", "PLAYERS_CANNOT_DRAW", "DRAWING_NOT_VALID", "NOT_YOUR_DRAWING", "NO_FOG", "NOT_IN_PIECES", "AREA_NOT_VALID", "NOTHING_TO_SEE", "READER_NOT_FOUND", "WALL_NOT_VALID", "WALL_NOT_FOUND", "TOO_MANY_THINGS" ]
       },
       "TabletopProblemResponse" : {
         "type" : "object",
@@ -13296,6 +13759,28 @@
         },
         "required" : [ "rotation", "token", "type", "version" ]
       },
+      "UncoverCommand" : {
+        "type" : "object",
+        "description" : "Open a part of the fog by hand. Only the DM",
+        "properties" : {
+          "area" : {
+            "type" : "string",
+            "description" : "Some of the cells of the mesh, row after row: how many are out, how many are in, how many are out again... Each number goes in groups of 7 bits, the lowest ones first, with the highest bit of the byte on while there are more, and all of it in base 64",
+            "maxLength" : 60000,
+            "minLength" : 0
+          },
+          "only" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Only for this player. Without it, for everybody"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "UNCOVER"
+          }
+        },
+        "required" : [ "area", "type" ]
+      },
       "UndoBlowsCommand" : {
         "type" : "object",
         "description" : "As if these had not happened",
@@ -13368,6 +13853,91 @@
           }
         },
         "required" : [ "per", "times" ]
+      },
+      "WallView" : {
+        "type" : "object",
+        "description" : "Nobody sees through it. Its two ends are in pixels of the image",
+        "properties" : {
+          "door" : {
+            "type" : "boolean",
+            "description" : "It can be open"
+          },
+          "fromX" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "fromY" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The web chooses it, so repeating it is safe"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "toX" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "toY" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "door", "fromX", "fromY", "id", "open", "toX", "toY" ]
+      },
+      "WallsGoneMessage" : {
+        "type" : "object",
+        "properties" : {
+          "map" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stamp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "WALLS_GONE"
+          },
+          "walls" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "map", "stamp", "type", "walls" ]
+      },
+      "WallsMessage" : {
+        "type" : "object",
+        "description" : "There are new walls, or a door has been opened or closed. Only the DM gets it",
+        "properties" : {
+          "map" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stamp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "WALLS"
+          },
+          "walls" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WallView"
+            }
+          }
+        },
+        "required" : [ "map", "stamp", "type", "walls" ]
       },
       "Way" : {
         "type" : "string",
@@ -13594,6 +14164,11 @@
           "armorClass" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "darkvision" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "How many metres it sees without any light. Without it, none"
           },
           "initiativeBonus" : {
             "type" : "integer",

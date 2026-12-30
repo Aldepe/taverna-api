@@ -13,12 +13,14 @@ public record SeenCreature(
         boolean fallen,
         boolean hasSheet,
         List<State> states,
+        Optional<Light> light,
         Optional<Sheet> sheet) {
 
     public SeenCreature {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(look, "look");
         Objects.requireNonNull(health, "health");
+        Objects.requireNonNull(light, "light");
         Objects.requireNonNull(sheet, "sheet");
         states = List.copyOf(states);
     }

@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
-import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.tabletop.application.GameTableRepositoryPort;
@@ -37,7 +36,7 @@ class JpaGameTableRepository implements GameTableRepositoryPort {
     }
 
     @Override
-    public boolean shows(ImageId image, AccountId player) {
-        return tables.shows(image.value(), player.value());
+    public boolean shows(ImageId image) {
+        return tables.shows(image.value());
     }
 }

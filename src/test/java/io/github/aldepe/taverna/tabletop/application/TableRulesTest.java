@@ -472,7 +472,7 @@ class TableRulesTest {
         take(hand(JON), coast, token);
         table.told.clear();
 
-        new LeaveTokensBehind(table.desk, table.pieces, table.creatures).left(campaign, JON);
+        new LeaveTokensBehind(table.desk, table.pieces, table.creatures, table.fogs).left(campaign, JON);
 
         assertThat(table.tokens.find(token))
                 .get()
@@ -549,7 +549,8 @@ class TableRulesTest {
     }
 
     private void editMap(AccountId who, int version) {
-        new EditMap(table.desk, table.maps, table.told::add).execute(campaign, coast, who, "El faro", GRID, version);
+        new EditMap(table.desk, table.maps, table.lookout, table.told::add)
+                .execute(campaign, coast, who, "El faro", GRID, version);
     }
 
     private void show(AccountId who, MapId map) {
@@ -562,7 +563,7 @@ class TableRulesTest {
     }
 
     private SeenMap read(AccountId who, MapId map) {
-        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings, table.combats)
+        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings, table.walls, table.combats)
                 .execute(campaign, map, who);
     }
 
@@ -643,7 +644,7 @@ class TableRulesTest {
     }
 
     private void move(Hand who, MapId map, TokenId token, Point to, int version) {
-        new MoveToken(table.desk, table.pieces, table.hands, table.told::add)
+        new MoveToken(table.desk, table.pieces, table.walls, table.hands, table.told::add)
                 .execute(campaign, map, who, token, to, version);
     }
 

@@ -15,8 +15,10 @@ import io.github.aldepe.taverna.tabletop.domain.BattleMap;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CombatView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.FogView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.GridView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.TokenView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.WallView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -185,13 +187,18 @@ class MapController {
             @Schema(description = "Missing when nobody is fighting, or when whoever asks cannot see anybody who is")
             CombatView combat,
 
+            @Schema(description = "Missing when nothing covers the map")
+            FogView fog,
+
+            @Schema(description = "Only for the DM") List<WallView> walls,
+
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
                     description = "The last change that is in here. The ones that arrive with a bigger one go after it")
             long stamp) {
 
         static MapResponse of(SeenMap seen) {
-            var map = seen.map().map();
+            var map = seen.map();
             return new MapResponse(
                     map.id().value(),
                     map.name(),
@@ -203,6 +210,10 @@ class MapController {
                     seen.tokens().stream().map(TokenView::of).toList(),
                     seen.drawings().stream().map(DrawingView::of).toList(),
                     seen.combat().map(CombatView::of).orElse(null),
+                    seen.fog().map(FogView::of).orElse(null),
+                    seen.walls().isEmpty()
+                            ? null
+                            : seen.walls().stream().map(WallView::of).toList(),
                     seen.stamp());
         }
     }

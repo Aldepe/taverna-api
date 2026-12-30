@@ -18,6 +18,11 @@ interface TokenJpaRepository extends JpaRepository<TokenEntity, UUID> {
     @Query("select t from TokenEntity t join fetch t.creature c where c.id = :creature order by t.id")
     List<TokenEntity> findOf(UUID creature);
 
+    @Query("""
+            select t from TokenEntity t join fetch t.creature c
+            where c.imageId = :image and exists (select 1 from GameTableEntity g where g.mapId = t.mapId)""")
+    List<TokenEntity> findOnTableWith(UUID image);
+
     int countByMapId(UUID mapId);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
