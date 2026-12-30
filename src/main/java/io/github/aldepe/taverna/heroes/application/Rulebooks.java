@@ -4,6 +4,7 @@ import io.github.aldepe.taverna.catalogue.HeroCatalogue;
 import io.github.aldepe.taverna.catalogue.HeroCatalogue.Lent;
 import io.github.aldepe.taverna.heroes.domain.Build;
 import io.github.aldepe.taverna.heroes.domain.Play;
+import io.github.aldepe.taverna.heroes.domain.Play.Form;
 import io.github.aldepe.taverna.heroes.domain.Reckoner;
 import io.github.aldepe.taverna.heroes.domain.Reckoning;
 import io.github.aldepe.taverna.heroes.domain.Rulebook;
@@ -36,7 +37,7 @@ final class Rulebooks {
      * spells that come with the features.
      */
     private Rulebook open(Build build, Play play, int granted, AccountId dm) {
-        var beast = play.form().flatMap(catalogue::beast);
+        var beast = play.form().map(Form::beast).flatMap(catalogue::beast);
         var mentioned = build.mentioned();
         var chosen = catalogue.lend(mentioned, dm);
         var feats = chosen.parts().stream()

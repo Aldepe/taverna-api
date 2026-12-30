@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.catalogue;
 
 import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.Skill;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.EntryId;
@@ -43,12 +44,16 @@ public interface Catalogue {
             String challenge,
             int experience,
             int experienceInLair,
+            Map<Ability, Integer> modifiers,
             Map<Ability, Integer> saves,
+            Map<Skill, Integer> skills,
             List<Power> powers,
             List<Power> powersInLair) {
 
         public Fighter {
+            modifiers = Map.copyOf(modifiers);
             saves = Map.copyOf(saves);
+            skills = Map.copyOf(skills);
             powers = List.copyOf(powers);
             powersInLair = List.copyOf(powersInLair);
         }

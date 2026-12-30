@@ -2,6 +2,8 @@ package io.github.aldepe.taverna.catalogue.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.platform.AmountView;
+import io.github.aldepe.taverna.platform.ChangeView;
 import io.github.aldepe.taverna.rulebook.CharacterClass;
 import io.github.aldepe.taverna.rulebook.Choice;
 import io.github.aldepe.taverna.rulebook.Choice.Of;

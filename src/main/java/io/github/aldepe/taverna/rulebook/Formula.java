@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Some dice and a number: "2d6+3", "d20", or "2d20kh1-1", which keeps only the highest one. */
 public record Formula(List<Dice> dice, int bonus) {
@@ -34,6 +35,10 @@ public record Formula(List<Dice> dice, int bonus) {
 
         public static Dice of(int count, int sides) {
             return new Dice(count, sides, count, true, false);
+        }
+
+        private boolean canGoWith(Dice other) {
+            return sides == other.sides && !minus && !other.minus && kept == count && other.kept == other.count;
         }
 
         private String text() {
@@ -108,13 +113,38 @@ public record Formula(List<Dice> dice, int bonus) {
         return new Formula(dice, bonus + more);
     }
 
+    /** The same dice several times, as in a cantrip that grows. The number does not change. */
+    public Formula times(int times) {
+        return times == 1
+                ? this
+                : new Formula(
+                        dice.stream()
+                                .map(it -> new Dice(
+                                        it.count() * times, it.sides(), it.kept() * times, it.best(), it.minus()))
+                                .toList(),
+                        bonus);
+    }
+
+    /** With some more. Equal ones go together: 8d6 and 1d6 are 9d6. */
+    public Formula and(Formula more) {
+        var all = new ArrayList<>(dice);
+        for (var some : more.dice) {
+            var same = IntStream.range(0, all.size())
+                    .filter(i -> all.get(i).canGoWith(some))
+                    .findFirst();
+            if (same.isPresent()) {
+                var before = all.get(same.getAsInt());
+                all.set(same.getAsInt(), Dice.of(before.count() + some.count(), some.sides()));
+            } else {
+                all.add(some);
+            }
+        }
+        return new Formula(all, bonus + more.bonus);
+    }
+
     /** A critical hit has twice the dice, and the number is the same. */
     public Formula critical() {
-        return new Formula(
-                dice.stream()
-                        .map(it -> new Dice(it.count() * 2, it.sides(), it.kept() * 2, it.best(), it.minus()))
-                        .toList(),
-                bonus);
+        return times(2);
     }
 
     /** What the dice can add up to, without the number. */

@@ -157,7 +157,7 @@ final class WritingDesk {
             if (card.kind() != Kind.MONSTER) {
                 throw new RefusedException(Others.NOT_FOUND);
             }
-            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, Map.of(), List.of(), List.of());
+            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, Map.of(), Map.of(), Map.of(), List.of(), List.of());
         }
     }
 
@@ -390,6 +390,11 @@ final class WritingDesk {
         }
 
         /** The one of the campaign is another one. */
+        @Override
+        public ImageId keepToken(CampaignId campaign, String name, byte[] image) {
+            throw new UnsupportedOperationException("Nobody here has a portrait");
+        }
+
         @Override
         public ImageId faceIn(CampaignId campaign, ImageId face) {
             return copies.computeIfAbsent(face, original -> ImageId.random());

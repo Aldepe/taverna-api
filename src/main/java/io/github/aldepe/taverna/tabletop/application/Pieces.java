@@ -63,8 +63,10 @@ final class Pieces {
             var by = turn.viewer().account();
             var hurt = blow.filter(it -> it.kind() == BlowKind.HURT && it.amount() > 0)
                     .isPresent();
-            watchers.forEach(
-                    module -> module.changed(before.campaign(), by, Portraits.of(before), Portraits.of(after), hurt));
+            for (var module : watchers) {
+                var update = module.changed(before.campaign(), by, Portraits.of(before), Portraits.of(after), hurt);
+                saveWithoutTheSheet(turn, after, Portraits.after(update, after), Optional.empty());
+            }
         }
     }
 
@@ -105,9 +107,7 @@ final class Pieces {
 
     /** With its tokens on every map, and with its sheet. */
     void delete(Desk.Turn turn, Creature character) {
-        if (character.hasSheet()) {
-            watchers.forEach(module -> module.gone(character.campaign(), Portraits.of(character)));
-        }
+        watchers.forEach(module -> module.gone(character.campaign(), Portraits.of(character)));
         tokens.of(character.id()).forEach(token -> takeAway(turn, token));
         creatures.delete(character.id());
         tellCharacter(turn, Optional.of(character), Optional.empty());

@@ -7,6 +7,7 @@ import io.github.aldepe.taverna.catalogue.application.Library;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.heroes.application.Sheets;
 import io.github.aldepe.taverna.heroes.domain.Adjustment.Figure;
+import io.github.aldepe.taverna.heroes.domain.Play.Form;
 import io.github.aldepe.taverna.heroes.domain.Reckoned.Share;
 import io.github.aldepe.taverna.heroes.domain.Reckoned.ShareOf;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Attack;
@@ -427,7 +428,11 @@ class ReckonerTest {
                 .levels("Druida", 4)
                 .pick(EntryKind.CLASS, "Druida", "skills", "PERCEPTION", "NATURE");
         var wolf = Library.idOf(EntryKind.MONSTER, "Lobo");
-        var druid = Sheets.reckon(draft.build(), Play.BEGINNING.lookingLike(Optional.of(wolf)), 20, 0);
+        var druid = Sheets.reckon(
+                draft.build(),
+                Play.BEGINNING.lookingLike(Optional.of(new Form(wolf, Optional.empty(), Optional.empty(), 1))),
+                20,
+                0);
 
         assertThat(druid.scores().get(Ability.STRENGTH).score().whole()).isEqualTo(14);
         assertThat(druid.scores().get(Ability.WISDOM).score().whole()).isEqualTo(16);

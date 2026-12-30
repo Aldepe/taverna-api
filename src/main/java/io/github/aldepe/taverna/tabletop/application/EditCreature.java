@@ -33,7 +33,6 @@ public class EditCreature {
     public void look(CampaignId campaign, MapId id, AccountId who, TokenId which, Look look, int version) {
         var turn = desk.turnOfDm(campaign, who);
         var token = turn.tokenOn(turn.open(id), which);
-        mustNotHaveASheet(token);
         Desk.mustBeVersion(token.creature().version(), version);
         looks.check(campaign, look);
         save(turn, token, creature -> creature.looking(look));

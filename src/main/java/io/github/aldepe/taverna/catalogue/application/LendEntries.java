@@ -73,7 +73,9 @@ public class LendEntries implements Catalogue, HeroCatalogue {
                 worth.challenge().text(),
                 worth.experience(),
                 worth.experienceInLair().orElse(worth.experience()),
+                each(monster, score -> Ability.modifier(score.score())),
                 each(monster, Score::save),
+                monster.skills(),
                 monster.powers(false),
                 monster.powers(true));
     }

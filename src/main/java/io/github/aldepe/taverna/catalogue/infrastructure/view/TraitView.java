@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.catalogue.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.platform.ChangeView;
 import io.github.aldepe.taverna.rulebook.Trait;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;

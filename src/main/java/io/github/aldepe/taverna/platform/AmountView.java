@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.catalogue.infrastructure.view;
+package io.github.aldepe.taverna.platform;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -35,7 +35,7 @@ public record AmountView(
             @Schema(requiredMode = RequiredMode.REQUIRED) int level,
             @Schema(requiredMode = RequiredMode.REQUIRED) double value) {}
 
-    static AmountView of(Amount amount) {
+    public static AmountView of(Amount amount) {
         return switch (amount) {
             case Amount.Fixed(var value) -> new AmountView(value, null, null, null, null, null, null);
             case Amount.OfColumn(var column) -> new AmountView(null, column, null, null, null, null, null);
@@ -57,7 +57,7 @@ public record AmountView(
         };
     }
 
-    Amount toAmount() {
+    public Amount toAmount() {
         if (column != null) {
             return new Amount.OfColumn(column);
         }

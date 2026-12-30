@@ -1,6 +1,9 @@
 package io.github.aldepe.taverna.heroes.domain;
 
+import io.github.aldepe.taverna.rulebook.Rest;
+import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.EntryId;
+import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.Map;
 import java.util.Objects;
@@ -19,7 +22,7 @@ public record Play(
         DeathSaves deathSaves,
         boolean inspired,
         Optional<Concentration> concentration,
-        Optional<EntryId> form) {
+        Optional<Form> form) {
 
     public static final Play BEGINNING =
             new Play(Map.of(), Map.of(), 0, Map.of(), DeathSaves.NONE, false, Optional.empty(), Optional.empty());
@@ -27,6 +30,16 @@ public record Play(
     private static final int MOST = 9999;
     private static final int MOST_KEYS = 200;
     private static final int LONGEST_KEY = 200;
+
+    /** The animal that they have turned into, and how they looked before that. */
+    public record Form(EntryId beast, Optional<ImageId> image, Optional<Emblem> emblem, double size) {
+
+        public Form {
+            Objects.requireNonNull(beast, "beast");
+            Objects.requireNonNull(image, "image");
+            Objects.requireNonNull(emblem, "emblem");
+        }
+    }
 
     /** The spell that they are thinking about. The name is there in case it is not in the catalogue. */
     public record Concentration(Optional<EntryId> spell, String name) {
@@ -112,7 +125,30 @@ public record Play(
         return new Play(used, slots, pactSlots, hitDice, deathSaves, inspired, something, form);
     }
 
-    public Play lookingLike(Optional<EntryId> beast) {
-        return new Play(used, slots, pactSlots, hitDice, deathSaves, inspired, concentration, beast);
+    public Play lookingLike(Optional<Form> newForm) {
+        return new Play(used, slots, pactSlots, hitDice, deathSaves, inspired, concentration, newForm);
+    }
+
+    /** With a short one, some things come back, and of others only a few. With a long one, all of them. */
+    public Play rested(Rest rest, Reckoning sheet) {
+        if (rest == Rest.LONG) {
+            return new Play(
+                    Map.of(),
+                    Map.of(),
+                    0,
+                    Map.of(),
+                    DeathSaves.NONE,
+                    inspired || sheet.body().inspiredByRest(),
+                    Optional.empty(),
+                    Optional.empty());
+        }
+        var left = new TreeMap<>(used);
+        for (var resource : sheet.resources()) {
+            left.computeIfPresent(resource.key(), (key, times) -> switch (resource.comeback()) {
+                case SHORT -> 0;
+                case LONG -> Math.max(0, times - resource.shortly());
+            });
+        }
+        return new Play(left, slots, 0, hitDice, deathSaves, inspired, concentration, form);
     }
 }

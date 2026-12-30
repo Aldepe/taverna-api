@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.catalogue.infrastructure.view;
+package io.github.aldepe.taverna.platform;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -24,7 +24,7 @@ public record RollRuleView(
         @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true) @NotNull
         Purpose as) {
 
-    static RollRuleView of(RollRule rule) {
+    public static RollRuleView of(RollRule rule) {
         return new RollRuleView(
                 rule.dice().map(DiceRuleView::of).orElse(null),
                 rule.plus().map(AmountView::of).orElse(null),
@@ -32,7 +32,7 @@ public record RollRuleView(
                 rule.purpose());
     }
 
-    RollRule toRule() {
+    public RollRule toRule() {
         return new RollRule(
                 Optional.ofNullable(dice).map(DiceRuleView::toDice),
                 Optional.ofNullable(plus).map(AmountView::toAmount),

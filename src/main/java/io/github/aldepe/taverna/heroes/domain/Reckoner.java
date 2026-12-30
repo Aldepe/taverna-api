@@ -14,6 +14,7 @@ import io.github.aldepe.taverna.heroes.domain.Reckoning.Feature;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Load;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.OptionName;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Score;
+import io.github.aldepe.taverna.heroes.domain.Reckoning.Shapeshifting;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Training;
 import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.rulebook.Beast;
@@ -118,7 +119,7 @@ public final class Reckoner {
                         .orElse(""),
                 all.size,
                 proficiency,
-                each(Ability.values(), ability -> new Score(scores.get(ability), modifier(ability))),
+                each(Ability.values(), ability -> new Score(scores.get(ability), modifier(ability), check(ability))),
                 saves,
                 skills,
                 body(skills.get(Skill.PERCEPTION)),
@@ -128,7 +129,8 @@ public final class Reckoner {
                 magic.magic(),
                 features(),
                 decisions(),
-                load());
+                load(),
+                shapeshifting());
     }
 
     private static <K extends Enum<K>, V> Map<K, V> each(K[] keys, java.util.function.Function<K, V> how) {
@@ -330,6 +332,13 @@ public final class Reckoner {
                     case EXPERT -> 2.0;
                 })
                 .orElse(0.0);
+    }
+
+    private Check check(Ability ability) {
+        return new Check(
+                Reckoned.of(List.of(abilityShare(ability), exhaustionShare())),
+                Optional.empty(),
+                edgeOn(On.ABILITY, ability.name()));
     }
 
     private Check save(Ability ability) {
@@ -631,6 +640,29 @@ public final class Reckoner {
                     .toList();
         }
         return choice.which();
+    }
+
+    /** Whatever has the choice of the animals also has the uses that it costs. */
+    private Optional<Shapeshifting> shapeshifting() {
+        return all.open.stream()
+                .filter(it -> it.choice().of() == Of.BEAST)
+                .findFirst()
+                .map(it -> new Shapeshifting(
+                        changes(Change.Uses.class)
+                                .filter(live -> live.source().equals(it.source())
+                                        && live.trait().equals(it.trait()))
+                                .map(live -> live.change().name())
+                                .findFirst()
+                                .orElse(""),
+                        it.source().level(),
+                        it.choice()
+                                .upTo()
+                                .map(most -> most.in(scaleOf(it.source())))
+                                .orElse(0.0),
+                        it.picked().stream()
+                                .map(Rulebook::idIn)
+                                .flatMap(Optional::stream)
+                                .toList()));
     }
 
     private Load load() {

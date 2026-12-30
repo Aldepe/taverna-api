@@ -209,6 +209,7 @@ final class Spellcraft {
         var source = known.source();
         var ability = abilityOf(source);
         return new KnownSpell(
+                keyOf(known),
                 card,
                 source.name(),
                 readinessOf(known, card),

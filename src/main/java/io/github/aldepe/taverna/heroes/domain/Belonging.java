@@ -54,6 +54,26 @@ public record Belonging(
         }
     }
 
+    /** Two of them can be in the same line of the list. What somebody has on or has changed is apart. */
+    public boolean isLike(Belonging other) {
+        return entry.equals(other.entry)
+                && base.equals(other.base)
+                && name.equalsIgnoreCase(other.name)
+                && bonus == other.bonus
+                && weapon.equals(other.weapon)
+                && armor.equals(other.armor)
+                && notes.equals(other.notes)
+                && !inUse
+                && !attuned
+                && !other.inUse
+                && !other.attuned;
+    }
+
+    public Belonging withMore(int more) {
+        return new Belonging(
+                id, entry, base, name, count + more, inUse, attuned, bonus, ability, weight, weapon, armor, notes);
+    }
+
     /** What it is as a thing, without its magic. */
     public Optional<EntryId> kind() {
         return base.or(() -> entry);

@@ -39,12 +39,14 @@ public record Reckoning(
         Magic magic,
         List<Feature> features,
         List<Decision> decisions,
-        Load load) {
+        Load load,
+        Optional<Shapeshifting> shapeshifting) {
 
     /** How much of each class, and of which subclass. The die is the one of its hit points. */
     public record ClassLevels(EntryId heroClass, String name, int level, int die, String subclass) {}
 
-    public record Score(Reckoned score, int modifier) {}
+    /** The check is for when they try something that is not any of the skills. */
+    public record Score(Reckoned score, int modifier, Check check) {}
 
     /** Something that is rolled with a die of twenty. Without a grade, they are not good at it. */
     public record Check(Reckoned bonus, Optional<Grade> grade, Edge edge) {}
@@ -130,6 +132,7 @@ public record Reckoning(
      * slot. The bonus is for the damage of a cantrip.
      */
     public record KnownSpell(
+            String key,
             SpellCard card,
             String from,
             Readiness readiness,
@@ -164,6 +167,9 @@ public record Reckoning(
 
     public record OptionName(String key, String name) {}
 
+    /** What it costs them to turn into an animal, the points that they get for it and the ones that they know. */
+    public record Shapeshifting(String resource, int temporary, double upTo, List<EntryId> known) {}
+
     /** In kilos. */
     public record Load(double carried, double most, int attuned) {}
 
@@ -175,6 +181,19 @@ public record Reckoning(
         resources = List.copyOf(resources);
         features = List.copyOf(features);
         decisions = List.copyOf(decisions);
+    }
+
+    /** What is rolled for a spell with a slot of this level, or nothing. */
+    public List<Damage.Dice> diceOf(KnownSpell spell, int slot) {
+        return spell.card().deed().isEmpty() ? List.of() : Damage.of(spell, slot, level);
+    }
+
+    public Optional<KnownSpell> spell(String key) {
+        return magic.spells().stream().filter(each -> each.key().equals(key)).findFirst();
+    }
+
+    public Optional<Attack> attack(String key) {
+        return fight.attacks().stream().filter(each -> each.key().equals(key)).findFirst();
     }
 
     public int modifierOf(Ability ability) {

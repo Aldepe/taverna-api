@@ -20,6 +20,8 @@ import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.tabletop.FigureChanges;
 import io.github.aldepe.taverna.tabletop.Figures.Figure;
+import io.github.aldepe.taverna.tabletop.Figures.Numbers;
+import io.github.aldepe.taverna.tabletop.Figures.Update;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
 import io.github.aldepe.taverna.tabletop.domain.Blow;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
@@ -394,8 +396,12 @@ final class PlayTable {
         final List<Figure> gone = new ArrayList<>();
 
         @Override
-        public void changed(CampaignId campaign, AccountId by, Figure before, Figure after, boolean hurt) {
+        public Update changed(CampaignId campaign, AccountId by, Figure before, Figure after, boolean hurt) {
             changes.add(new Change(before, after, hurt));
+            var tired = after.exhaustion() > 0;
+            return new Update(
+                    after.look(),
+                    new Numbers(after.points().orElseThrow().most(), 19, tired ? -2 : 0, tired ? "7,5 m" : "9 m"));
         }
 
         @Override
@@ -529,6 +535,11 @@ final class PlayTable {
         @Override
         public ImageId keepFace(AccountId owner, String name, byte[] image) {
             throw new UnsupportedOperationException("The table only gets the ones of its campaign");
+        }
+
+        @Override
+        public ImageId keepToken(CampaignId campaign, String name, byte[] image) {
+            throw new UnsupportedOperationException("Nobody here has a portrait");
         }
 
         @Override

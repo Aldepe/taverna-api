@@ -19,6 +19,7 @@ class ArchitectureTest {
         "io.github.aldepe.taverna.campaigns",
         "io.github.aldepe.taverna.catalogue",
         "io.github.aldepe.taverna.dice",
+        "io.github.aldepe.taverna.heroes",
         "io.github.aldepe.taverna.images",
         "io.github.aldepe.taverna.live",
         "io.github.aldepe.taverna.rulebook",

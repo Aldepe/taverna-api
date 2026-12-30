@@ -4,7 +4,9 @@ import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.Emblem;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.TokenId;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +26,9 @@ public interface Figures {
     /** The numbers that come out of a sheet. */
     record Numbers(int hitPoints, int armorClass, int initiative, String speed) {}
 
+    /** What comes out of a sheet: how somebody looks now, and their numbers. */
+    record Update(Appearance look, Numbers numbers) {}
+
     /** Without points when nobody counts them. The exhaustion is a level, or 0. */
     record Figure(
             CreatureId id,
@@ -33,8 +38,26 @@ public interface Figures {
             int exhaustion,
             boolean hasSheet) {}
 
-    /** Somebody to attack. The players only know the name of whoever they can see. */
-    record Target(TokenId token, CreatureId creature, String name, Optional<Integer> armorClass) {}
+    /** A familiar, a horse, a spirit: it fights with the numbers of a monster. */
+    record Companion(
+            String name,
+            Emblem emblem,
+            double size,
+            int hitPoints,
+            int armorClass,
+            int initiative,
+            String speed,
+            EntryId monster,
+            List<Power> powers) {
+
+        public Companion {
+            powers = List.copyOf(powers);
+        }
+    }
+
+    /** Somebody on a map. The monster is only for the DM, and so is whether they are hidden. */
+    record Target(
+            TokenId token, CreatureId creature, String name, Optional<Integer> armorClass, Optional<EntryId> monster) {}
 
     /** Whatever else changes in this campaign waits until this is over. */
     void hold(CampaignId campaign);
@@ -45,13 +68,13 @@ public interface Figures {
     Optional<Figure> find(CampaignId campaign, CreatureId id);
 
     /** With its sheet, it stays in the campaign also when nobody plays with it. If it was not there, it comes. */
-    void write(
-            CampaignId campaign,
-            AccountId who,
-            CreatureId id,
-            Appearance look,
-            Optional<AccountId> owner,
-            Numbers numbers);
+    void write(CampaignId campaign, AccountId who, CreatureId id, Optional<AccountId> owner, Update update);
+
+    /**
+     * Somebody who comes with a character. If the character is on the map that is on the table, they appear next to it.
+     * They belong to whoever plays with the character.
+     */
+    void bring(CampaignId campaign, AccountId who, CreatureId beside, CreatureId id, Companion companion);
 
     /** All the points back, and one level less of exhaustion. */
     void restore(CampaignId campaign, AccountId who, CreatureId id);

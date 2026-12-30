@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.catalogue.infrastructure.view;
+package io.github.aldepe.taverna.platform;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -157,11 +157,11 @@ public record ChangeView(
         }
     }
 
-    static List<ChangeView> of(List<Change> changes) {
+    public static List<ChangeView> of(List<Change> changes) {
         return changes.isEmpty() ? null : changes.stream().map(ChangeView::of).toList();
     }
 
-    static ChangeView of(Change change) {
+    public static ChangeView of(Change change) {
         return switch (change) {
             case Change.Proficiency(var level, var field, var which, var grade) -> {
                 var draft = new Draft(ChangeKind.PROFICIENCY, level).which(which);
@@ -255,13 +255,13 @@ public record ChangeView(
         };
     }
 
-    static List<Change> toChanges(List<ChangeView> views) {
+    public static List<Change> toChanges(List<ChangeView> views) {
         return views == null
                 ? List.of()
                 : views.stream().map(ChangeView::toChange).toList();
     }
 
-    Change toChange() {
+    public Change toChange() {
         var from = Objects.requireNonNullElse(level, 1);
         var some = Objects.requireNonNullElse(which, List.<String>of());
         return switch (kind) {

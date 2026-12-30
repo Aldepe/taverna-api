@@ -24,7 +24,7 @@ public enum TabletopProblem implements Reason {
     NOTES_TOO_LONG(Kind.NOT_ACCEPTABLE, "The notes can have up to 4000 characters."),
     CHARACTER_NOT_FOUND(Kind.NOT_FOUND, "There is no such character, or somebody else plays with it."),
     ROLL_NOT_VALID(Kind.NOT_ACCEPTABLE, "That is not something to roll."),
-    HAS_A_SHEET(Kind.CONFLICT, "Its name and its numbers come from its sheet, and they are changed there."),
+    HAS_A_SHEET(Kind.CONFLICT, "Its numbers come from its sheet, and they are changed there."),
     POWER_NOT_VALID(Kind.NOT_ACCEPTABLE, "This creature cannot do that, or not so many times."),
     NO_COMBAT(Kind.NOT_FOUND, "There is no combat on this map."),
     NOT_FIGHTING(Kind.CONFLICT, "This creature is not in the combat."),

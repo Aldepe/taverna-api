@@ -13,10 +13,14 @@ import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.Look;
+import io.github.aldepe.taverna.tabletop.domain.Nature;
+import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
+import io.github.aldepe.taverna.tabletop.domain.Token;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -66,29 +70,35 @@ public class LendFigures implements Figures {
     }
 
     @Override
-    public void write(
-            CampaignId campaign,
-            AccountId who,
-            CreatureId id,
-            Appearance look,
-            Optional<AccountId> owner,
-            Numbers numbers) {
+    public void write(CampaignId campaign, AccountId who, CreatureId id, Optional<AccountId> owner, Update update) {
         var turn = desk.turnOf(campaign, who);
-        var newLook = new Look(look.name(), look.image(), look.emblem(), look.size(), owner);
-        looks.check(campaign, newLook);
-        var stats = new Stats(Optional.of(numbers.armorClass()), numbers.initiative(), numbers.speed());
+        var look = Portraits.toLook(update.look(), owner);
+        looks.check(campaign, look);
+        var numbers = update.numbers();
         var before = creatures.find(id);
         if (before.isEmpty()) {
-            pieces.add(turn, begun(campaign, id, newLook, numbers.hitPoints(), stats));
+            pieces.add(
+                    turn,
+                    begun(id, campaign, look, numbers.hitPoints(), Portraits.toStats(numbers), Optional.empty(), true));
             return;
         }
         var creature = before.filter(it -> it.campaign().equals(campaign) && it.isCharacter())
                 .orElseThrow(() -> new RefusedException(TabletopProblem.CHARACTER_NOT_FOUND));
         pieces.saveWithoutTheSheet(
-                turn, creature, creature.outOfItsSheet(newLook, numbers.hitPoints(), stats), Optional.empty());
+                turn,
+                creature,
+                creature.outOfItsSheet(look, numbers.hitPoints(), Portraits.toStats(numbers)),
+                Optional.empty());
     }
 
-    private static Creature begun(CampaignId campaign, CreatureId id, Look look, int hitPoints, Stats stats) {
+    private static Creature begun(
+            CreatureId id,
+            CampaignId campaign,
+            Look look,
+            int hitPoints,
+            Stats stats,
+            Optional<Nature> nature,
+            boolean hasSheet) {
         return new Creature(
                 id,
                 campaign,
@@ -98,9 +108,59 @@ public class LendFigures implements Figures {
                 List.of(),
                 "",
                 Optional.empty(),
-                Optional.empty(),
-                true,
+                nature,
+                hasSheet,
                 0);
+    }
+
+    @Override
+    public void bring(CampaignId campaign, AccountId who, CreatureId beside, CreatureId id, Companion it) {
+        var turn = desk.turnOf(campaign, who);
+        if (creatures.find(id).isPresent()) {
+            return;
+        }
+        var character = character(campaign, beside)
+                .orElseThrow(() -> new RefusedException(TabletopProblem.CHARACTER_NOT_FOUND));
+        var companion = begun(
+                id,
+                campaign,
+                new Look(
+                        it.name(),
+                        Optional.empty(),
+                        Optional.of(it.emblem()),
+                        it.size(),
+                        character.look().owner()),
+                it.hitPoints(),
+                new Stats(Optional.of(it.armorClass()), it.initiative(), it.speed()),
+                Optional.of(Nature.of(it.monster(), it.powers())),
+                false);
+        pieces.add(turn, companion);
+        turn.table()
+                .map()
+                .ifPresent(map -> tokens.of(beside).stream()
+                        .filter(token -> token.map().equals(map))
+                        .findFirst()
+                        .ifPresent(token -> putNextTo(turn, token, companion)));
+    }
+
+    /** Hidden if the character is, because it would give them away. */
+    private void putNextTo(Desk.Turn turn, Token character, Creature companion) {
+        var map = turn.mapOf(character);
+        var squares = (character.creature().look().size() + companion.look().size()) / 2;
+        var at = new Point(
+                character.at().x() + squares * map.map().grid().size(),
+                character.at().y());
+        pieces.put(
+                turn,
+                map,
+                new Token(
+                        new TokenId(UUID.randomUUID()),
+                        map.id(),
+                        companion,
+                        map.map().inside(at),
+                        0,
+                        character.hidden(),
+                        0));
     }
 
     @Override
@@ -164,7 +224,8 @@ public class LendFigures implements Figures {
                         id,
                         token.creature().id(),
                         token.creature().look().name(),
-                        token.creature().stats().armorClass()))
+                        token.creature().stats().armorClass(),
+                        token.creature().nature().filter(nature -> viewer.dm()).map(Nature::monster)))
                 .orElseThrow(() -> new RefusedException(TabletopProblem.TOKEN_NOT_FOUND));
     }
 

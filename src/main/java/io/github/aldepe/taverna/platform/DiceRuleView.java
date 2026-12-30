@@ -1,4 +1,4 @@
-package io.github.aldepe.taverna.catalogue.infrastructure.view;
+package io.github.aldepe.taverna.platform;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -32,7 +32,7 @@ public record DiceRuleView(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 20)
             String text) {}
 
-    static DiceRuleView of(DiceRule dice) {
+    public static DiceRuleView of(DiceRule dice) {
         return switch (dice) {
             case DiceRule.Always(var text) -> new DiceRuleView(text, null, null, null, null);
             case DiceRule.OfColumn(var column) -> new DiceRuleView(null, column, null, null, null);
@@ -50,7 +50,7 @@ public record DiceRuleView(
         };
     }
 
-    DiceRule toDice() {
+    public DiceRule toDice() {
         if (column != null) {
             return new DiceRule.OfColumn(column);
         }

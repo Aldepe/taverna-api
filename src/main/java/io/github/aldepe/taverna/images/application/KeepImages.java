@@ -59,6 +59,13 @@ public class KeepImages implements ImageLibrary {
     }
 
     @Override
+    public ImageId keepToken(CampaignId campaign, String name, byte[] content) {
+        return newImages
+                .keep(new OfCampaign(campaign), ImageKind.TOKEN, name, content)
+                .id();
+    }
+
+    @Override
     public ImageId faceIn(CampaignId campaign, ImageId face) {
         return images.copyIn(campaign, face)
                 .orElseGet(() -> images.find(face)

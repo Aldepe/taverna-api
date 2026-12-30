@@ -20,15 +20,19 @@ import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.RollId;
 import io.github.aldepe.taverna.shared.Secrecy;
 import io.github.aldepe.taverna.shared.TokenId;
+import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.tabletop.Figures.Appearance;
+import io.github.aldepe.taverna.tabletop.Figures.Companion;
 import io.github.aldepe.taverna.tabletop.Figures.Numbers;
 import io.github.aldepe.taverna.tabletop.Figures.Points;
+import io.github.aldepe.taverna.tabletop.Figures.Update;
 import io.github.aldepe.taverna.tabletop.application.PutToken.NewToken;
 import io.github.aldepe.taverna.tabletop.application.RollForToken.Question;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
@@ -39,6 +43,7 @@ import io.github.aldepe.taverna.tabletop.domain.Creatures;
 import io.github.aldepe.taverna.tabletop.domain.Grid;
 import io.github.aldepe.taverna.tabletop.domain.GridKind;
 import io.github.aldepe.taverna.tabletop.domain.Health;
+import io.github.aldepe.taverna.tabletop.domain.HealthRules;
 import io.github.aldepe.taverna.tabletop.domain.HealthSeen;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
@@ -77,7 +82,7 @@ class CharactersTest {
                 .execute(campaign, DM, "La costa", GRID, new byte[0], new byte[0])
                 .id();
         new ShowMap(table.desk, table.heldTokens, table.told::add, List.of()).execute(campaign, DM, Optional.of(coast));
-        figures.write(campaign, JON, aldric, ALDRIC, Optional.of(JON), NUMBERS);
+        write(NUMBERS);
     }
 
     private static void refused(ThrowingCallable action, Reason reason) {
@@ -92,6 +97,10 @@ class CharactersTest {
         new PutToken(table.desk, table.looks, table.pieces, table.tokens, table.creatures)
                 .execute(campaign, coast, DM, token);
         return token.id();
+    }
+
+    private void write(Numbers numbers) {
+        figures.write(campaign, JON, aldric, Optional.of(JON), new Update(ALDRIC, numbers));
     }
 
     private Creature creature(CreatureId id) {
@@ -164,9 +173,6 @@ class CharactersTest {
                         creature(aldric).stats(),
                         version),
                 TabletopProblem.HAS_A_SHEET);
-        refused(
-                () -> edit.look(campaign, coast, DM, token, creature(aldric).look(), version),
-                TabletopProblem.HAS_A_SHEET);
     }
 
     @Test
@@ -174,10 +180,10 @@ class CharactersTest {
         care.strike(campaign, JON, aldric, new BlowId(UUID.randomUUID()), BlowKind.HURT, 30);
         table.sheets.changes.clear();
 
-        figures.write(campaign, JON, aldric, ALDRIC, Optional.of(JON), new Numbers(52, 19, 0, "9 m"));
+        write(new Numbers(52, 19, 0, "9 m"));
         assertThat(creature(aldric).health()).contains(new Health(52, 22, 0));
 
-        figures.write(campaign, JON, aldric, ALDRIC, Optional.of(JON), new Numbers(20, 19, 0, "9 m"));
+        write(new Numbers(20, 19, 0, "9 m"));
         assertThat(creature(aldric).health()).contains(new Health(20, 20, 0));
         assertThat(table.sheets.changes)
                 .as("the sheet already knows what it has done")
@@ -200,6 +206,14 @@ class CharactersTest {
         assertThat(creature(aldric).states())
                 .extracting(state -> state.condition())
                 .containsExactly(Condition.POISONED);
+    }
+
+    @Test
+    void someNumbersOfTheSheetDependOnTheirStates() {
+        care.put(campaign, DM, aldric, Condition.EXHAUSTION, 1);
+        assertThat(creature(aldric).stats().speed()).isEqualTo("7,5 m");
+        care.takeAway(campaign, JON, aldric, Condition.EXHAUSTION);
+        assertThat(creature(aldric).stats().speed()).isEqualTo("9 m");
     }
 
     @Test
@@ -261,6 +275,39 @@ class CharactersTest {
         assertThat(figures.target(campaign, DM, assassin).name()).isEqualTo("Asesino");
         new ShowMap(table.desk, table.heldTokens, table.told::add, List.of()).execute(campaign, DM, Optional.empty());
         refused(() -> figures.target(campaign, JON, goblin), TabletopProblem.MAP_NOT_FOUND);
+    }
+
+    @Test
+    void whoeverComesWithThemAppearsAtTheirSide() {
+        var knight = put(creature(aldric), true);
+        var owl = new CreatureId(UUID.randomUUID());
+        var numbers = new Companion(
+                "Búho",
+                new Emblem("owl", Enamel.BROWN),
+                0.5,
+                1,
+                11,
+                1,
+                "1,5 m, volar 18 m",
+                new EntryId(UUID.randomUUID()),
+                List.of());
+
+        figures.bring(campaign, JON, aldric, owl, numbers);
+        figures.bring(campaign, JON, aldric, owl, numbers);
+
+        assertThat(table.tokens.of(owl)).singleElement().satisfies(token -> {
+            assertThat(token.hidden()).as("it would give them away").isTrue();
+            assertThat(token.creature().belongsTo(JON)).isTrue();
+            assertThat(token.at())
+                    .isNotEqualTo(table.tokens.find(knight).orElseThrow().at());
+        });
+        // What it fights with is still a secret of the DM on the table.
+        assertThat(creature(owl)
+                        .seenBy(new Viewer(JON, false), HealthRules.USUAL)
+                        .sheet()
+                        .orElseThrow()
+                        .secrets())
+                .isEmpty();
     }
 
     private static Question attack(TokenId target, boolean secret) {
