@@ -26,10 +26,15 @@ public class Browser {
 
     private final MockMvc mvc;
     private final Map<String, Cookie> cookies = new HashMap<>();
-    private final String address = randomAddress();
+    private final String address;
 
     public Browser(MockMvc mvc) {
+        this(mvc, randomAddress());
+    }
+
+    public Browser(MockMvc mvc, String address) {
         this.mvc = mvc;
+        this.address = address;
     }
 
     public ResultActions get(String path) throws Exception {

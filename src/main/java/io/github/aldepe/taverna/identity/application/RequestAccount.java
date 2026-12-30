@@ -28,8 +28,8 @@ public class RequestAccount {
     }
 
     /** It ends the same way when the address already has an account. Only its owner finds out, in the message. */
-    public void execute(EmailAddress email, String invitation) {
-        var accepted = admission.check(invitation);
+    public void execute(EmailAddress email, String invitation, boolean isNear) {
+        var accepted = admission.check(invitation, isNear);
         if (accounts.find(email).isPresent()) {
             mail.sayThereIsAnAccountAlready(email, accepted);
         } else {

@@ -19,12 +19,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** From the first message to being signed in, with a real database and a real mail server. */
 @IntegrationTest
 class SignUpApiTest {
 
     private static final String PASSWORD = "tres tristes trasgos";
+
+    @Autowired
+    MockMvc mvc;
 
     @Autowired
     People people;
@@ -69,6 +73,20 @@ class SignUpApiTest {
                 .andExpect(jsonPath("$.firstAccount").value(false));
         People.signIn(people.browser(), email.toUpperCase(java.util.Locale.ROOT), PASSWORD)
                 .andExpect(status().isOk());
+    }
+
+    /** Whoever has installed Taverna goes first, and not the first one who finds it on the Internet. */
+    @Test
+    void theFirstAccountIsNotForSomebodyFromOutside() throws Exception {
+        var stranger = new Browser(mvc, "203.0.113.7");
+        stranger.get("/api/v1/session").andExpect(jsonPath("$.firstAccount").value(false));
+
+        stranger.post("/api/v1/sign-ups", Map.of("email", email))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.reason").value("INVITATION_NEEDED"));
+        people.browser()
+                .get("/api/v1/session")
+                .andExpect(jsonPath("$.firstAccount").value(true));
     }
 
     @Test
