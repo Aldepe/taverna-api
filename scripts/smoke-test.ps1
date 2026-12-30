@@ -236,8 +236,8 @@ try {
     Invoke-Api $player PUT "$story/heroes/$hero" (New-Fighter $player $story) | Out-Null
     $numbers = (Invoke-Api $player GET "$story/heroes/$hero").whole.numbers
     Assert-That 'a player writes a fighter, and the server works out the numbers' ($numbers.armorClass.total -eq 16 -and $numbers.hitPoints.total -eq 12)
-    $attack = $numbers.attacks | Where-Object name -match 'larga'
-    Assert-That 'with the sword that they carry' ($attack.hit.total -eq 5 -and $attack.dice -eq '1d8')
+    $attack = $numbers.attacks | Where-Object dice -eq '1d8'
+    Assert-That 'with the sword that they carry' ($attack.hit.total -eq 5 -and $attack.name -eq 'Espada larga')
     $blow, $secret = "$([guid]::NewGuid())", "$([guid]::NewGuid())"
     Invoke-Api $player POST "$story/heroes/$hero/rolls" @{ id = $blow; kind = 'ATTACK'; key = $attack.key; edge = 'NONE'; target = $arrival } | Out-Null
     Assert-That 'they attack the dragon, and the DM sees the dice at once' (Test-News $desk $blow)
@@ -254,9 +254,11 @@ try {
         Start-Sleep -Milliseconds 300
         $public = Invoke-Api $dm GET "$story/catalogue/sources" | ForEach-Object { $_ } | Where-Object source -eq 'PUBLIC_API'
         $book = Invoke-Api $dm GET "$story/catalogue/books" | ForEach-Object { $_ } | Where-Object id -eq 'kp'
-    } while (($public.state -eq 'RUNNING' -or $book.state -eq 'RUNNING') -and (Get-Date) -lt $deadline)
+        # Until it has been tried, it does not say how it went.
+        $isTried = [bool]$book.PSObject.Properties['trouble']
+    } while (($public.state -eq 'RUNNING' -or -not $isTried) -and (Get-Date) -lt $deadline)
     Assert-That 'without Internet it says so, and the catalogue is still there' ($public.trouble -eq 'UNREACHABLE' -and @(Invoke-Api $player GET "$story/catalogue?kinds=SPELL&text=fireball").Count -ge 1)
-    Assert-That 'an open book also says so' ($book.chosen -and $book.trouble -eq 'UNREACHABLE' -and $book.here -eq 0)
+    Assert-That 'an open book also says so' ($isTried -and $book.chosen -and $book.trouble -eq 'UNREACHABLE' -and $book.here -eq 0)
 
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
