@@ -2,6 +2,8 @@
 # The copy has its own ports, data and mail server, so the one you play with is not touched. It takes about a minute.
 $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
+# As if there was no Internet. The catalogue has to work the same.
+$env:TAVERNA_PUBLIC_API = 'http://localhost:1'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $port, $dbPort, $smtpPort, $mailboxPort = 8190, 5490, 1190, 8191
@@ -206,6 +208,23 @@ try {
     Assert-That 'and what the DM reads appears on it' (Test-News $table 'La puerta se abre')
     Assert-That 'each one finds what they can read, and nothing else' ((Invoke-Api $dm GET "$story/search?words=trampa").Count -eq 1 -and (Invoke-Api $player GET "$story/search?words=trampa").Count -eq 0 -and (Invoke-Api $player GET "$story/search?words=puerta").Count -eq 1)
 
+    $dragon = @(Invoke-Api $dm GET "$story/catalogue?kinds=MONSTER&text=young+red+dragon")[0]
+    Assert-That 'the DM finds a monster in the catalogue, with its numbers' ((Invoke-Api $dm GET "$story/catalogue/$($dragon.id)").monster.hitPoints -eq 178)
+    Assert-That 'and nobody else does' ((Get-Refusal { Invoke-Api $player GET "$story/catalogue/$($dragon.id)" }) -match 'ENTRY_NOT_FOUND')
+    $ambush, $enemy, $arrival = "$([guid]::NewGuid())", "$([guid]::NewGuid())", "$([guid]::NewGuid())"
+    Invoke-Api $dm POST "$story/pages" @{ id = $ambush; kind = 'ENCOUNTER'; title = 'La guardia' } | Out-Null
+    Invoke-Api $dm POST "$story/encounters/$ambush/enemies" @{ id = $enemy; kind = 'MONSTER'; who = $dragon.id } | Out-Null
+    $newcomers = @{ kind = 'ENEMY'; encounter = $ambush; hidden = $false; arrivals = @(@{ token = $arrival; who = $enemy; x = 200; y = 100 }) }
+    Invoke-Api $dm POST "$story/maps/$map/arrivals" $newcomers | Out-Null
+    Assert-That 'the enemies of an encounter come to the map' (Test-News $table $arrival)
+    Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        Start-Sleep -Milliseconds 300
+        $public = Invoke-Api $dm GET "$story/catalogue/sources" | ForEach-Object { $_ } | Where-Object source -eq 'PUBLIC_API'
+    } while ($public.state -eq 'RUNNING' -and (Get-Date) -lt $deadline)
+    Assert-That 'without Internet it says so, and the catalogue is still there' ($public.trouble -eq 'UNREACHABLE' -and @(Invoke-Api $player GET "$story/catalogue?kinds=SPELL&text=fireball").Count -ge 1)
+
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
     Assert-That 'starting twice keeps the one that is running' ($again.Worked -and $again.Text -match 'already running' -and (Get-Server).Id -eq $server.Id)
@@ -236,6 +255,7 @@ try {
     Assert-That 'the map is still on the table, with its image' ($answer.Headers['Content-Type'] -eq 'image/png' -and $answer.RawContentLength -gt 100)
     $seen = Invoke-Api $dm GET "/campaigns/$address"
     Assert-That 'the combat goes on where it was' ($seen.combat.round -eq 1 -and $seen.tokens[0].creature.health.current -eq 3)
+    Assert-That 'the dragon is still there, with what it can only do a few times' ($seen.tokens[1].creature.sheet.secrets.nature.powers.Count -ge 1)
     $page = (Invoke-Api $player GET "$story/pages/$scene").page
     Assert-That 'the scene is still on the screen, with what was shown and nothing else' ((Invoke-Api $player GET "$story/story").stage.scene -eq $scene -and $page.pieces.Count -eq 1 -and $page.pieces[0].text -eq 'La puerta se abre')
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
