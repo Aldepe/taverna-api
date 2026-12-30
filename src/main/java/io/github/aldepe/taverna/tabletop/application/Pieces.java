@@ -2,15 +2,19 @@ package io.github.aldepe.taverna.tabletop.application;
 
 import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.tabletop.FigureChanges;
 import io.github.aldepe.taverna.tabletop.domain.Blow;
+import io.github.aldepe.taverna.tabletop.domain.BlowKind;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.CharacterChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.CombatChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenGone;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -27,6 +31,7 @@ final class Pieces {
     private final HandsPort hands;
     private final HeldTokens heldTokens;
     private final TableEventsPort events;
+    private final List<FigureChanges> watchers;
 
     Pieces(
             TokenRepositoryPort tokens,
@@ -34,13 +39,15 @@ final class Pieces {
             CombatRepositoryPort combats,
             HandsPort hands,
             HeldTokens heldTokens,
-            TableEventsPort events) {
+            TableEventsPort events,
+            List<FigureChanges> watchers) {
         this.tokens = tokens;
         this.creatures = creatures;
         this.combats = combats;
         this.hands = hands;
         this.heldTokens = heldTokens;
         this.events = events;
+        this.watchers = List.copyOf(watchers);
     }
 
     void save(Desk.Turn turn, Creature before, Creature after) {
@@ -51,10 +58,59 @@ final class Pieces {
         if (before.equals(after) && blow.isEmpty()) {
             return;
         }
+        saveWithoutTheSheet(turn, before, after, blow);
+        if (before.hasSheet()) {
+            var by = turn.viewer().account();
+            var hurt = blow.filter(it -> it.kind() == BlowKind.HURT && it.amount() > 0)
+                    .isPresent();
+            watchers.forEach(
+                    module -> module.changed(before.campaign(), by, Portraits.of(before), Portraits.of(after), hurt));
+        }
+    }
+
+    /** For when it is the sheet itself that has changed it, and already knows. */
+    void saveWithoutTheSheet(Desk.Turn turn, Creature before, Creature after, Optional<Blow> blow) {
+        if (before.equals(after) && blow.isEmpty()) {
+            return;
+        }
         creatures.save(after);
         for (var token : tokens.of(after.id())) {
             tell(turn, token.standingFor(before), token.standingFor(after), blow);
         }
+        tellCharacter(turn, Optional.of(before), Optional.of(after));
+    }
+
+    /** There can be somebody new, or somebody who has begun to belong to a player. */
+    void tellCharacter(Desk.Turn turn, Optional<Creature> before, Optional<Creature> after) {
+        var old = before.filter(Creature::isCharacter);
+        var now = after.filter(Creature::isCharacter);
+        if (old.isPresent() || now.isPresent()) {
+            events.publish(new CharacterChanged(
+                    now.or(() -> old).orElseThrow().campaign(),
+                    turn.stamp(),
+                    old,
+                    now,
+                    turn.table().healthRules()));
+        }
+    }
+
+    /** Somebody new, who is on no map yet. */
+    void add(Desk.Turn turn, Creature character) {
+        if (creatures.count(character.campaign()) >= PutToken.MAX_CREATURES) {
+            throw new RefusedException(TabletopProblem.TOO_MANY_THINGS);
+        }
+        creatures.add(character);
+        tellCharacter(turn, Optional.empty(), Optional.of(character));
+    }
+
+    /** With its tokens on every map, and with its sheet. */
+    void delete(Desk.Turn turn, Creature character) {
+        if (character.hasSheet()) {
+            watchers.forEach(module -> module.gone(character.campaign(), Portraits.of(character)));
+        }
+        tokens.of(character.id()).forEach(token -> takeAway(turn, token));
+        creatures.delete(character.id());
+        tellCharacter(turn, Optional.of(character), Optional.empty());
     }
 
     void save(Desk.Turn turn, Token before, Token after) {

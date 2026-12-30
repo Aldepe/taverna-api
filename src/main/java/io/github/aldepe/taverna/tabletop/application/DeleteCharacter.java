@@ -12,20 +12,18 @@ public class DeleteCharacter {
     private final Desk desk;
     private final Pieces pieces;
     private final CreatureRepositoryPort creatures;
-    private final TokenRepositoryPort tokens;
 
-    DeleteCharacter(Desk desk, Pieces pieces, CreatureRepositoryPort creatures, TokenRepositoryPort tokens) {
+    DeleteCharacter(Desk desk, Pieces pieces, CreatureRepositoryPort creatures) {
         this.desk = desk;
         this.pieces = pieces;
         this.creatures = creatures;
-        this.tokens = tokens;
     }
 
     public void execute(CampaignId campaign, AccountId who, CreatureId id) {
         var turn = desk.turnOfDm(campaign, who);
-        if (creatures.find(id).filter(it -> it.campaign().equals(campaign)).isPresent()) {
-            tokens.of(id).forEach(token -> pieces.takeAway(turn, token));
-            creatures.delete(id);
-        }
+        creatures
+                .find(id)
+                .filter(it -> it.campaign().equals(campaign))
+                .ifPresent(character -> pieces.delete(turn, character));
     }
 }

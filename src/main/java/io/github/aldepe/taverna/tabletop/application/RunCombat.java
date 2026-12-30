@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import io.github.aldepe.taverna.dice.QuietDice;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
@@ -16,9 +17,9 @@ public class RunCombat {
     private final Desk desk;
     private final Pieces pieces;
     private final CombatRepositoryPort combats;
-    private final DicePort dice;
+    private final QuietDice dice;
 
-    RunCombat(Desk desk, Pieces pieces, CombatRepositoryPort combats, DicePort dice) {
+    RunCombat(Desk desk, Pieces pieces, CombatRepositoryPort combats, QuietDice dice) {
         this.desk = desk;
         this.pieces = pieces;
         this.combats = combats;
@@ -35,7 +36,7 @@ public class RunCombat {
                 turn,
                 map,
                 before,
-                Optional.of(before.orElseGet(() -> Combat.on(id)).joinedBy(tokens, dice::d20)));
+                Optional.of(before.orElseGet(() -> Combat.on(id)).joinedBy(tokens, () -> dice.roll(20))));
     }
 
     public void leave(CampaignId campaign, MapId id, AccountId who, TokenId which) {

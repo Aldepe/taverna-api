@@ -249,7 +249,7 @@ class EnemiesTest {
         table.dice.next.add(10);
         new RunCombat(table.desk, table.pieces, table.combats, table.dice)
                 .join(campaign, coast, DM, List.of(new TokenId(dragon.token()), aldric));
-        new WriteInitiative(table.desk, table.pieces, table.dice).write(campaign, coast, DM, aldric, 20);
+        new WriteInitiative(table.desk, table.pieces, table.tray).write(campaign, coast, DM, aldric, 20);
 
         pass(null, 0);
         use(DM, dragon, RESISTANCE, 1);

@@ -75,6 +75,7 @@ public class BringNewcomers implements Battlefield {
                 "",
                 Optional.empty(),
                 Optional.of(Nature.of(it.monster(), it.powers())),
+                false,
                 0);
     }
 }

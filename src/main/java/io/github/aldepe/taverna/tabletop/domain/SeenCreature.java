@@ -11,6 +11,7 @@ public record SeenCreature(
         Look look,
         Optional<HealthSeen> health,
         boolean fallen,
+        boolean hasSheet,
         List<State> states,
         Optional<Sheet> sheet) {
 

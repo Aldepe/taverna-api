@@ -388,7 +388,9 @@ class CombatRulesTest {
         remove.execute(campaign, coast, DM, goblin);
 
         assertThat(table.creatures.find(gone.id())).isEmpty();
-        assertThat(new ListCharacters(table.seats, table.creatures).execute(campaign, DM))
+        assertThat(new ListCharacters(table.seats, table.tables, table.creatures)
+                        .execute(campaign, DM)
+                        .characters())
                 .extracting(creature -> creature.look().name())
                 .containsExactly("Sir Aldric", "Lía");
         // It comes back as it was, whatever the web says about it.
@@ -416,8 +418,7 @@ class CombatRulesTest {
         put(cave, creature, false);
         table.told.clear();
 
-        new DeleteCharacter(table.desk, table.pieces, table.creatures, table.tokens)
-                .execute(campaign, DM, creature.id());
+        new DeleteCharacter(table.desk, table.pieces, table.creatures).execute(campaign, DM, creature.id());
 
         assertThat(table.tokens.of(creature.id())).isEmpty();
         assertThat(table.creatures.find(creature.id())).isEmpty();
@@ -441,8 +442,7 @@ class CombatRulesTest {
         table.blows.add(foreign, struck.blow());
 
         strike().undo(campaign, coast, DM, List.of(struck.blow().id()));
-        new DeleteCharacter(table.desk, table.pieces, table.creatures, table.tokens)
-                .execute(campaign, DM, foreign.id());
+        new DeleteCharacter(table.desk, table.pieces, table.creatures).execute(campaign, DM, foreign.id());
 
         // Not even with an error, which would say that there is such a thing.
         assertThat(table.creatures.find(foreign.id())).contains(struck.creature());
@@ -592,7 +592,7 @@ class CombatRulesTest {
         strike(DM, coast, BlowKind.HURT, 5, goblin);
         strike(DM, coast, BlowKind.HURT, 5, lia);
         table.told.clear();
-        var show = new ShowHealth(table.desk, table.tokens, table.told::add);
+        var show = new ShowHealth(table.desk, table.tokens, table.creatures, table.told::add);
 
         show.execute(campaign, DM, new HealthRules(HealthShown.BAR, HealthShown.WORD));
         show.execute(campaign, DM, new HealthRules(HealthShown.BAR, HealthShown.WORD));
@@ -636,7 +636,7 @@ class CombatRulesTest {
     }
 
     private WriteInitiative initiative() {
-        return new WriteInitiative(table.desk, table.pieces, table.dice);
+        return new WriteInitiative(table.desk, table.pieces, table.tray);
     }
 
     private void pass(AccountId who, TokenId whose, int round) {
@@ -645,7 +645,7 @@ class CombatRulesTest {
     }
 
     private Strike strike() {
-        return new Strike(table.desk, table.pieces, table.creatures, table.blows);
+        return new Strike(table.desk, table.hits);
     }
 
     private static Target target(TokenId token, boolean half) {

@@ -16,7 +16,8 @@ import java.util.stream.Stream;
 /**
  * Somebody or something that plays: a character, a monster, a horse. It is the same one on every map of its campaign,
  * and on each of them a token stands for it. Without a way of its own, its health is shown as the table says. The
- * version changes with its look and its numbers, which are what two people could be editing at once.
+ * version changes with its look and its numbers, which are what two people could be editing at once. With a sheet, its
+ * numbers come from there.
  */
 public record Creature(
         CreatureId id,
@@ -28,6 +29,7 @@ public record Creature(
         String notes,
         Optional<HealthShown> shown,
         Optional<Nature> nature,
+        boolean hasSheet,
         int version) {
 
     public static final int MAX_NOTES_LENGTH = 4000;
@@ -58,12 +60,12 @@ public record Creature(
             String notes,
             Optional<HealthShown> shown,
             int version) {
-        this(id, campaign, look, health, stats, states, notes, shown, Optional.empty(), version);
+        this(id, campaign, look, health, stats, states, notes, shown, Optional.empty(), false, version);
     }
 
-    /** Somebody plays with it, so it stays in the campaign also when it is not on any map. */
+    /** Somebody plays with it, or has written its sheet, so it stays in the campaign also when it is not on any map. */
     public boolean isCharacter() {
-        return look.owner().isPresent();
+        return hasSheet || look.owner().isPresent();
     }
 
     public boolean belongsTo(AccountId account) {
@@ -88,21 +90,71 @@ public record Creature(
     }
 
     public Creature looking(Look newLook) {
-        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, nature, version + 1);
+        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, nature, hasSheet, version + 1);
     }
 
     /** Without a maximum, nobody counts its points. */
     public Creature withNumbers(Optional<Integer> maxHealth, Stats newStats) {
         var newHealth = maxHealth.map(max -> health.map(now -> now.upTo(max)).orElseGet(() -> Health.full(max)));
-        return new Creature(id, campaign, look, newHealth, newStats, states, notes, shown, nature, version + 1);
+        return new Creature(
+                id, campaign, look, newHealth, newStats, states, notes, shown, nature, hasSheet, version + 1);
+    }
+
+    /** The table does not decide any more what its numbers are. */
+    public Creature outOfItsSheet(Look newLook, int maxHealth, Stats newStats) {
+        var newHealth = health.map(now -> now.grownTo(maxHealth)).orElseGet(() -> Health.full(maxHealth));
+        var isTheSame = newLook.equals(look)
+                && newStats.equals(stats)
+                && health.filter(newHealth::equals).isPresent()
+                && hasSheet;
+        return isTheSame
+                ? this
+                : new Creature(
+                        id,
+                        campaign,
+                        newLook,
+                        Optional.of(newHealth),
+                        newStats,
+                        states,
+                        notes,
+                        shown,
+                        nature,
+                        true,
+                        version + 1);
+    }
+
+    /** After a long rest. Whoever was exhausted is a bit less. */
+    public Creature rested() {
+        var newStates = states.stream().flatMap(state -> state.afterALongRest().stream());
+        var well = withStates(newStates);
+        return health.map(now -> well.withHealth(Health.full(now.max()))).orElse(well);
+    }
+
+    public Creature healed(int points) {
+        return health.map(now -> withHealth(now.healed(points))).orElse(this);
+    }
+
+    /** Only when it is better than what they had. */
+    public Creature protectedBy(int points) {
+        return health.filter(now -> now.temporary() < points)
+                .map(now -> withHealth(now.protectedBy(points)))
+                .orElse(this);
+    }
+
+    public int exhaustion() {
+        return states.stream()
+                .filter(state -> state.condition() == Condition.EXHAUSTION)
+                .mapToInt(State::level)
+                .findFirst()
+                .orElse(0);
     }
 
     public Creature withNotes(String newNotes) {
-        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, nature, version);
+        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, nature, hasSheet, version);
     }
 
     public Creature showingHealth(Optional<HealthShown> how) {
-        return new Creature(id, campaign, look, health, stats, states, notes, how, nature, version);
+        return new Creature(id, campaign, look, health, stats, states, notes, how, nature, hasSheet, version);
     }
 
     /** A creature is only once under each condition, so this takes the place of the one that there was. */
@@ -132,7 +184,7 @@ public record Creature(
     }
 
     private Creature withNature(Optional<Nature> newNature) {
-        return new Creature(id, campaign, look, health, stats, states, notes, shown, newNature, version);
+        return new Creature(id, campaign, look, health, stats, states, notes, shown, newNature, hasSheet, version);
     }
 
     /** Without rounds to count, what was going to last some of them ends now. */
@@ -141,11 +193,13 @@ public record Creature(
     }
 
     private Creature withStates(Stream<State> newStates) {
-        return new Creature(id, campaign, look, health, stats, newStates.toList(), notes, shown, nature, version);
+        return new Creature(
+                id, campaign, look, health, stats, newStates.toList(), notes, shown, nature, hasSheet, version);
     }
 
     private Creature withHealth(Health newHealth) {
-        return new Creature(id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, nature, version);
+        return new Creature(
+                id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, nature, hasSheet, version);
     }
 
     /** How it ends up, and what that did to it. */
@@ -180,6 +234,7 @@ public record Creature(
                 look,
                 health.flatMap(howItIsShownTo(viewer, rules)::of),
                 hasFallen(),
+                hasSheet,
                 states,
                 Optional.of(new SeenCreature.Sheet(version, stats, secrets)).filter(sheet -> knowsItAll));
     }

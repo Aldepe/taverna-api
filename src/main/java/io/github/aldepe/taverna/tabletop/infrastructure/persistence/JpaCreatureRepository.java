@@ -28,7 +28,7 @@ class JpaCreatureRepository implements CreatureRepositoryPort {
 
     @Override
     public List<Creature> charactersIn(CampaignId campaign) {
-        return toCreatures(creatures.findByCampaignIdAndOwnerIdIsNotNullOrderByNameAscIdAsc(campaign.value()));
+        return toCreatures(creatures.findCharacters(campaign.value()));
     }
 
     @Override

@@ -8,7 +8,9 @@ import org.springframework.data.jpa.repository.Query;
 
 interface CreatureJpaRepository extends JpaRepository<CreatureEntity, UUID> {
 
-    List<CreatureEntity> findByCampaignIdAndOwnerIdIsNotNullOrderByNameAscIdAsc(UUID campaignId);
+    @Query("select c from CreatureEntity c where c.campaignId = :campaign and (c.ownerId is not null or c.hasSheet)"
+            + " order by c.name, c.id")
+    List<CreatureEntity> findCharacters(UUID campaign);
 
     List<CreatureEntity> findByCampaignIdAndOwnerId(UUID campaignId, UUID ownerId);
 
@@ -21,7 +23,7 @@ interface CreatureJpaRepository extends JpaRepository<CreatureEntity, UUID> {
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-            value = "delete from creature c where c.campaign_id = :campaign and c.owner_id is null"
+            value = "delete from creature c where c.campaign_id = :campaign and c.owner_id is null and not c.has_sheet"
                     + " and not exists (select 1 from token t where t.creature_id = c.id)",
             nativeQuery = true)
     void deleteAbandoned(UUID campaign);

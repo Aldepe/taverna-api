@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import java.util.Optional;
 
 /**
@@ -9,6 +10,8 @@ import java.util.Optional;
  */
 public sealed interface TableNews
         permits TableEvent.TableChanged,
+                TableNews.CharacterSeen,
+                TableNews.CharacterGone,
                 TableEvent.MapChanged,
                 TableNews.TokenSeen,
                 TableEvent.TokenGone,
@@ -18,6 +21,11 @@ public sealed interface TableNews
                 TableEvent.DrawingAdded,
                 TableEvent.DrawingsErased,
                 TableEvent.PlacePointed {
+
+    /** One of the characters, as it is now. */
+    record CharacterSeen(long stamp, SeenCreature character) implements TableNews {}
+
+    record CharacterGone(long stamp, CreatureId character) implements TableNews {}
 
     /** A token as it is now, and the blow that has left it like that, if there was one. */
     record TokenSeen(OpenMap map, long stamp, AccountId by, SeenToken token, Optional<SeenBlow> blow)

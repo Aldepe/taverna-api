@@ -46,6 +46,7 @@ import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.SeenMap;
 import io.github.aldepe.taverna.tabletop.domain.SeenToken;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.CharacterChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingAdded;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingsErased;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.MapChanged;
@@ -134,16 +135,12 @@ class TableRulesTest {
                                         Optional.of(HealthShown.NUMBERS))),
                 thing(
                         "say what is seen of the health of all of them",
-                        (test, who) -> new ShowHealth(test.table.desk, test.table.tokens, test.table.told::add)
+                        (test, who) -> new ShowHealth(
+                                        test.table.desk, test.table.tokens, test.table.creatures, test.table.told::add)
                                 .execute(test.campaign, who, new HealthRules(HealthShown.BAR, HealthShown.NUMBERS))),
                 thing(
-                        "see which characters there are",
-                        (test, who) ->
-                                new ListCharacters(test.table.seats, test.table.creatures).execute(test.campaign, who)),
-                thing(
                         "delete a character",
-                        (test, who) -> new DeleteCharacter(
-                                        test.table.desk, test.table.pieces, test.table.creatures, test.table.tokens)
+                        (test, who) -> new DeleteCharacter(test.table.desk, test.table.pieces, test.table.creatures)
                                 .execute(
                                         test.campaign,
                                         who,
@@ -161,7 +158,7 @@ class TableRulesTest {
     void onlyTheDmCan(String name, Action action) {
         refused(() -> action.execute(this, STRANGER), Campaigns.NOT_FOUND);
         refused(() -> action.execute(this, JON), Campaigns.ONLY_THE_DM);
-        assertThat(table.told).noneMatch(event -> !(event instanceof TokenChanged));
+        assertThat(table.told).allMatch(event -> event instanceof TokenChanged || event instanceof CharacterChanged);
         action.execute(this, DM);
     }
 
@@ -497,11 +494,14 @@ class TableRulesTest {
         var stamps = table.told.stream()
                 .map(event -> switch (event) {
                     case TokenChanged change -> change.stamp();
+                    case CharacterChanged change -> change.stamp();
                     case DrawingAdded added -> added.stamp();
                     default -> throw new AssertionError(event);
                 })
                 .toList();
-        assertThat(stamps).hasSize(3).isSorted().doesNotHaveDuplicates();
+        // Whoever arrives does it as a token and as a character, and that is only one change.
+        assertThat(stamps).hasSize(4).isSorted();
+        assertThat(stamps.stream().distinct()).hasSize(3);
         assertThat(read(JON, coast).stamp()).isEqualTo(stamps.getLast());
     }
 

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import io.github.aldepe.taverna.dice.QuietDice;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
@@ -23,9 +24,9 @@ public class PassTurn {
 
     private final Desk desk;
     private final Pieces pieces;
-    private final DicePort dice;
+    private final QuietDice dice;
 
-    PassTurn(Desk desk, Pieces pieces, DicePort dice) {
+    PassTurn(Desk desk, Pieces pieces, QuietDice dice) {
         this.desk = desk;
         this.pieces = pieces;
         this.dice = dice;
@@ -45,10 +46,10 @@ public class PassTurn {
             var isTheSame = last.map(Creature::id).equals(next.map(Creature::id));
             last.ifPresent(creature -> {
                 var tired = creature.afterItsTurn(round);
-                pieces.save(turn, creature, isTheSame ? tired.beginningItsTurn(dice::d6) : tired);
+                pieces.save(turn, creature, isTheSame ? tired.beginningItsTurn(() -> dice.roll(6)) : tired);
             });
             next.filter(creature -> !isTheSame)
-                    .ifPresent(creature -> pieces.save(turn, creature, creature.beginningItsTurn(dice::d6)));
+                    .ifPresent(creature -> pieces.save(turn, creature, creature.beginningItsTurn(() -> dice.roll(6))));
         });
     }
 

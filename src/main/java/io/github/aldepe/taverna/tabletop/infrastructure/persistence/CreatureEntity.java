@@ -98,6 +98,9 @@ class CreatureEntity {
     @Column(name = "monster_id")
     private UUID monsterId;
 
+    @Column(name = "has_sheet", nullable = false)
+    private boolean hasSheet;
+
     @ElementCollection
     @CollectionTable(name = "creature_power", joinColumns = @JoinColumn(name = "creature_id"))
     @OrderColumn(name = "place")
@@ -140,6 +143,7 @@ class CreatureEntity {
         this.version = creature.version();
         this.monsterId =
                 creature.nature().map(nature -> nature.monster().value()).orElse(null);
+        this.hasSheet = creature.hasSheet();
         change(states, creature.states().stream().map(StateRow::of).toList());
         change(
                 powers,
@@ -176,6 +180,7 @@ class CreatureEntity {
                         .map(monster -> new Nature(
                                 new EntryId(monster),
                                 powers.stream().map(PowerRow::toSpent).toList())),
+                hasSheet,
                 version);
     }
 }

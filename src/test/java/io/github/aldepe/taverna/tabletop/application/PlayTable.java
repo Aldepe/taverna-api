@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.campaigns.Seat;
+import io.github.aldepe.taverna.dice.DiceTray;
+import io.github.aldepe.taverna.dice.QuietDice;
 import io.github.aldepe.taverna.images.ImageLibrary;
+import io.github.aldepe.taverna.rulebook.Portion;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
@@ -12,8 +15,11 @@ import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.RollId;
 import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.Viewer;
+import io.github.aldepe.taverna.tabletop.FigureChanges;
+import io.github.aldepe.taverna.tabletop.Figures.Figure;
 import io.github.aldepe.taverna.tabletop.domain.BattleMap;
 import io.github.aldepe.taverna.tabletop.domain.Blow;
 import io.github.aldepe.taverna.tabletop.domain.BlowId;
@@ -25,6 +31,8 @@ import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent;
 import io.github.aldepe.taverna.tabletop.domain.TableNews;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import java.time.Clock;
@@ -78,7 +86,7 @@ final class PlayTable {
     final Creatures creatures = new Creatures();
     final Tokens tokens = new Tokens();
     final Combats combats = new Combats();
-    final Blows blows = new Blows();
+    final SavedBlows blows = new SavedBlows();
     final Dice dice = new Dice();
     final Drawings drawings = new Drawings();
     final Hands hands = new Hands();
@@ -88,17 +96,31 @@ final class PlayTable {
     /** What has been told, before deciding who can know it. */
     final List<TableEvent> told = new ArrayList<>();
 
-    final Desk desk = new Desk(seats, tables, maps, tokens, CLOCK);
+    final Desk desk = new Desk(seats, tables, maps, tokens, creatures, CLOCK);
     final Looks looks = new Looks(seats, images);
     final HeldTokens heldTokens = new HeldTokens(hands, told::add);
-    final Pieces pieces = new Pieces(tokens, creatures, combats, hands, heldTokens, told::add);
+    final Sheets sheets = new Sheets();
+    final Pieces pieces = new Pieces(tokens, creatures, combats, hands, heldTokens, told::add, List.of(sheets));
+    final Tray tray = new Tray();
+    final Blows hits = new Blows(pieces, creatures, blows);
 
-    /** What has been told, as it gets to this person. */
+    /** What has been told about the maps, as it gets to this person. */
     List<TableNews> heardBy(AccountId who) {
+        return everythingHeardBy(who).filter(news -> !isAboutACharacter(news)).toList();
+    }
+
+    /** What has been told about the characters, wherever they are. */
+    List<TableNews> heardOfTheCharactersBy(AccountId who) {
+        return everythingHeardBy(who).filter(PlayTable::isAboutACharacter).toList();
+    }
+
+    private static boolean isAboutACharacter(TableNews news) {
+        return news instanceof CharacterSeen || news instanceof CharacterGone;
+    }
+
+    private Stream<TableNews> everythingHeardBy(AccountId who) {
         var viewer = new Viewer(who, who.equals(DM));
-        return told.stream()
-                .<TableNews>flatMap(event -> event.seenBy(viewer).stream())
-                .toList();
+        return told.stream().flatMap(event -> event.seenBy(viewer).stream());
     }
 
     static final class Seats implements CampaignSeats {
@@ -332,7 +354,7 @@ final class PlayTable {
         }
     }
 
-    static final class Blows implements BlowRepositoryPort {
+    static final class SavedBlows implements BlowRepositoryPort {
 
         final Map<BlowId, Blow> saved = new LinkedHashMap<>();
 
@@ -353,19 +375,65 @@ final class PlayTable {
     }
 
     /** It gives these numbers one after the other. */
-    static final class Dice implements DicePort {
+    static final class Dice implements QuietDice {
 
         final Deque<Integer> next = new ArrayDeque<>();
 
         @Override
-        public int d20() {
+        public int roll(int sides) {
             return next.removeFirst();
+        }
+    }
+
+    /** What the sheets have been told about their characters. */
+    static final class Sheets implements FigureChanges {
+
+        record Change(Figure before, Figure after, boolean hurt) {}
+
+        final List<Change> changes = new ArrayList<>();
+        final List<Figure> gone = new ArrayList<>();
+
+        @Override
+        public void changed(CampaignId campaign, AccountId by, Figure before, Figure after, boolean hurt) {
+            changes.add(new Change(before, after, hurt));
         }
 
         @Override
-        public int d6() {
-            return next.removeFirst();
+        public void gone(CampaignId campaign, Figure figure) {
+            gone.add(figure);
         }
+    }
+
+    /** The dice that everybody sees. Each die says the next number of the others. */
+    final class Tray implements DiceTray {
+
+        final Map<RollId, Throw> thrown = new LinkedHashMap<>();
+        final Map<RollId, Portion> settled = new HashMap<>();
+
+        @Override
+        public Thrown roll(CampaignId campaign, AccountId who, Throw what) {
+            thrown.put(what.id(), what);
+            return new Thrown(what.id(), totalOf(what), Optional.empty(), Optional.empty(), false);
+        }
+
+        private int totalOf(Throw what) {
+            return what.pieces().stream()
+                    .mapToInt(piece -> dice.next.removeFirst() + piece.formula().bonus())
+                    .sum();
+        }
+
+        @Override
+        public Optional<Pending> pending(CampaignId campaign, RollId roll) {
+            return Optional.ofNullable(waiting.get(roll)).filter(it -> !settled.containsKey(roll));
+        }
+
+        @Override
+        public void settle(CampaignId campaign, RollId roll, Portion portion) {
+            settled.put(roll, portion);
+        }
+
+        /** Damage that somebody has already rolled. */
+        final Map<RollId, Pending> waiting = new HashMap<>();
     }
 
     static final class Drawings implements DrawingRepositoryPort {

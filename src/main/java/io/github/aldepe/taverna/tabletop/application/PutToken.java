@@ -10,6 +10,7 @@ import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
+import java.util.Optional;
 
 /**
  * Puts a creature on a map. If it was already in the campaign, only its identifier counts: it comes as it is. The web
@@ -50,7 +51,8 @@ public class PutToken {
         if (tokens.count(id) >= MAX_TOKENS) {
             throw new RefusedException(TabletopProblem.TOO_MANY_THINGS);
         }
-        var creature = creatures.find(what.creature().id()).orElseGet(() -> add(what.creature()));
+        var known = creatures.find(what.creature().id());
+        var creature = known.orElseGet(() -> add(what.creature()));
         if (!creature.campaign().equals(campaign)) {
             throw new RefusedException(TabletopProblem.TOKEN_NOT_VALID);
         }
@@ -61,6 +63,9 @@ public class PutToken {
                 turn,
                 map,
                 new Token(what.id(), id, creature, map.map().inside(what.at()), what.rotation(), what.hidden(), 0));
+        if (known.isEmpty()) {
+            pieces.tellCharacter(turn, Optional.empty(), Optional.of(creature));
+        }
     }
 
     private Creature add(Creature creature) {

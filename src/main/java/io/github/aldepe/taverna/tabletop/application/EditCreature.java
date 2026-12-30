@@ -3,12 +3,14 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
+import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
@@ -31,6 +33,7 @@ public class EditCreature {
     public void look(CampaignId campaign, MapId id, AccountId who, TokenId which, Look look, int version) {
         var turn = desk.turnOfDm(campaign, who);
         var token = turn.tokenOn(turn.open(id), which);
+        mustNotHaveASheet(token);
         Desk.mustBeVersion(token.creature().version(), version);
         looks.check(campaign, look);
         save(turn, token, creature -> creature.looking(look));
@@ -47,6 +50,7 @@ public class EditCreature {
             int version) {
         var turn = desk.turnOf(campaign, who);
         var token = turn.ownTokenOn(turn.open(id), which);
+        mustNotHaveASheet(token);
         Desk.mustBeVersion(token.creature().version(), version);
         save(turn, token, creature -> creature.withNumbers(maxHealth, stats));
     }
@@ -60,6 +64,12 @@ public class EditCreature {
     public void healthShown(CampaignId campaign, MapId id, AccountId who, TokenId which, Optional<HealthShown> how) {
         var turn = desk.turnOfDm(campaign, who);
         save(turn, turn.tokenOn(turn.open(id), which), creature -> creature.showingHealth(how));
+    }
+
+    private static void mustNotHaveASheet(Token token) {
+        if (token.creature().hasSheet()) {
+            throw new RefusedException(TabletopProblem.HAS_A_SHEET);
+        }
     }
 
     private void save(Desk.Turn turn, Token token, UnaryOperator<Creature> change) {
