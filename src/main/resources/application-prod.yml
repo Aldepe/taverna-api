@@ -5,10 +5,11 @@ spring:
     username: taverna
     password: ${TAVERNA_DB_PASSWORD}
   mail:
-    host: ${TAVERNA_MAIL_HOST}
-    port: ${TAVERNA_MAIL_PORT}
-    username: ${TAVERNA_MAIL_USER}
-    password: ${TAVERNA_MAIL_PASSWORD}
+    # All of them are empty when Taverna does not send messages.
+    host: ${TAVERNA_MAIL_HOST:}
+    port: ${TAVERNA_MAIL_PORT:587}
+    username: ${TAVERNA_MAIL_USER:}
+    password: ${TAVERNA_MAIL_PASSWORD:}
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
@@ -18,7 +19,7 @@ spring:
 taverna:
   web-root: ${TAVERNA_WEB_ROOT}
   public-url: ${TAVERNA_PUBLIC_URL}
-  mail-from: ${TAVERNA_MAIL_FROM}
+  mail-from: ${TAVERNA_MAIL_FROM:}
   images-dir: ${TAVERNA_IMAGES_DIR}
 
 logging:

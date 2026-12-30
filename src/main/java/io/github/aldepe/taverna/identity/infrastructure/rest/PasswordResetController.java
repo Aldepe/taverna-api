@@ -64,6 +64,7 @@ class PasswordResetController {
     @ApiResponse(responseCode = "202", description = "If the address has an account, a message is on its way")
     void request(@Valid @RequestBody PasswordResetRequest body, HttpServletRequest request) {
         var email = new EmailAddress(body.email());
+        requestPasswordReset.mustBePossible();
         limits.message(email, Caller.of(request).house());
         background.execute(() -> send(email));
     }

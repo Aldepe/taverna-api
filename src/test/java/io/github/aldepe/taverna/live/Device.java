@@ -15,6 +15,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -37,7 +38,9 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
     private final BlockingQueue<Frame> replies = new LinkedBlockingQueue<>();
     private final BlockingQueue<JsonNode> news = new LinkedBlockingQueue<>();
     private final BlockingQueue<JsonNode> characters = new LinkedBlockingQueue<>();
-    private final BlockingQueue<JsonNode> answers = new LinkedBlockingQueue<>();
+    /** Each command has its own, because somebody can ask for two things at the same time. */
+    private final Map<String, BlockingQueue<JsonNode>> answers = new ConcurrentHashMap<>();
+
     private final CompletableFuture<Integer> closed = new CompletableFuture<>();
     /** Every word that has got to this device. */
     private final List<String> everything = new CopyOnWriteArrayList<>();
@@ -91,10 +94,13 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
     public JsonNode ask(String destination, Object body) throws Exception {
         var id = UUID.randomUUID().toString();
         send(destination, Map.of("command-id", id), body);
-        var answer = answers.poll(PATIENCE, TimeUnit.SECONDS);
+        var answer = answersTo(id).poll(PATIENCE, TimeUnit.SECONDS);
         assertThat(answer).as("the answer to %s", body).isNotNull();
-        assertThat(answer.get("command").asString()).isEqualTo(id);
         return answer;
+    }
+
+    private BlockingQueue<JsonNode> answersTo(String command) {
+        return answers.computeIfAbsent(command, id -> new LinkedBlockingQueue<>());
     }
 
     /** Without waiting for any answer. */
@@ -220,7 +226,7 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
 
     private BlockingQueue<JsonNode> queueOf(String subscription, JsonNode message) {
         if (!subscription.equals("news")) {
-            return answers;
+            return answersTo(message.get("command").asString());
         }
         return message.get("type").asString().startsWith("CHARACTER") ? characters : news;
     }

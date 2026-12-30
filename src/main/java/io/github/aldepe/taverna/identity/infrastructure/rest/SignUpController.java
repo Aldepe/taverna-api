@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.identity.infrastructure.rest;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.identity.application.CreateAccount;
 import io.github.aldepe.taverna.identity.application.ReadEmailLink;
 import io.github.aldepe.taverna.identity.application.RequestAccount;
@@ -67,11 +69,12 @@ class SignUpController {
     @ApiResponse(
             responseCode = "202",
             description = "The message has been sent. It does not say if there was an account")
-    void requestAccount(@Valid @RequestBody SignUpRequest body, HttpServletRequest request) {
+    SignUpResponse requestAccount(@Valid @RequestBody SignUpRequest body, HttpServletRequest request) {
         var email = new EmailAddress(body.email());
         var caller = Caller.of(request);
         limits.message(email, caller.house());
-        requestAccount.execute(email, body.invitation(), caller.isNear());
+        var secret = requestAccount.execute(email, body.invitation(), caller.isNear());
+        return new SignUpResponse(secret.orElse(null));
     }
 
     @PostMapping("/email-links/check")
@@ -103,6 +106,19 @@ class SignUpController {
         @Override
         public String toString() {
             return "SignUpRequest";
+        }
+    }
+
+    @JsonInclude(Include.NON_NULL)
+    record SignUpResponse(
+            @Schema(
+                    description = "Only when Taverna does not send messages: the one of the link, to create the account"
+                            + " right now")
+            String secret) {
+
+        @Override
+        public String toString() {
+            return "SignUpResponse";
         }
     }
 

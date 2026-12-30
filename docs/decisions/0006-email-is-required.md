@@ -1,6 +1,6 @@
 # 0006. Email is required, and the account comes after the link
 
-- Status: accepted
+- Status: accepted. Since [0024](0024-taverna-works-without-mail.md), Taverna also works without email
 - Date: 2026-12-29
 
 ## Context

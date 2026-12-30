@@ -6,20 +6,24 @@ Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs
 
 ## Play with it
 
-You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https://adoptium.net) and [Node.js 24](https://nodejs.org), the two repositories in the same folder, and an email account that can send messages.
+You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https://adoptium.net) and [Node.js 24](https://nodejs.org), and the two repositories in the same folder.
 
 | Double click on | What it does |
 |---|---|
 | `start.bat` | Starts the database and the server and opens the browser. The first time it also builds everything, which takes a minute or two. |
 | `stop.bat` | Closes the server and the database. The data stays. |
 | `internet.bat` | Lets your players come in from their houses, or stops letting them. The first time it prepares everything. |
+| `recover.bat` | Makes a link for somebody who has lost their password, so that you send it to them. |
+| `mail.bat` | Chooses an account that sends messages, or goes back to not sending any. It is optional. |
 | `update.bat` | Builds the code you have now and installs it. Until then, changes in the code do not reach the Taverna you play with. |
 
 The first person to open an account needs no invitation, and the others do. So open yours, create a campaign, and invite the rest from there.
 
-### The email account
+### The email account, which is optional
 
-Taverna sends a link to open an account and to recover a password. The first time, `start.bat` asks which account has to send it, tries it with a message to that same address, and saves nothing until that works.
+Without it, whoever opens an invitation creates their account right there, and `recover.bat` makes a link for whoever loses the password. With it, Taverna sends those links by email, and nobody has to ask you.
+
+`mail.bat` asks which account has to send them, tries it with a message to that same address, and saves nothing until that works.
 
 - **Gmail** needs an [app password](https://myaccount.google.com/apppasswords), and Google only gives one to accounts with the verification in two steps.
 - **The personal accounts of Outlook** do not work, because they [no longer let programs send with a password](https://support.microsoft.com/en-us/office/f4202ebf-89c6-4a8a-bec3-3d60cf7deaef).
@@ -27,7 +31,7 @@ Taverna sends a link to open an account and to recover a password. The first tim
 
 A new account only for Taverna is better than your own, because a program with that password could also read its messages. Windows encrypts it, so only your user can read it, and only in this PC.
 
-To use another account, leave `MAIL_HOST` empty in the settings and start again.
+To use another account, or none, open `mail.bat` again.
 
 ### Where things are
 
@@ -50,7 +54,7 @@ They are in `C:\Users\<you>\Taverna\config\settings.txt`. Stop Taverna and start
 | `INTERNET` | false | With `true`, people can come in from the Internet. `internet.bat` changes it |
 | `LOCAL_NETWORK` | false | With `true`, other devices in your network can open Taverna without going through the Internet |
 | `PUBLIC_ADDRESS` | empty | Where the links lead. Empty means that Taverna knows it by itself. It is only needed with a domain of your own |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` | what you answered | The account that sends the messages |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` | empty | The account that sends the messages. `mail.bat` writes them |
 
 ### Playing over the Internet
 
