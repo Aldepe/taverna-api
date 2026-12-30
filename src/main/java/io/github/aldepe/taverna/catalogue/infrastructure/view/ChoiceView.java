@@ -55,6 +55,9 @@ public record ChoiceView(
         @Schema(description = "SPELL: what can be done with them without a slot") @Valid
         FreeView free,
 
+        @Schema(description = "BEAST: the most challenging that it can be") @Valid
+        AmountView upTo,
+
         @Schema(description = "INCREASE: the highest that a score can get to")
         Integer most,
 
@@ -125,6 +128,7 @@ public record ChoiceView(
                 spells.map(SpellRange::to).orElse(null),
                 spells.filter(SpellRange::ritual).map(it -> true).orElse(null),
                 spells.flatMap(SpellRange::free).map(FreeView::of).orElse(null),
+                choice.upTo().map(AmountView::of).orElse(null),
                 choice.of() == Of.INCREASE ? choice.most() : null,
                 choice.options().isEmpty()
                         ? null
@@ -154,6 +158,7 @@ public record ChoiceView(
                                 Boolean.TRUE.equals(ritual),
                                 Optional.ofNullable(free).map(FreeView::toFree)))
                         : Optional.empty(),
+                Optional.ofNullable(upTo).map(AmountView::toAmount),
                 Objects.requireNonNullElse(most, Choice.USUAL_MOST),
                 options == null
                         ? List.of()

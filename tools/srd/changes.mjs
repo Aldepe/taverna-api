@@ -239,7 +239,12 @@ const CLASSES = {
         'companero-salvaje': { changes: [spell('find-familiar')] },
         'forma-salvaje': {
             changes: [uses('Forma salvaje', column('wildShape'), LONG, { shortly: 1 })],
-            choices: [choose('BEAST', steps({ 2: 4, 4: 6, 8: 8 }), { key: 'formas' })],
+            choices: [
+                choose('BEAST', steps({ 2: 4, 4: 6, 8: 8 }), {
+                    key: 'formas',
+                    upTo: steps({ 2: 0.25, 4: 0.5, 8: 1 }),
+                }),
+            ],
         },
         'mejora-de-caracteristica': improvements(4, 8, 12, 16),
         'resurgimiento-salvaje': { changes: [uses('Resurgimiento salvaje', fixed(1), LONG)] },

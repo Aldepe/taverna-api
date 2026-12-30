@@ -31,7 +31,7 @@ const CASTERS = {
     druid: ['FULL', 'WISDOM'],
     ranger: ['HALF', 'WISDOM'],
     sorcerer: ['FULL', 'CHARISMA'],
-    wizard: ['FULL', 'INTELLIGENCE'],
+    wizard: ['FULL', 'INTELLIGENCE', { first: 6, eachLevel: 2 }],
     paladin: ['HALF', 'CHARISMA'],
 };
 const wordsOf = (text, words) => words.filter(([word]) => word.test(text)).map(([, key]) => key);
@@ -75,7 +75,7 @@ function toClass({ options, levels, columns, casting, weapons, armor, multiclass
         cantrips,
         spells,
     } = starts.CLASSES[it.id];
-    const [caster, ability] = CASTERS[it.id] ?? [];
+    const [caster, ability, book] = CASTERS[it.id] ?? [];
     const all = options.map((each) => ({
         ...each,
         ...complete(OF_OPTIONS[each.key] ?? {}, each.text),
@@ -99,8 +99,10 @@ function toClass({ options, levels, columns, casting, weapons, armor, multiclass
             casting: {
                 kind: caster,
                 ability,
+                list: it.id.toUpperCase(),
                 ...casting,
                 suggested: [...(cantrips ?? []), ...spells],
+                ...(book && { book }),
             },
         }),
         subclassLevel: features.find(isSubclass).level,

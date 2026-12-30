@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
+import io.github.aldepe.taverna.shared.TokenId;
 import java.util.Objects;
 import java.util.Optional;
 

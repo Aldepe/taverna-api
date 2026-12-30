@@ -2,8 +2,8 @@ package io.github.aldepe.taverna.tabletop.infrastructure.view;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.SeenCombat;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.List;

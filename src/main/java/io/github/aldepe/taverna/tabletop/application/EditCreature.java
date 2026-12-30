@@ -3,13 +3,13 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 

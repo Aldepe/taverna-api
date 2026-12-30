@@ -1,7 +1,7 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.Combat.Turn;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.UUID;

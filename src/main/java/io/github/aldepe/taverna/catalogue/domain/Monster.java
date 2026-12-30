@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.catalogue.domain;
 
 import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.Skill;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
@@ -174,6 +175,11 @@ public record Monster(
 
     public List<Feature> features(Section section) {
         return features.getOrDefault(section, List.of());
+    }
+
+    /** The ones that it is good at, out of the words of its sheet. */
+    public Map<Skill, Integer> skills() {
+        return WrittenFacts.skills(details.getOrDefault(Detail.SKILLS, ""));
     }
 
     /** What has to be counted while it fights, in the order of its sheet. */

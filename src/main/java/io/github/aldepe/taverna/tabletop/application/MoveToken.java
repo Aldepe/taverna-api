@@ -3,12 +3,12 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.application.HandsPort.Hand;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 
 /** Puts a token down in another place, and lets go of it. */
 @UseCase

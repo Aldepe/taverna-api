@@ -3,8 +3,8 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 
 /** Hiding a token takes it away from the screens of the players, and from their combat. */
 @UseCase

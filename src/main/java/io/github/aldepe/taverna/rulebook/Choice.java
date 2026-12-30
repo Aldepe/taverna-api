@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Something that a player has to decide about a feature. What there is to choose from is a suggestion: nobody stops them
- * from choosing something else.
+ * from choosing something else. Up to is the challenge of the beasts that they can turn into.
  */
 public record Choice(
         String key,
@@ -17,6 +17,7 @@ public record Choice(
         boolean fromTheClass,
         Optional<FeatCategory> category,
         Optional<SpellRange> spells,
+        Optional<Amount> upTo,
         int most,
         List<Option> options) {
 
@@ -60,6 +61,7 @@ public record Choice(
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(category, "category");
         Objects.requireNonNull(spells, "spells");
+        Objects.requireNonNull(upTo, "upTo");
         which = List.copyOf(which);
         options = List.copyOf(options);
     }

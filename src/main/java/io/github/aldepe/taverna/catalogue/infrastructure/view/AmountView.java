@@ -33,7 +33,7 @@ public record AmountView(
     @Schema(description = "From this level, this many")
     public record StepView(
             @Schema(requiredMode = RequiredMode.REQUIRED) int level,
-            @Schema(requiredMode = RequiredMode.REQUIRED) int value) {}
+            @Schema(requiredMode = RequiredMode.REQUIRED) double value) {}
 
     static AmountView of(Amount amount) {
         return switch (amount) {

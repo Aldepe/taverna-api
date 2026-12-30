@@ -2,9 +2,9 @@ package io.github.aldepe.taverna.tabletop.infrastructure.rest;
 
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.tabletop.application.DeleteCharacter;
 import io.github.aldepe.taverna.tabletop.application.ListCharacters;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

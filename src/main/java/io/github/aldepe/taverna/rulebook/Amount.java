@@ -25,7 +25,7 @@ public sealed interface Amount {
         }
     }
 
-    record Step(int level, int value) {}
+    record Step(int level, double value) {}
 
     Amount ONE = new Fixed(1);
 
@@ -39,7 +39,7 @@ public sealed interface Amount {
             case Steps(var steps) ->
                 steps.stream()
                         .filter(step -> step.level() <= scale.level())
-                        .mapToInt(Step::value)
+                        .mapToDouble(Step::value)
                         .reduce(0, (before, last) -> last);
         };
     }

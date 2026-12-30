@@ -15,21 +15,26 @@ import io.github.aldepe.taverna.catalogue.domain.MonsterType;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Question;
 import io.github.aldepe.taverna.catalogue.domain.Reader;
+import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.Score;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
 import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.Beast;
+import io.github.aldepe.taverna.rulebook.Part;
+import io.github.aldepe.taverna.rulebook.SpellCard;
+import io.github.aldepe.taverna.rulebook.ThingCard;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
@@ -88,60 +93,47 @@ public class LendEntries implements Catalogue, HeroCatalogue {
     }
 
     @Override
-    public List<Part> parts(Collection<EntryId> which, AccountId dm) {
-        return some(
-                which,
-                dm,
-                entry -> entry.sheet() instanceof HeroSheet(var option)
-                        ? Optional.of(new Part(entry.id(), entry.name(), option))
-                        : Optional.empty());
-    }
-
-    @Override
-    public List<SpellCard> spells(Collection<EntryId> which, AccountId dm) {
-        return some(
-                which,
-                dm,
-                entry -> entry.sheet() instanceof Spell spell
-                        ? Optional.of(new SpellCard(
-                                entry.id(),
-                                entry.name(),
-                                spell.level(),
-                                spell.classes(),
-                                spell.ritual(),
-                                spell.concentration(),
-                                spell.castingTime(),
-                                spell.range(),
-                                spell.deed()))
-                        : Optional.empty());
-    }
-
-    @Override
-    public List<ThingCard> things(Collection<EntryId> which, AccountId dm) {
-        return some(which, dm, entry -> switch (entry.sheet()) {
-            case Equipment thing ->
-                Optional.of(
-                        new ThingCard(entry.id(), entry.name(), thing.kilos(), thing.weapon(), thing.armor(), false));
-            case MagicItem item ->
-                Optional.of(new ThingCard(
-                        entry.id(),
-                        entry.name(),
-                        0,
-                        Optional.empty(),
-                        Optional.empty(),
-                        !item.attunement().isEmpty()));
-            default -> Optional.empty();
-        });
-    }
-
-    /** Whoever plays with a character is a player, whoever they are. */
-    private <T> List<T> some(Collection<EntryId> which, AccountId dm, Function<Entry, Optional<T>> how) {
+    public Lent lend(Collection<EntryId> which, AccountId dm) {
+        // Whoever plays with a character is a player, whoever they are.
         var player = new Reader(dm, false);
-        return entries.find(which).stream()
-                .filter(entry -> entry.visibleTo(player))
-                .map(how)
-                .flatMap(Optional::stream)
-                .toList();
+        var parts = new ArrayList<Part>();
+        var spells = new ArrayList<SpellCard>();
+        var things = new ArrayList<ThingCard>();
+        entries.find(which).stream().filter(entry -> entry.visibleTo(player)).forEach(entry -> {
+            switch (entry.sheet()) {
+                case HeroSheet(var option) -> parts.add(new Part(entry.id(), entry.name(), option));
+                case Spell spell -> spells.add(cardOf(entry, spell));
+                case Equipment thing ->
+                    things.add(new ThingCard(
+                            entry.id(), entry.name(), thing.kilos(), thing.weapon(), thing.armor(), false));
+                case MagicItem item ->
+                    things.add(new ThingCard(
+                            entry.id(),
+                            entry.name(),
+                            0,
+                            Optional.empty(),
+                            Optional.empty(),
+                            !item.attunement().isEmpty()));
+                case Monster monster -> throw new IllegalStateException("A player does not see " + entry.name());
+                case Rule rule -> {
+                    // Nobody carries it.
+                }
+            }
+        });
+        return new Lent(parts, spells, things);
+    }
+
+    private static SpellCard cardOf(Entry entry, Spell spell) {
+        return new SpellCard(
+                entry.id(),
+                entry.name(),
+                spell.level(),
+                spell.classes(),
+                spell.ritual(),
+                spell.concentration(),
+                spell.castingTime(),
+                spell.range(),
+                spell.deed());
     }
 
     @Override
@@ -176,7 +168,9 @@ public class LendEntries implements Catalogue, HeroCatalogue {
         }
         var numbers = monster.numbers();
         return Stream.of(new Beast(
-                cardOf(entry),
+                entry.id(),
+                entry.name(),
+                monster.emblem(),
                 monster.sizes().getFirst().squares(),
                 monster.worth().challenge().text(),
                 numbers.hitPoints(),
@@ -184,6 +178,7 @@ public class LendEntries implements Catalogue, HeroCatalogue {
                 numbers.initiative(),
                 numbers.speed(),
                 each(monster, Score::score),
-                each(monster, Score::save)));
+                each(monster, Score::save),
+                monster.skills()));
     }
 }

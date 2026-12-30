@@ -3,9 +3,9 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.MapId;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.util.List;
 import java.util.Optional;
 

@@ -3,9 +3,12 @@ package io.github.aldepe.taverna.catalogue.domain;
 import io.github.aldepe.taverna.catalogue.domain.Equipment.Fact;
 import io.github.aldepe.taverna.rulebook.Armor;
 import io.github.aldepe.taverna.rulebook.Armor.ArmorKind;
+import io.github.aldepe.taverna.rulebook.Skill;
 import io.github.aldepe.taverna.rulebook.Weapon;
 import io.github.aldepe.taverna.rulebook.Weapon.Property;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +49,28 @@ final class WrittenFacts {
             EquipmentCategory.MEDIUM_ARMOR, ArmorKind.MEDIUM,
             EquipmentCategory.HEAVY_ARMOR, ArmorKind.HEAVY,
             EquipmentCategory.SHIELD, ArmorKind.SHIELD);
+
+    private static final Pattern SKILL = Pattern.compile("([\\p{L} ]+?) ([+-]\\d+)");
+
+    private static final Map<String, Skill> SKILLS = Map.ofEntries(
+            Map.entry("acrobacias", Skill.ACROBATICS),
+            Map.entry("conocimiento arcano", Skill.ARCANA),
+            Map.entry("atletismo", Skill.ATHLETICS),
+            Map.entry("engaño", Skill.DECEPTION),
+            Map.entry("historia", Skill.HISTORY),
+            Map.entry("interpretación", Skill.PERFORMANCE),
+            Map.entry("intimidación", Skill.INTIMIDATION),
+            Map.entry("investigación", Skill.INVESTIGATION),
+            Map.entry("juego de manos", Skill.SLEIGHT_OF_HAND),
+            Map.entry("medicina", Skill.MEDICINE),
+            Map.entry("naturaleza", Skill.NATURE),
+            Map.entry("percepción", Skill.PERCEPTION),
+            Map.entry("perspicacia", Skill.INSIGHT),
+            Map.entry("persuasión", Skill.PERSUASION),
+            Map.entry("religión", Skill.RELIGION),
+            Map.entry("sigilo", Skill.STEALTH),
+            Map.entry("supervivencia", Skill.SURVIVAL),
+            Map.entry("trato con animales", Skill.ANIMAL_HANDLING));
 
     private WrittenFacts() {}
 
@@ -120,6 +145,16 @@ final class WrittenFacts {
                 .map(MatchResult::group)
                 .map(Integer::parseInt)
                 .orElse(0);
+    }
+
+    /** From "Percepción +5, Sigilo +7". */
+    static Map<Skill, Integer> skills(String text) {
+        var some = new EnumMap<Skill, Integer>(Skill.class);
+        SKILL.matcher(text)
+                .results()
+                .forEach(found -> Optional.ofNullable(SKILLS.get(found.group(1).toLowerCase(Locale.ROOT)))
+                        .ifPresent(skill -> some.put(skill, Integer.parseInt(found.group(2)))));
+        return some;
     }
 
     /** What is not a weight, such as "variable", weighs nothing. */
