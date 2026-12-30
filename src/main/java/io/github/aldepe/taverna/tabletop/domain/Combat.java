@@ -70,7 +70,7 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
     }
 
     /**
-     * The monsters roll at once, and the ones that are like another roll with it. The characters wait for their player.
+     * The monsters roll at once, and the ones that are like another roll with it. Whoever has a player waits for them.
      * Whoever was already here stays as they are.
      */
     public Combat joinedBy(List<Token> tokens, IntSupplier die) {
@@ -85,7 +85,7 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
     }
 
     private Optional<Integer> initiativeAtTheDoor(Creature creature, IntSupplier die) {
-        if (creature.isCharacter()) {
+        if (creature.look().owner().isPresent()) {
             return Optional.empty();
         }
         return fighters.stream()
