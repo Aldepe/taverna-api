@@ -24,7 +24,7 @@ And after hitting somebody:
 ## Decision
 
 - There is a module for the dice, `dice`. It understands formulas such as `2d20kh1+5`, throws them with a secure generator, keeps them, and knows who can see each roll.
-- A roll can be for **everybody**, only for the **DM**, or **blind**: the player rolls, everybody sees that they have, and only the DM knows what came out. The number does not travel to anybody else.
+- A roll can be for **everybody**, only for the **DM**, or **blind**: the player rolls and sees that they have, but only the DM knows what came out. The number does not travel to anybody else.
 - With a sheet, the web only says what it wants to roll, "Stealth" or "the longsword", and the server puts the number. For a monster, the numbers are inside of a text, so it is the DM who sends them.
 - **An attack against somebody says if it hits**, and never the armour class. The damage waits for the DM. It is one more blow of the combat (0011), so it can be undone.
 - Whoever has dice on their own table can say what they show. It is written that they were real ones.
