@@ -1,6 +1,5 @@
 package io.github.aldepe.taverna.catalogue.infrastructure.source;
 
-import io.github.aldepe.taverna.catalogue.domain.Ability;
 import io.github.aldepe.taverna.catalogue.domain.Challenge;
 import io.github.aldepe.taverna.catalogue.domain.Feature;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
@@ -13,6 +12,7 @@ import io.github.aldepe.taverna.catalogue.domain.MonsterType;
 import io.github.aldepe.taverna.catalogue.domain.Score;
 import io.github.aldepe.taverna.catalogue.domain.Uses;
 import io.github.aldepe.taverna.catalogue.domain.UsesPer;
+import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
 import java.util.EnumMap;

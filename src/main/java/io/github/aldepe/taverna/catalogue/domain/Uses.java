@@ -23,7 +23,7 @@ public record Uses(UsesPer per, int times, Optional<Integer> timesInLair, Option
                 || (per == UsesPer.RECHARGE) != from.isPresent()
                 || from.filter(least -> least < 2 || least > SIDES).isPresent();
         if (isWrong) {
-            throw new RefusedException(CatalogueProblem.MONSTER_NOT_VALID);
+            throw new RefusedException(CatalogueProblem.ENTRY_NOT_VALID);
         }
     }
 

@@ -1,0 +1,80 @@
+[
+  {
+    "key": "toh_shelf-folk",
+    "name": "Shelf Folk",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "subspecies_of": null,
+    "desc": "They live among the jars.",
+    "traits": [
+      {
+        "name": "Ability Score Increase",
+        "desc": "Your Dexterity score increases by 2, and you can choose to increase either your Wisdom or Charisma score by 1."
+      },
+      {
+        "name": "Age",
+        "desc": "They get old."
+      },
+      {
+        "name": "Size",
+        "desc": "They are short. Your size is Small."
+      },
+      {
+        "name": "Speed",
+        "desc": "Your base walking speed is 25 feet."
+      },
+      {
+        "name": "Superior Darkvision",
+        "desc": "You can see in dim light within 120 feet of you."
+      },
+      {
+        "name": "Subrace",
+        "desc": "There are two kinds."
+      }
+    ]
+  },
+  {
+    "key": "toh_top-shelf",
+    "name": "Top Shelf",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "subspecies_of": "toh_shelf-folk",
+    "desc": "",
+    "traits": [
+      {
+        "name": "Ability Score Increase",
+        "desc": "Your Charisma score increases by 1."
+      },
+      {
+        "name": "Good View",
+        "desc": "You have proficiency in one of the following skills of your choice: Insight, Nature, or Perception."
+      }
+    ]
+  },
+  {
+    "key": "toh_bottom-shelf",
+    "name": "Bottom Shelf",
+    "document": {
+      "key": "toh",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "subspecies_of": "toh_shelf-folk",
+    "desc": "",
+    "traits": [
+      {
+        "name": "Dusty",
+        "desc": "You have resistance to poison damage."
+      }
+    ]
+  }
+]

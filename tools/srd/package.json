@@ -5,6 +5,7 @@
   "description": "Reads the official document with the rules in Spanish and writes the files of the catalogue",
   "scripts": {
     "extract": "node extract.mjs",
+    "extract:2014": "node extract-2014.mjs",
     "check": "node check.mjs"
   },
   "dependencies": {

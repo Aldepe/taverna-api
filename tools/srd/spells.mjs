@@ -1,3 +1,4 @@
+import { deedOf } from './deeds.mjs';
 import { readLines } from './lines.mjs';
 import { known } from './names.mjs';
 import { plain, prose, tidy } from './text.mjs';
@@ -64,14 +65,17 @@ export async function readSpells(file) {
 function toSpell({ name, page, lines }) {
     const start = lines.findIndex(isField);
     const { fields, end } = fieldsOf(lines, start);
+    const kind = kindOf(plain(lines.slice(0, start).filter(isItalic)));
+    const text = prose(lines.slice(end));
     return {
         ...known('spells', name),
         page,
-        ...kindOf(plain(lines.slice(0, start).filter(isItalic))),
+        ...kind,
         ...fields,
         ritual: /\britual\b/.test(fields.castingTime),
         concentration: fields.duration.startsWith('Concentración'),
-        text: prose(lines.slice(end)),
+        text,
+        ...deedOf(name, text, kind.level),
     };
 }
 

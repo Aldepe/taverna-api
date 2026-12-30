@@ -12,7 +12,7 @@ public record Feature(String name, Optional<Uses> uses, String text) {
 
     public Feature {
         Objects.requireNonNull(uses, "uses");
-        name = Texts.name(name, MAX_NAME_LENGTH, CatalogueProblem.MONSTER_NOT_VALID);
+        name = Texts.name(name, MAX_NAME_LENGTH, CatalogueProblem.ENTRY_NOT_VALID);
         text = Texts.paragraphs(text, MAX_TEXT_LENGTH, CatalogueProblem.TEXT_TOO_LONG);
     }
 }

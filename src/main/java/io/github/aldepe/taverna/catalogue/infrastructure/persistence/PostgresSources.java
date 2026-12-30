@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.catalogue.infrastructure.persistence;
 
 import io.github.aldepe.taverna.catalogue.application.SourceRepositoryPort;
 import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceId;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceStatus;
 import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
@@ -27,16 +28,17 @@ class PostgresSources implements SourceRepositoryPort {
 
     @Override
     public List<SourceState> all() {
-        return database.sql("select * from catalogue_source order by source")
+        return database.sql("select * from catalogue_source order by source, book")
                 .query((row, number) -> toState(row))
                 .list();
     }
 
     /** Whoever asks for it to change it goes first, and the others wait. */
     @Override
-    public Optional<SourceState> find(EntrySource source) {
-        return database.sql("select * from catalogue_source where source = :source for update")
-                .param("source", source.name())
+    public Optional<SourceState> find(SourceId source) {
+        return database.sql("select * from catalogue_source where source = :source and book = :book for update")
+                .param("source", source.source().name())
+                .param("book", source.book())
                 .query((row, number) -> toState(row))
                 .optional();
     }
@@ -45,14 +47,15 @@ class PostgresSources implements SourceRepositoryPort {
     public void save(SourceState state) {
         database.sql("""
                         insert into catalogue_source
-                            (source, edition, state, began_at, ended_at, succeeded_at, added, problem)
-                        values (:source, :edition, :state, :beganAt, :endedAt, :succeededAt, :added, :trouble)
-                        on conflict (source) do update set
+                            (source, book, edition, state, began_at, ended_at, succeeded_at, added, problem)
+                        values (:source, :book, :edition, :state, :beganAt, :endedAt, :succeededAt, :added, :trouble)
+                        on conflict (source, book) do update set
                             edition = excluded.edition, state = excluded.state, began_at = excluded.began_at,
                             ended_at = excluded.ended_at, succeeded_at = excluded.succeeded_at,
                             added = excluded.added, problem = excluded.problem
                         """)
-                .param("source", state.source().name())
+                .param("source", state.source().source().name())
+                .param("book", state.source().book())
                 .param("edition", state.edition())
                 .param("state", state.state().name())
                 .param("beganAt", state.beganAt().atOffset(ZoneOffset.UTC))
@@ -69,7 +72,7 @@ class PostgresSources implements SourceRepositoryPort {
 
     private static SourceState toState(ResultSet row) throws SQLException {
         return new SourceState(
-                EntrySource.valueOf(row.getString("source")),
+                new SourceId(EntrySource.valueOf(row.getString("source")), row.getString("book")),
                 row.getString("edition"),
                 SourceStatus.valueOf(row.getString("state")),
                 row.getObject("began_at", OffsetDateTime.class).toInstant(),

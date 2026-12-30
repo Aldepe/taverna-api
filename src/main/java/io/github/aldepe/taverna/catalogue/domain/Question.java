@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.catalogue.domain;
 
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
+import io.github.aldepe.taverna.rulebook.CharacterClass;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,6 +16,8 @@ public record Question(
         Optional<Double> to,
         Optional<Rarity> rarity,
         Optional<CharacterClass> forClass,
+        Optional<EntryLanguage> language,
+        Optional<String> ruleset,
         boolean onlyOwn,
         int limit) {
 
@@ -27,20 +31,8 @@ public record Question(
         Objects.requireNonNull(to, "to");
         Objects.requireNonNull(rarity, "rarity");
         Objects.requireNonNull(forClass, "forClass");
+        Objects.requireNonNull(language, "language");
+        Objects.requireNonNull(ruleset, "ruleset");
         limit = Math.clamp(limit, 1, MOST);
-    }
-
-    /** All of them of a kind. */
-    public static Question everything(EntryKind kind) {
-        return new Question(
-                List.of(),
-                Set.of(kind),
-                Set.of(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                false,
-                MOST);
     }
 }

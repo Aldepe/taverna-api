@@ -36,6 +36,7 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
 
     private final BlockingQueue<Frame> replies = new LinkedBlockingQueue<>();
     private final BlockingQueue<JsonNode> news = new LinkedBlockingQueue<>();
+    private final BlockingQueue<JsonNode> characters = new LinkedBlockingQueue<>();
     private final BlockingQueue<JsonNode> answers = new LinkedBlockingQueue<>();
     private final CompletableFuture<Integer> closed = new CompletableFuture<>();
     /** Every word that has got to this device. */
@@ -145,6 +146,13 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
         return message;
     }
 
+    /** The next thing that it hears about a character. It is apart too, because it comes besides what happens on a map. */
+    public JsonNode hearsOfACharacter() throws Exception {
+        var message = characters.poll(PATIENCE, TimeUnit.SECONDS);
+        assertThat(message).as("something about a character").isNotNull();
+        return message;
+    }
+
     /** Waits for the list of people that has these ones here, because it can come several times. */
     public void seesHere(String... names) throws Exception {
         List<String> here;
@@ -210,6 +218,13 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
         closed.completeExceptionally(error);
     }
 
+    private BlockingQueue<JsonNode> queueOf(String subscription, JsonNode message) {
+        if (!subscription.equals("news")) {
+            return answers;
+        }
+        return message.get("type").asString().startsWith("CHARACTER") ? characters : news;
+    }
+
     private void receive(String text) {
         if (text.isBlank()) {
             // Only a heartbeat.
@@ -224,7 +239,8 @@ public final class Device implements AutoCloseable, WebSocket.Listener {
         if (!lines[0].equals("MESSAGE")) {
             replies.add(new Frame(lines[0], headers, parts[1]));
         } else {
-            (headers.get("subscription").equals("news") ? news : answers).add(JSON.readTree(parts[1]));
+            var message = JSON.readTree(parts[1]);
+            queueOf(headers.get("subscription"), message).add(message);
         }
     }
 }

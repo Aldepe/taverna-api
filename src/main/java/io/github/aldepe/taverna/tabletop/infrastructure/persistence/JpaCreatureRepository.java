@@ -2,9 +2,9 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.tabletop.application.CreatureRepositoryPort;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +28,7 @@ class JpaCreatureRepository implements CreatureRepositoryPort {
 
     @Override
     public List<Creature> charactersIn(CampaignId campaign) {
-        return toCreatures(creatures.findByCampaignIdAndOwnerIdIsNotNullOrderByNameAscIdAsc(campaign.value()));
+        return toCreatures(creatures.findCharacters(campaign.value()));
     }
 
     @Override

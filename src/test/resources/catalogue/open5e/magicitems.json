@@ -1,0 +1,46 @@
+[
+  {
+    "key": "vom_bottomless-mug",
+    "name": "Bottomless Mug",
+    "document": {
+      "key": "vom",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "desc": "It is **never** empty.\n\n| d4 | Drink |\n|---|---|\n| 1 | Water |\n| 2 | Cider |",
+    "category": {
+      "key": "wondrous-item"
+    },
+    "rarity": {
+      "key": "very-rare"
+    },
+    "weapon": null,
+    "armor": null,
+    "requires_attunement": true,
+    "attunement_detail": "by a bard"
+  },
+  {
+    "key": "vom_the-last-word",
+    "name": "The Last Word",
+    "document": {
+      "key": "vom",
+      "gamesystem": {
+        "key": "5e-2014"
+      }
+    },
+    "desc": "It always has it.",
+    "category": {
+      "key": "weapon"
+    },
+    "rarity": {
+      "key": "rare"
+    },
+    "weapon": {
+      "name": "Longsword"
+    },
+    "armor": null,
+    "requires_attunement": false,
+    "attunement_detail": null
+  }
+]

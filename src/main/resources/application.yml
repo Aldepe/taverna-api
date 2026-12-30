@@ -70,6 +70,8 @@ taverna:
   catalogue:
     # Where to look for what is not in the Spanish document yet. Empty, to never ask anybody.
     public-api: ${TAVERNA_PUBLIC_API:https://www.dnd5eapi.co}
+    # Where the books with an open licence are, for the DMs who want some. Empty, to not have any.
+    open-books: ${TAVERNA_OPEN_BOOKS:https://api.open5e.com}
 
 # The API documentation is only for development.
 springdoc:

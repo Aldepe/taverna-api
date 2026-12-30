@@ -57,16 +57,18 @@ class CatalogueApiTest {
 
     @Test
     void theWholeDocumentIsHereFromTheStart() throws Exception {
-        var howMany = Map.of("MONSTER", 331, "SPELL", 339, "EQUIPMENT", 157, "MAGIC_ITEM", 258, "RULE", 308);
+        var howMany = Map.of("MONSTER", 337, "SPELL", 339, "EQUIPMENT", 157, "MAGIC_ITEM", 258, "RULE", 308);
         for (var kind : howMany.entrySet()) {
             look(table.dm(), "kinds=" + kind.getKey()).andExpect(jsonPath("$", hasSize(kind.getValue())));
         }
         table.dm()
                 .get(campaign + "/catalogue/sources")
-                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].source").value("SRD"))
                 .andExpect(jsonPath("$[0].state").value("DONE"))
-                .andExpect(jsonPath("$[0].added").value(1393));
+                .andExpect(jsonPath("$[0].added").value(1447))
+                .andExpect(jsonPath("$[1].source").value("SRD_2014"))
+                .andExpect(jsonPath("$[1].added").value(8));
     }
 
     @Test
@@ -106,6 +108,40 @@ class CatalogueApiTest {
                 .andExpect(jsonPath("$[0].name").value("Cobertura"));
         look(table.player(), "kinds=RULE&text=aguantar la respiración")
                 .andExpect(jsonPath("$[*].name", hasItem("Asfixia")));
+    }
+
+    @Test
+    void whatACharacterIsMadeOfIsForEverybody() throws Exception {
+        look(table.player(), "kinds=CLASS")
+                .andExpect(jsonPath("$", hasSize(12)))
+                .andExpect(jsonPath("$[?(@.name == 'Paladín')].heroClass.die", contains(10)))
+                .andExpect(jsonPath("$[?(@.name == 'Paladín')].ruleset", contains("2024")));
+        look(table.player(), "kinds=SPECIES,BACKGROUND").andExpect(jsonPath("$", hasSize(15)));
+        look(table.player(), "kinds=SPECIES&ruleset=2014")
+                .andExpect(jsonPath("$[*].name", contains("Semielfo", "Semiorco")));
+        look(table.player(), "kinds=FEAT&categories=ORIGIN").andExpect(jsonPath("$[*].name", hasItem("Alerta")));
+
+        var paladin = idOf(table.player(), "kinds=CLASS&text=paladin");
+        look(table.player(), "kinds=SUBCLASS&categories=" + paladin)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].subclass.class").value(paladin));
+        table.player()
+                .get(campaign + "/catalogue/" + paladin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heroClass.multiclass.weapons", contains("MARTIAL")))
+                .andExpect(jsonPath("$.heroClass.columns.channel", hasSize(20)))
+                .andExpect(jsonPath("$.heroClass.subclassLevels", contains(3, 7, 15, 20)))
+                .andExpect(jsonPath("$.heroClass.features[0].key").value("imponer-las-manos"))
+                .andExpect(jsonPath("$.heroClass.features[0].changes[0].amount.perLevel")
+                        .value(5))
+                .andExpect(jsonPath("$.monster").doesNotExist());
+    }
+
+    @Test
+    void theListsCanBeOnlyOfTheNewRulesAndInSpanish() throws Exception {
+        look(table.player(), "kinds=SPELL&language=SPANISH&ruleset=2024").andExpect(jsonPath("$", hasSize(339)));
+        look(table.player(), "kinds=SPELL&language=ENGLISH").andExpect(jsonPath("$", hasSize(0)));
+        look(table.player(), "kinds=SPELL&ruleset=2014").andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
@@ -231,7 +267,7 @@ class CatalogueApiTest {
         table.dm()
                 .put(campaign + "/monsters/" + original, change)
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.reason").value("NOT_YOUR_MONSTER"));
+                .andExpect(jsonPath("$.reason").value("ENTRY_NOT_YOURS"));
         table.dm().delete(campaign + "/monsters/" + original).andExpect(status().isForbidden());
         table.dm()
                 .post(campaign + "/monsters", aCopyWith(UUID.fromString(original), "Otro", Map.of()))
@@ -276,7 +312,7 @@ class CatalogueApiTest {
             table.dm()
                     .post(campaign + "/monsters", aCopyWith(UUID.randomUUID(), "Imposible", wrong))
                     .andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.reason").value("MONSTER_NOT_VALID"));
+                    .andExpect(jsonPath("$.reason").value("ENTRY_NOT_VALID"));
         }
         for (var wrong : List.<Map<String, Object>>of(
                 Map.of("type", "SMURF"),

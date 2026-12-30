@@ -75,7 +75,7 @@ public class ShowEntry {
     private static PageKind kindOf(Card card) {
         return switch (card.kind()) {
             case MONSTER -> PageKind.CREATURE;
-            case SPELL, RULE -> PageKind.LORE;
+            case SPELL, RULE, CLASS, SUBCLASS, SPECIES, BACKGROUND, FEAT -> PageKind.LORE;
             case EQUIPMENT, MAGIC_ITEM -> PageKind.ITEM;
         };
     }

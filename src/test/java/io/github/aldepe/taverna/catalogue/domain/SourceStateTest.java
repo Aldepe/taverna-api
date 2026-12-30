@@ -17,7 +17,7 @@ class SourceStateTest {
 
     @Test
     void theApiIsNotAskedTwiceInARow() {
-        var state = SourceState.beginning(EntrySource.PUBLIC_API, MONDAY);
+        var state = SourceState.beginning(SourceId.of(EntrySource.PUBLIC_API), MONDAY);
         assertThat(state.canBegin(after(Duration.ofHours(1))))
                 .as("while it is running")
                 .isFalse();
@@ -29,7 +29,7 @@ class SourceStateTest {
 
     @Test
     void theDocumentIsAtHandAndDoesNotHaveToWait() {
-        var failed = SourceState.beginning(EntrySource.SRD, MONDAY)
+        var failed = SourceState.beginning(SourceId.of(EntrySource.SRD), MONDAY)
                 .failed(after(Duration.ofSeconds(1)), SourceTrouble.INTERRUPTED);
 
         assertThat(failed.canBegin(after(Duration.ofSeconds(2)))).isTrue();
@@ -37,7 +37,8 @@ class SourceStateTest {
 
     @Test
     void itIsOldAfterAWeek() {
-        var done = SourceState.beginning(EntrySource.PUBLIC_API, MONDAY).done(MONDAY, "", 0);
+        var done = SourceState.beginning(SourceId.of(EntrySource.PUBLIC_API), MONDAY)
+                .done(MONDAY, "", 0);
 
         assertThat(done.isOld(after(Duration.ofDays(6)))).isFalse();
         assertThat(done.isOld(after(Duration.ofDays(8)))).isTrue();
@@ -45,7 +46,7 @@ class SourceStateTest {
 
     @Test
     void whenItFailsItTriesAgainTheNextDayAndRemembersWhenItWorked() {
-        var failed = SourceState.beginning(EntrySource.PUBLIC_API, MONDAY)
+        var failed = SourceState.beginning(SourceId.of(EntrySource.PUBLIC_API), MONDAY)
                 .done(MONDAY, "one", 3)
                 .again(after(Duration.ofDays(8)))
                 .failed(after(Duration.ofDays(8)), SourceTrouble.UNREACHABLE);

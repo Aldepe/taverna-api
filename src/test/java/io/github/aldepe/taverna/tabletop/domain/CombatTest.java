@@ -52,6 +52,14 @@ class CombatTest {
     }
 
     @Test
+    void whoeverHasASheetButNoPlayerRollsAtOnceToo() {
+        var creature = Creatures.monster(campaign, "Téa", 38, 1);
+        var tea = Creatures.on(map, creature.outOfItsSheet(creature.look(), 38, creature.stats()), false);
+
+        assertThat(order(combat(dice(9), tea, aldric))).containsExactly("Téa 10", "Sir Aldric ?");
+    }
+
+    @Test
     void aStrongerGoblinIsNotLikeTheOthers() {
         var combat = combat(dice(10, 11), goblin1, monster("Trasgo 2", 3, false));
 

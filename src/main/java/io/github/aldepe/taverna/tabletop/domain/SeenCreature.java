@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.domain;
 
+import io.github.aldepe.taverna.shared.CreatureId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -10,6 +11,7 @@ public record SeenCreature(
         Look look,
         Optional<HealthSeen> health,
         boolean fallen,
+        boolean hasSheet,
         List<State> states,
         Optional<Sheet> sheet) {
 

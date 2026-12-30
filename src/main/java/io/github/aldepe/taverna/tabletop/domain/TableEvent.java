@@ -3,6 +3,8 @@ package io.github.aldepe.taverna.tabletop.domain;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.Viewer;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CombatSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.SeenBlow;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
@@ -31,6 +33,40 @@ public sealed interface TableEvent {
         @Override
         public Optional<TableChanged> seenBy(Viewer viewer) {
             return Optional.of(this);
+        }
+    }
+
+    /**
+     * Something is different in one of the characters, who are in the campaign also when they are on no map. Without a
+     * before it is new, and without an after it is not one of them any more.
+     */
+    record CharacterChanged(
+            CampaignId campaign, long stamp, Optional<Creature> before, Optional<Creature> after, HealthRules rules)
+            implements TableEvent {
+
+        @Override
+        public Optional<TableNews> seenBy(Viewer viewer) {
+            var old = before.map(it -> it.seenBy(viewer, rules));
+            var now = after.map(it -> it.seenBy(viewer, rules));
+            if (now.equals(old)) {
+                return Optional.empty();
+            }
+            return now.<TableNews>map(it -> new CharacterSeen(stamp, it))
+                    .or(() -> old.map(it -> new CharacterGone(stamp, it.id())));
+        }
+    }
+
+    /** The DM lets the players know more about the health of their companions, or less. */
+    record CharacterRulesChanged(
+            CampaignId campaign, long stamp, Creature character, HealthRules before, HealthRules rules)
+            implements TableEvent {
+
+        @Override
+        public Optional<TableNews> seenBy(Viewer viewer) {
+            var seen = character.seenBy(viewer, rules);
+            return seen.equals(character.seenBy(viewer, before))
+                    ? Optional.empty()
+                    : Optional.of(new CharacterSeen(stamp, seen));
         }
     }
 

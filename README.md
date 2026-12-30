@@ -2,7 +2,7 @@
 
 Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs on your own PC. It keeps the data, decides who can see and do what, and gives the web to the browser. The web has its own repository, `taverna-web`.
 
-**Where it is now:** accounts, campaigns, the story, the table, the combat, and the monsters with their encounters. Everybody has an account, and a DM creates campaigns and invites the players with a link. The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The rules come with it, in Spanish: 331 monsters, 339 spells, 415 things and everything else that the free document has. The DM prepares an encounter with them, and at the table each enemy already has its numbers. The character sheets come later.
+**Where it is now:** accounts, campaigns, the story, the table, the combat, the monsters with their encounters, the character sheets and the dice. Everybody has an account, and a DM creates campaigns and invites the players with a link. The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The rules come with it, in Spanish: 331 monsters, 339 spells, 415 things, the 12 classes and everything else that the free document has. The DM prepares an encounter with them, and at the table each enemy already has its numbers. The players create their characters step by step, and the server works out their sheets and throws the dice for everybody. The map of the world, and who knows whom, come later.
 
 ## Play with it
 
@@ -56,11 +56,16 @@ With `LOCAL_NETWORK=true`, `start.bat` says which address the others have to ope
 
 Do it only at home. Inside the network everything travels without encryption, passwords included, so somebody in the same Wi-Fi of a bar or a hotel could read it. Windows may ask whether Java can accept connections, and only the private networks are needed. If it does not ask, Java already had permission, maybe for the public ones too.
 
-### The monsters and the rules
+### The monsters, the classes and the rules
 
-They come from the System Reference Document 5.2.1, the part of D&D that Wizards of the Coast lets anybody use, and they are kept in your own database. So all of it works without Internet. The beholder and some others are not in it, because they are not free, but a DM can write their own monsters, from nothing or from another one.
+They come from the System Reference Document 5.2.1, the part of D&D that Wizards of the Coast lets anybody use, and they are kept in your own database. So all of it works without Internet. The six monsters and the two species that were only in the document of 2014 are there too.
 
-Once a week, Taverna looks at whether the [public API](https://www.dnd5eapi.co) has something that is not in the document. What it finds arrives in English. It only asks for that, and says nothing about you. With the variable `TAVERNA_PUBLIC_API` it can ask another server that works in the same way. [Decision 0016](docs/decisions/0016-the-catalogue-is-already-here-and-in-spanish.md) explains why there are two sources.
+The beholder, most of the subclasses and some others are not in it, because they are not free. There are two ways to have more:
+
+- **What you have in your own books.** A DM can write their own monsters, subclasses, species, backgrounds, feats, spells and things, or paste their text, and Taverna cuts it into features with their levels. It stays in your database.
+- **The books of other publishers that are open.** There are 18 of them, in English, and each DM adds the ones that they want. They come from [Open5e](https://open5e.com) the first time, and after that they are here.
+
+Once a week, Taverna looks at whether the [public API](https://www.dnd5eapi.co) has something that is not in the document. What it finds arrives in English. It only asks for that, and says nothing about you. With the variables `TAVERNA_PUBLIC_API` and `TAVERNA_OPEN_BOOKS` it can ask other servers that work in the same way. [Decision 0016](docs/decisions/0016-the-catalogue-is-already-here-and-in-spanish.md) explains why there are two sources, and [0022](docs/decisions/0022-open-books-and-books-of-your-own.md) where the other books come from.
 
 ### When something goes wrong
 
@@ -86,7 +91,7 @@ To debug from an editor, run `TavernaApplication` with the profile `dev`.
 | `./mvnw test -Dtest=ApiContractTest -Dcontract.update=true` | Accepts a change in the API and writes it to `docs/openapi.json` |
 | `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks and stops a separate copy of everything, in about a minute |
 
-What happens on the map travels through a WebSocket, at `/api/v1/live`. Its commands and messages are in the contract too. [Decision 0008](docs/decisions/0008-the-table-is-live.md) explains how it works, [0011](docs/decisions/0011-the-combat-is-part-of-the-table.md) what a combat adds, and [0014](docs/decisions/0014-the-players-get-what-has-been-shown.md) what each player gets from the story.
+What happens on the map travels through a WebSocket, at `/api/v1/live`. Its commands and messages are in the contract too. [Decision 0008](docs/decisions/0008-the-table-is-live.md) explains how it works, [0011](docs/decisions/0011-the-combat-is-part-of-the-table.md) what a combat adds, [0014](docs/decisions/0014-the-players-get-what-has-been-shown.md) what each player gets from the story, and [0021](docs/decisions/0021-the-server-throws-the-dice.md) who sees each roll.
 
 ### How the code is organised
 
@@ -108,6 +113,9 @@ campaigns/
 | `story` | What the DM writes and what the players have been shown of it: the pages, the scene that is on the screen, the sessions, the notes of each one and the search |
 | `catalogue` | The monsters, the spells, the things and the rules, where they come from, and the monsters that each DM writes |
 | `encounters` | Who is waiting in each encounter, for how many characters, and how they get to the map |
+| `heroes` | The character sheets: what each player has chosen, the numbers that come from it, what they have spent, the forms, the companions and the loot |
+| `dice` | Throws the dice, keeps what has come out and knows who can see it |
+| `rulebook` | The words that the rules are written with: abilities, changes, choices and formulas. Any module can use it |
 | `live` | The connection with whoever has a campaign open: who is there, and what has to be told to each one |
 | `status` | Says which version is running and since when |
 | `platform` | What every module needs from Spring: security, errors, transactions and giving the web to the browser |
@@ -124,3 +132,7 @@ The reasons behind all this are in [docs/decisions](docs/decisions), and the way
 The files of the catalogue are in `src/main/resources/catalogue`, and the tool that wrote them in [tools/srd](tools/srd):
 
 > This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+> This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+The texts are divided into sheets, and some misprints are corrected. Nothing of the open books is in this repository: only which ones there are, and what they do not say about their own classes.

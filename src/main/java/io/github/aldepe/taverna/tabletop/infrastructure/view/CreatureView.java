@@ -5,9 +5,10 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.platform.EmblemView;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
-import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.SeenCreature;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
@@ -47,6 +48,9 @@ public record CreatureView(
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "Without any points left. Everybody can tell")
         boolean fallen,
 
+        @Schema(description = "It is a character with a whole sheet, and its numbers come from there")
+        Boolean hasSheet,
+
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 15)
         List<@NotNull @Valid StateView> states,
 
@@ -62,6 +66,7 @@ public record CreatureView(
                 seen.look().owner().map(AccountId::value).orElse(null),
                 seen.health().map(HealthView::of).orElse(null),
                 seen.fallen(),
+                seen.hasSheet() ? true : null,
                 seen.states().stream().map(StateView::of).toList(),
                 seen.sheet().map(SheetView::of).orElse(null));
     }
@@ -79,6 +84,7 @@ public record CreatureView(
                 secrets.map(SheetView.SecretsView::notes).orElse(""),
                 secrets.map(SheetView.SecretsView::shown),
                 secrets.map(SheetView.SecretsView::nature).map(NatureView::toNature),
+                Bond.NONE,
                 0);
     }
 

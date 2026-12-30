@@ -3,15 +3,17 @@ package io.github.aldepe.taverna.tabletop.application;
 import io.github.aldepe.taverna.campaigns.CampaignSeats;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.Helper;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.Viewer;
+import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
-import io.github.aldepe.taverna.tabletop.domain.TokenId;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.function.UnaryOperator;
@@ -24,6 +26,7 @@ final class Desk {
     private final GameTableRepositoryPort tables;
     private final BattleMapRepositoryPort maps;
     private final TokenRepositoryPort tokens;
+    private final CreatureRepositoryPort creatures;
     private final Clock clock;
 
     Desk(
@@ -31,11 +34,13 @@ final class Desk {
             GameTableRepositoryPort tables,
             BattleMapRepositoryPort maps,
             TokenRepositoryPort tokens,
+            CreatureRepositoryPort creatures,
             Clock clock) {
         this.seats = seats;
         this.tables = tables;
         this.maps = maps;
         this.tokens = tokens;
+        this.creatures = creatures;
         this.clock = clock;
     }
 
@@ -51,6 +56,11 @@ final class Desk {
     /** To change something. In each campaign the changes wait for each other, so they have an order. */
     Turn turnOf(CampaignId campaign, AccountId who) {
         return new Turn(member(campaign, who), tables.hold(campaign));
+    }
+
+    /** The changes wait from now on, before knowing what they are going to be. */
+    void hold(CampaignId campaign) {
+        tables.hold(campaign);
     }
 
     Turn turnOfDm(CampaignId campaign, AccountId who) {
@@ -118,6 +128,15 @@ final class Desk {
                 throw new RefusedException(TabletopProblem.NOT_YOUR_TOKEN);
             }
             return token;
+        }
+
+        /** One of the characters, wherever it is. For whoever does not play with it, it does not exist. */
+        Creature ownCharacter(CreatureId id) {
+            return creatures
+                    .find(id)
+                    .filter(it -> it.campaign().equals(table.campaign()) && it.isCharacter())
+                    .filter(it -> viewer.dm() || it.belongsTo(viewer.account()))
+                    .orElseThrow(() -> new RefusedException(TabletopProblem.CHARACTER_NOT_FOUND));
         }
 
         /**

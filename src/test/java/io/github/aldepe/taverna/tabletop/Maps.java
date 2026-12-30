@@ -46,7 +46,7 @@ public final class Maps {
         return dm.put("/api/v1/campaigns/" + campaign + "/table/map", body);
     }
 
-    static Map<String, Object> creature(String name, UUID owner) {
+    public static Map<String, Object> creature(String name, UUID owner) {
         var creature = new HashMap<String, Object>(
                 Map.of("id", UUID.randomUUID(), "name", name, "size", 1, "fallen", false, "states", List.of()));
         if (owner != null) {
@@ -55,12 +55,12 @@ public final class Maps {
         return creature;
     }
 
-    static Map<String, Object> token(UUID id, Map<String, Object> creature, boolean hidden) {
+    public static Map<String, Object> token(UUID id, Map<String, Object> creature, boolean hidden) {
         return new HashMap<>(Map.of(
                 "type", "PUT_TOKEN", "id", id, "creature", creature, "x", 5, "y", 5, "rotation", 0, "hidden", hidden));
     }
 
-    static Map<String, Object> token(UUID id, String name, UUID owner, boolean hidden) {
+    public static Map<String, Object> token(UUID id, String name, UUID owner, boolean hidden) {
         return token(id, creature(name, owner), hidden);
     }
 }

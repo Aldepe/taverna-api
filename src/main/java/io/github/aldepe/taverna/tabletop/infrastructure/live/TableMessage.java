@@ -16,9 +16,12 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenGone;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenHeld;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
 import io.github.aldepe.taverna.tabletop.domain.TableNews;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CombatSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CombatView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.GridView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.HealthRulesView;
@@ -33,6 +36,8 @@ import java.util.UUID;
 @JsonSubTypes({
     @Type(value = TableMessage.TableChangedMessage.class, name = "TABLE"),
     @Type(value = TableMessage.MapChangedMessage.class, name = "MAP"),
+    @Type(value = TableMessage.CharacterMessage.class, name = "CHARACTER"),
+    @Type(value = TableMessage.CharacterGoneMessage.class, name = "CHARACTER_GONE"),
     @Type(value = TableMessage.TokenMessage.class, name = "TOKEN"),
     @Type(value = TableMessage.TokenGoneMessage.class, name = "TOKEN_GONE"),
     @Type(value = TableMessage.TokenHeldMessage.class, name = "TOKEN_HELD"),
@@ -59,6 +64,8 @@ sealed interface TableMessage {
                         open.map().name(),
                         GridView.of(open.map().grid()),
                         open.map().version());
+            case CharacterSeen(var stamp, var character) -> new CharacterMessage(stamp, CreatureView.of(character));
+            case CharacterGone(var stamp, var character) -> new CharacterGoneMessage(stamp, character.value());
             case TokenSeen(var map, var stamp, var by, var token, var blow) ->
                 new TokenMessage(
                         idOf(map.id()),
@@ -112,6 +119,21 @@ sealed interface TableMessage {
             @Schema(requiredMode = RequiredMode.REQUIRED) String name,
             @Schema(requiredMode = RequiredMode.REQUIRED) GridView grid,
             @Schema(requiredMode = RequiredMode.REQUIRED) int version)
+            implements TableMessage {}
+
+    @Schema(
+            description =
+                    "One of the characters of the campaign, as whoever receives it can see it. If it was not there, it"
+                            + " is new. It comes also when it is on no map")
+    record CharacterMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
+            @Schema(requiredMode = RequiredMode.REQUIRED) CreatureView character)
+            implements TableMessage {}
+
+    @Schema(description = "It has been deleted, or it is not a character any more")
+    record CharacterGoneMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID character)
             implements TableMessage {}
 
     @JsonInclude(Include.NON_NULL)
