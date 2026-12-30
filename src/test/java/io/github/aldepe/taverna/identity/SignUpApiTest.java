@@ -1,7 +1,6 @@
 package io.github.aldepe.taverna.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.emptyString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -171,7 +170,7 @@ class SignUpApiTest {
     private static void request(Browser browser, String email) throws Exception {
         browser.post("/api/v1/sign-ups", Map.of("email", email))
                 .andExpect(status().isAccepted())
-                .andExpect(content().string(emptyString()));
+                .andExpect(content().string("{}"));
     }
 
     private static org.springframework.test.web.servlet.ResultActions create(Browser browser, String secret)

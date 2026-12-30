@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.identity.application;
 
+import static io.github.aldepe.taverna.identity.domain.AccountProblem.EMAIL_TAKEN;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.INVITATION_NEEDED;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.LINK_NOT_VALID;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.PASSWORD_TOO_SHORT;
@@ -12,6 +13,7 @@ import io.github.aldepe.taverna.identity.domain.EmailAddress;
 import io.github.aldepe.taverna.identity.domain.EmailLink;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,7 @@ class CreatingAnAccountTest {
     private final InvitationCheck check = invitations::contains;
 
     private final RequestAccount requestAccount =
-            new RequestAccount(world.accounts, check, world.links, world.mail, world.clock);
+            new RequestAccount(world.accounts, check, world.links, Optional.of(world.mail), world.clock);
     private final CreateAccount createAccount =
             new CreateAccount(world.accounts, check, world.links, world.passwords, world.clock);
 
@@ -58,6 +60,25 @@ class CreatingAnAccountTest {
 
         requestAccount.execute(NEREA, INVITATION, NEAR);
         assertThat(world.mail.sent).containsExactly("create nerea@ejemplo.es invitation");
+    }
+
+    @Test
+    void withoutMailWhoeverAsksGetsTheSecretAtOnce() {
+        var withoutMail = new RequestAccount(world.accounts, check, world.links, Optional.empty(), world.clock);
+        world.accounts.has("jon@ejemplo.es", PASSWORD);
+
+        refused(() -> withoutMail.execute(NEREA, null, NEAR), INVITATION_NEEDED);
+        refused(() -> withoutMail.execute(new EmailAddress("jon@ejemplo.es"), INVITATION, NEAR), EMAIL_TAKEN);
+
+        var secret = withoutMail.execute(NEREA, INVITATION, FAR).orElseThrow();
+        assertThat(createAccount.execute(secret, INVITATION, "Nerea", PASSWORD).email())
+                .isEqualTo(NEREA);
+    }
+
+    @Test
+    void withMailTheSecretOnlyGoesInTheMessage() {
+        assertThat(requestAccount.execute(NEREA, null, NEAR)).isEmpty();
+        assertThat(world.mail.lastSecret).isNotBlank();
     }
 
     @Test
@@ -105,7 +126,7 @@ class CreatingAnAccountTest {
     @Test
     void theLinksForOtherThingsDoNotCreateAccounts() {
         world.accounts.has(NEREA.value(), PASSWORD);
-        new RequestPasswordReset(world.accounts, world.links, world.mail, world.clock).execute(NEREA);
+        new RequestPasswordReset(world.accounts, world.links, Optional.of(world.mail), world.clock).execute(NEREA);
 
         refused(() -> createAccount.execute(world.mail.lastSecret, INVITATION, "Nerea", PASSWORD), LINK_NOT_VALID);
     }

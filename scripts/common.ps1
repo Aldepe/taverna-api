@@ -67,7 +67,7 @@ LOCAL_NETWORK=false
 # Only needed if the players come in through another one, such as a domain of your own: https://taverna.example.com
 PUBLIC_ADDRESS=
 
-# The account that sends the messages. When MAIL_HOST is empty, the next start asks for another one.
+# The account that sends the messages. When MAIL_HOST is empty, Taverna does not send any. mail.bat changes it.
 MAIL_HOST=
 MAIL_PORT=587
 MAIL_USER=
@@ -286,7 +286,7 @@ function Read-Answer([string]$Question, [string]$Usual) {
     if ($Usual) { $Question = "$Question [$Usual]" }
     while ($true) {
         $answer = Read-Host $Question
-        if ($null -eq $answer) { throw 'Taverna needs to ask for a mail account, and nobody can answer here. Open start.bat with a double click.' }
+        if ($null -eq $answer) { throw 'This needs somebody to answer. Open it with a double click.' }
         if ($answer.Trim()) { return $answer.Trim() }
         if ($Usual) { return $Usual }
     }
@@ -333,15 +333,19 @@ function Read-MailAccount([hashtable]$Last) {
     return $mail
 }
 
+# Whether Taverna sends messages. Without them, an invitation is enough to open an account.
+function Test-Mail([hashtable]$Settings) {
+    return [bool]($Settings.MAIL_HOST -and $Settings.MAIL_USER -and $Settings.MAIL_FROM -and (Get-MailPassword))
+}
+
 # Asks for the account that sends the messages, and saves it only after a message has really been sent.
-function Initialize-Mail([hashtable]$Settings) {
-    if ($Settings.MAIL_HOST -and $Settings.MAIL_USER -and $Settings.MAIL_FROM -and (Get-MailPassword)) { return }
+function Request-Mail([hashtable]$Settings) {
     Write-Host ''
-    Write-Host 'Taverna sends a link by email to open an account and to recover a password,'
-    Write-Host 'so it needs an account that can send messages. A free one of Gmail is enough,'
-    Write-Host 'and a new one only for this is better than your own.'
+    Write-Host 'With an account that can send messages, everybody gets a link to open their account and to'
+    Write-Host 'recover their password alone. A free one of Gmail is enough, and a new one only for this is'
+    Write-Host 'better than your own.'
     Write-Host ''
-    $mail = @{ From = ''; Host = ''; User = '' }
+    $mail = @{ From = $Settings.MAIL_FROM; Host = $Settings.MAIL_HOST; User = $Settings.MAIL_USER }
     while ($true) {
         $mail = Read-MailAccount $mail
         Write-Step "Sending a test message to $($mail.From)"
@@ -385,12 +389,16 @@ function Start-Server([hashtable]$Settings) {
         TAVERNA_LOG_DIR        = $LogDir
         TAVERNA_IMAGES_DIR     = $ImagesDir
         TAVERNA_PUBLIC_URL     = Get-PublicAddress $Settings
-        TAVERNA_MAIL_HOST      = $Settings.MAIL_HOST
-        TAVERNA_MAIL_PORT      = $Settings.MAIL_PORT
-        TAVERNA_MAIL_USER      = $Settings.MAIL_USER
-        TAVERNA_MAIL_PASSWORD  = (New-Object Net.NetworkCredential '', (Get-MailPassword)).Password
-        TAVERNA_MAIL_FROM      = $Settings.MAIL_FROM
-        TAVERNA_MAIL_ENCRYPTED = "$(Test-MailEncrypted $Settings.MAIL_HOST)".ToLower()
+    }
+    if (Test-Mail $Settings) {
+        $variables += @{
+            TAVERNA_MAIL_HOST      = $Settings.MAIL_HOST
+            TAVERNA_MAIL_PORT      = $Settings.MAIL_PORT
+            TAVERNA_MAIL_USER      = $Settings.MAIL_USER
+            TAVERNA_MAIL_PASSWORD  = (New-Object Net.NetworkCredential '', (Get-MailPassword)).Password
+            TAVERNA_MAIL_FROM      = $Settings.MAIL_FROM
+            TAVERNA_MAIL_ENCRYPTED = "$(Test-MailEncrypted $Settings.MAIL_HOST)".ToLower()
+        }
     }
     $java = Get-Java
     # Whoever opened this script may have turned Ctrl+C off, and the server would inherit it and never hear Stop-Server.

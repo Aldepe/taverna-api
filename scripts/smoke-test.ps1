@@ -353,6 +353,8 @@ try {
     }
     Assert-That 'and stops again' (Invoke-Script stop).Worked
 
+    # From here on it does not send messages, as when somebody has just installed it.
+    Set-Setting MAIL_HOST ''
     $env:TAVERNA_TAILSCALE = New-Tailscale
     $outside = 'https://taverna.pretend.ts.net'
     $ready = Invoke-Script internet 'on -Yes -NoBrowser'
@@ -360,9 +362,23 @@ try {
     Assert-That 'but it does not open anything until Taverna starts' (-not (Get-Door))
     $open = Invoke-Script start '-NoBrowser'
     Assert-That 'now it starts open to the Internet' ($open.Worked -and $open.Text.Contains($outside) -and (Get-Door) -match "funnel --bg .*http://127\.0\.0\.1:$port$")
-    Assert-That 'the invitations lead there' (Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }).link.StartsWith("$outside/unirse#")
+    $link = (Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }).link
+    Assert-That 'the invitations lead there' $link.StartsWith("$outside/unirse#")
     $visit = (curl.exe --silent --include --max-time 15 --header 'X-Forwarded-For: 203.0.113.7' --header 'X-Forwarded-Proto: https' "http://localhost:$port/api/v1/session") -join "`n"
     Assert-That 'and whoever comes from there only gets cookies with encryption' ($visit -match 'XSRF-TOKEN=[^\n]+Secure' -and $visit -match 'Strict-Transport-Security')
+    $secret = ($link -split '#')[1]
+    $guest = New-Person 'guest@example.com'
+    $first = Invoke-Api $guest POST '/sign-ups' @{ email = $guest.Email; invitation = $secret }
+    Invoke-Api $guest POST '/accounts' @{ secret = $first.secret; invitation = $secret; name = 'Elvira'; password = $guest.Password } | Out-Null
+    Assert-That 'without a mail account, whoever has an invitation gets in at once' (Invoke-Api $guest GET '/session').account.name.Equals('Elvira')
+    $lost = Invoke-Script recover "-NoCopy -Email $($guest.Email.ToUpper())"
+    $new = [guid]::NewGuid().ToString()
+    Assert-That 'and this PC makes a link for a lost password' ($lost.Worked -and $lost.Text -match "$([regex]::Escape($outside))/contrasena#([\w-]{43})\s")
+    Invoke-Api $guest POST '/password-resets/completion' @{ secret = $Matches[1]; password = $new } | Out-Null
+    $again = New-Person $guest.Email
+    Invoke-Api $again POST '/session' @{ email = $guest.Email; password = $new } | Out-Null
+    Assert-That 'which works' (Invoke-Api $again GET '/session').account.name.Equals('Elvira')
+    Assert-That 'and nobody gets one without an account' (-not (Invoke-Script recover "-NoCopy -Email nobody@example.com' or 'a'='a").Worked)
     Assert-That 'stop closes the door too' ((Invoke-Script stop).Worked -and -not (Get-Door))
     Assert-That 'and it can go back to being only for this PC' ((Invoke-Script internet 'off').Worked -and (Get-Settings).INTERNET -eq 'false')
 

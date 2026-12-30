@@ -10,14 +10,19 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.Resource;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
-/** Writes the messages, which are in Spanish like the web. Nothing that a person has typed appears in them. */
+/**
+ * Writes the messages, which are in Spanish like the web. Nothing that a person has typed appears in them. Without an
+ * address to send them from, Taverna does not send any.
+ */
 @Component
+@ConditionalOnExpression("!'${taverna.mail-from:}'.isEmpty()")
 final class SmtpAccountMail implements AccountMailPort {
 
     private static final String IGNORE_IT = "Si no has sido tú, no hagas nada: sin abrir el enlace no pasa nada.";

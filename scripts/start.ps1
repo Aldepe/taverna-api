@@ -13,9 +13,9 @@ Invoke-Main {
 
     Get-Java | Out-Null
     Assert-PortFree $settings.PORT 'PORT'
-    # The questions go first, because what comes next takes a while and does not need anybody.
-    Initialize-Mail $settings
-    $settings = Get-Settings
+    if ($settings.MAIL_HOST -and -not (Test-Mail $settings)) {
+        Write-Hint 'The password of the mail account cannot be read, so Taverna will not send messages. mail.bat asks for it again.'
+    }
     $isOpen = $settings.INTERNET -eq 'true'
     if ($isOpen -and -not (Get-InternetAddress)) {
         Write-Hint 'Tailscale is not ready, so nobody can come in from the Internet. Open internet.bat to see why.'

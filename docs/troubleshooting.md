@@ -22,7 +22,13 @@
 
 **Cause.** With Gmail, changing the password of the account [cancels its app passwords](https://support.google.com/accounts/answer/185833). `taverna.log` says `Refused: MAIL_NOT_SENT` and what the mail server answered.
 
-**Solution.** Create another app password, leave `MAIL_HOST` empty in `config\settings.txt` and start Taverna: it asks for the account again. The accounts, the sessions and the campaigns are not affected.
+**Solution.** Create another app password and write it in `mail.bat`, or tell it to stop sending messages. Then stop Taverna and start it again. The accounts, the sessions and the campaigns are not affected.
+
+## Google does not let me create the app password
+
+**Cause.** It needs the verification in two steps. Google [does not offer it](https://support.google.com/accounts/answer/185833) to the accounts of a company or a school, to the ones that only use security keys for the second step, nor to the ones with Advanced Protection.
+
+**Solution.** Leave it. Taverna works without a mail account: an invitation is enough, and `recover.bat` makes the links for a lost password.
 
 ## The table says that this browser cannot draw the map
 
