@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.identity.infrastructure.rest;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.identity.SignedInAccount;
+import io.github.aldepe.taverna.identity.application.AccountMailPort;
 import io.github.aldepe.taverna.identity.application.NobodyHasAnAccount;
 import io.github.aldepe.taverna.identity.application.ReadAccount;
 import io.github.aldepe.taverna.identity.application.SignIn;
@@ -20,6 +21,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -45,18 +47,21 @@ class SessionController {
     private final NobodyHasAnAccount nobodyHasAnAccount;
     private final BrowserSession sessions;
     private final AccountLimits limits;
+    private final boolean sendsMail;
 
     SessionController(
             SignIn signIn,
             ReadAccount readAccount,
             NobodyHasAnAccount nobodyHasAnAccount,
             BrowserSession sessions,
-            AccountLimits limits) {
+            AccountLimits limits,
+            Optional<AccountMailPort> mail) {
         this.signIn = signIn;
         this.readAccount = readAccount;
         this.nobodyHasAnAccount = nobodyHasAnAccount;
         this.sessions = sessions;
         this.limits = limits;
+        this.sendsMail = mail.isPresent();
     }
 
     @GetMapping
@@ -65,8 +70,8 @@ class SessionController {
     SessionResponse current(@AuthenticationPrincipal SignedInAccount me, HttpServletRequest request) {
         var account = me == null ? null : readAccount.execute(me.id()).orElse(null);
         return account == null
-                ? new SessionResponse(null, Caller.of(request).isNear() && nobodyHasAnAccount.execute())
-                : new SessionResponse(AccountResponse.of(account), false);
+                ? new SessionResponse(null, Caller.of(request).isNear() && nobodyHasAnAccount.execute(), sendsMail)
+                : new SessionResponse(AccountResponse.of(account), false, sendsMail);
     }
 
     @PostMapping
@@ -110,7 +115,13 @@ class SessionController {
                     requiredMode = RequiredMode.REQUIRED,
                     description = "Whether Taverna is new, and the first account needs no invitation."
                             + " Only for whoever is in its PC or in the same network")
-            boolean firstAccount) {}
+            boolean firstAccount,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "Without messages, an account is created at once, and whoever has the PC of Taverna"
+                            + " makes the links for a lost password")
+            boolean sendsMail) {}
 
     record SignInRequest(
             @NotBlank @Size(max = EmailAddress.MAX_LENGTH) String email,

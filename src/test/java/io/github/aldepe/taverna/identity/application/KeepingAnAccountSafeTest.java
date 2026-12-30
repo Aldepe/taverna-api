@@ -13,6 +13,7 @@ import io.github.aldepe.taverna.identity.domain.EmailAddress;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -131,7 +132,8 @@ class KeepingAnAccountSafeTest {
     }
 
     private void request(String email) {
-        new RequestPasswordReset(world.accounts, world.links, world.mail, world.clock).execute(new EmailAddress(email));
+        new RequestPasswordReset(world.accounts, world.links, Optional.of(world.mail), world.clock)
+                .execute(new EmailAddress(email));
     }
 
     private ResetPassword reset() {

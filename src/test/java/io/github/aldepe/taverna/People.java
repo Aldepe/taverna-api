@@ -69,6 +69,10 @@ public class People {
     }
 
     /** Somebody who has never been here, or the same person in another device. */
+    public MockMvc mvc() {
+        return mvc;
+    }
+
     public Browser browser() {
         return new Browser(mvc);
     }
