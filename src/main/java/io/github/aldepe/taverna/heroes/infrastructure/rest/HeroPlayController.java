@@ -275,8 +275,8 @@ class HeroPlayController {
             Integer bonus,
 
             UUID target,
-            @Schema(description = "Twice the dice") boolean critical,
-            @Schema(description = "With the weapon in both") boolean twoHands,
+            @Schema(description = "Twice the dice") Boolean critical,
+            @Schema(description = "With the weapon in both") Boolean twoHands,
 
             @Schema(description = "The features that are added to the damage, by their names") @Size(max = 10)
             List<@NotNull @Size(max = 120) String> extras,
@@ -287,7 +287,7 @@ class HeroPlayController {
             @Schema(description = "What the real dice add up to in each piece, without its number") @Size(max = 12)
             List<@NotNull Integer> byHand,
 
-            @Schema(description = "Only the DM can do it") boolean secret) {
+            @Schema(description = "Only the DM can do it") Boolean secret) {
 
         RollForHero.Wish toWish() {
             return new RollForHero.Wish(
@@ -297,12 +297,12 @@ class HeroPlayController {
                     edge,
                     Objects.requireNonNullElse(bonus, 0),
                     Optional.ofNullable(target).map(TokenId::new),
-                    critical,
-                    twoHands,
+                    Boolean.TRUE.equals(critical),
+                    Boolean.TRUE.equals(twoHands),
                     Objects.requireNonNullElse(extras, List.of()),
                     Objects.requireNonNullElse(slot, 0),
                     Objects.requireNonNullElse(byHand, List.of()),
-                    secret);
+                    Boolean.TRUE.equals(secret));
         }
     }
 
@@ -326,7 +326,7 @@ class HeroPlayController {
             Integer bonus,
             UUID target,
             @Size(max = 12) List<@NotNull Integer> byHand,
-            boolean secret) {
+            @Schema(description = "Only the DM can do it") Boolean secret) {
 
         CastSpell.Wish toWish() {
             return new CastSpell.Wish(
@@ -338,7 +338,7 @@ class HeroPlayController {
                     Objects.requireNonNullElse(bonus, 0),
                     Optional.ofNullable(target).map(TokenId::new),
                     Objects.requireNonNullElse(byHand, List.of()),
-                    secret);
+                    Boolean.TRUE.equals(secret));
         }
     }
 

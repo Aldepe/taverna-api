@@ -7,6 +7,9 @@ import io.github.aldepe.taverna.catalogue.domain.Equipment.Fact;
 import io.github.aldepe.taverna.catalogue.domain.EquipmentCategory;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -14,36 +17,40 @@ import java.util.Objects;
 @JsonInclude(Include.NON_NULL)
 @Schema(description = "Something that can be bought")
 public record EquipmentView(
-        @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
+        @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true) @NotNull
         EquipmentCategory category,
 
-        @Schema(requiredMode = RequiredMode.REQUIRED) String cost,
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 300)
+        String cost,
 
-        @Schema(description = "Missing when it weighs nothing")
+        @Schema(description = "Missing when it weighs nothing") @Size(max = 40)
         String weight,
 
-        @Schema(requiredMode = RequiredMode.REQUIRED) FactsView facts,
+        @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Valid
+        FactsView facts,
 
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "Empty for a weapon, an armour and a tool")
+        @NotNull
+        @Size(max = 20000)
         String text) {
 
     @JsonInclude(Include.NON_NULL)
     @Schema(description = "The ones that it does not have are missing")
     public record FactsView(
-            String damage,
-            String properties,
-            String mastery,
-            String armorClass,
-            String strength,
-            String stealth,
+            @Size(max = 600) String damage,
+            @Size(max = 600) String properties,
+            @Size(max = 600) String mastery,
+            @Size(max = 600) String armorClass,
+            @Size(max = 600) String strength,
+            @Size(max = 600) String stealth,
 
-            @Schema(description = "How long it takes to put it on")
+            @Schema(description = "How long it takes to put it on") @Size(max = 600)
             String donning,
 
-            String ability,
-            String use,
-            String craft,
-            String variants) {
+            @Size(max = 600) String ability,
+            @Size(max = 600) String use,
+            @Size(max = 600) String craft,
+            @Size(max = 600) String variants) {
 
         static FactsView of(Map<Fact, String> facts) {
             return new FactsView(
