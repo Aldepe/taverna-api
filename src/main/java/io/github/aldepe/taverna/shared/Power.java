@@ -7,9 +7,9 @@ import java.util.Optional;
  * Something that a creature can only do a few times, and when it can do it again. What recharges does it when a die of
  * six gives this number or more.
  */
-public record Power(What what, String name, Comeback comeback, int times, Optional<Integer> from) {
+public record Power(PowerKind kind, String name, Comeback comeback, int times, Optional<Integer> from) {
 
-    public enum What {
+    public enum PowerKind {
         /** One of the things that are written in its sheet, with that name. */
         FEATURE,
         SPELL,
@@ -29,7 +29,7 @@ public record Power(What what, String name, Comeback comeback, int times, Option
     }
 
     public Power {
-        Objects.requireNonNull(what, "what");
+        Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(comeback, "comeback");
         if (times < 1 || (comeback == Comeback.RECHARGE) != from.isPresent()) {

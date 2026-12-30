@@ -20,6 +20,7 @@ class ArchitectureTest {
         "io.github.aldepe.taverna.catalogue",
         "io.github.aldepe.taverna.images",
         "io.github.aldepe.taverna.live",
+        "io.github.aldepe.taverna.story",
         "io.github.aldepe.taverna.tabletop"
     };
 

@@ -2,7 +2,7 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
-import io.github.aldepe.taverna.shared.Power.What;
+import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.tabletop.domain.Spent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -13,7 +13,7 @@ import java.util.Optional;
 @Embeddable
 record PowerRow(
         @Enumerated(EnumType.STRING) @Column(nullable = false)
-        What what,
+        PowerKind kind,
 
         @Column(nullable = false) String name,
 
@@ -31,7 +31,7 @@ record PowerRow(
     static PowerRow of(Spent spent) {
         var power = spent.power();
         return new PowerRow(
-                power.what(),
+                power.kind(),
                 power.name(),
                 power.comeback(),
                 power.times(),
@@ -42,6 +42,6 @@ record PowerRow(
 
     Spent toSpent() {
         return new Spent(
-                new Power(what, name, comeback, times, Optional.ofNullable(from)), used, Optional.ofNullable(rolled));
+                new Power(kind, name, comeback, times, Optional.ofNullable(from)), used, Optional.ofNullable(rolled));
     }
 }

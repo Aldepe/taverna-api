@@ -12,14 +12,14 @@ import io.github.aldepe.taverna.catalogue.domain.MagicItemCategory;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
 import io.github.aldepe.taverna.catalogue.domain.MonsterSize;
 import io.github.aldepe.taverna.catalogue.domain.MonsterType;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.RuleFamily;
-import io.github.aldepe.taverna.catalogue.domain.School;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.catalogue.domain.SpellSchool;
 import io.github.aldepe.taverna.platform.EmblemView;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -70,7 +70,7 @@ public record EntryRowView(
             @Schema(requiredMode = RequiredMode.REQUIRED) int level,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-            School school,
+            SpellSchool school,
 
             @Schema(requiredMode = RequiredMode.REQUIRED) List<CharacterClass> classes,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean ritual,
@@ -106,7 +106,7 @@ public record EntryRowView(
                 entry.name(),
                 entry.english(),
                 entry.origin() instanceof Own,
-                entry.origin() instanceof Published it && it.language() == Language.ENGLISH,
+                entry.origin() instanceof Published it && it.language() == EntryLanguage.ENGLISH,
                 sheet instanceof Monster monster ? of(monster, entry) : null,
                 sheet instanceof Spell spell
                         ? new SpellRow(

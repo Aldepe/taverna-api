@@ -3,11 +3,11 @@ package io.github.aldepe.taverna.catalogue.infrastructure.source;
 import io.github.aldepe.taverna.catalogue.application.ContentProviderPort;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Sheet;
-import io.github.aldepe.taverna.catalogue.domain.Source;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -64,8 +64,8 @@ class PublicApi implements ContentProviderPort {
     }
 
     @Override
-    public Source source() {
-        return Source.PUBLIC_API;
+    public EntrySource source() {
+        return EntrySource.PUBLIC_API;
     }
 
     /** It does not say it anywhere. */
@@ -98,18 +98,18 @@ class PublicApi implements ContentProviderPort {
         try {
             var name = answer.path("name").asString();
             var origin = new Published(
-                    Source.PUBLIC_API,
+                    EntrySource.PUBLIC_API,
                     which.id(),
                     Set.of(which.id()),
                     SpanishDocument.RULESET,
                     SpanishDocument.VERSION,
-                    Language.ENGLISH,
+                    EntryLanguage.ENGLISH,
                     SpanishDocument.LICENCE,
                     Optional.empty(),
                     clock.instant());
             return Entry.published(name, name, origin, sheetOf(which.kind(), answer));
         } catch (RuntimeException e) {
-            throw new ProviderException(Trouble.NOT_UNDERSTOOD, which + " is not like the others", e);
+            throw new ProviderException(SourceTrouble.NOT_UNDERSTOOD, which + " is not like the others", e);
         }
     }
 
@@ -134,17 +134,18 @@ class PublicApi implements ContentProviderPort {
             var answer = client.send(request, BodyHandlers.ofInputStream());
             try (var body = answer.body()) {
                 if (answer.statusCode() != OK) {
-                    throw new ProviderException(Trouble.REFUSED, what + " has answered " + answer.statusCode(), null);
+                    throw new ProviderException(
+                            SourceTrouble.REFUSED, what + " has answered " + answer.statusCode(), null);
                 }
                 return mapper.readTree(body.readNBytes(MOST_BYTES));
             }
         } catch (JacksonException e) {
-            throw new ProviderException(Trouble.NOT_UNDERSTOOD, what + " is not JSON", e);
+            throw new ProviderException(SourceTrouble.NOT_UNDERSTOOD, what + " is not JSON", e);
         } catch (IOException e) {
-            throw new ProviderException(Trouble.UNREACHABLE, what + " does not answer", e);
+            throw new ProviderException(SourceTrouble.UNREACHABLE, what + " does not answer", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ProviderException(Trouble.INTERRUPTED, "The application is closing", e);
+            throw new ProviderException(SourceTrouble.INTERRUPTED, "The application is closing", e);
         }
     }
 }

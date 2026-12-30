@@ -3,7 +3,7 @@ package io.github.aldepe.taverna.catalogue.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
@@ -24,14 +24,14 @@ class EntryTest {
     private static final Monster GOBLIN = Monsters.with(Map.of());
     private static final Rule FALLING = new Rule(RuleFamily.DANGER, "peligro", "Al caer desde una gran altura…");
 
-    private static Published from(Source source, String id) {
+    private static Published from(EntrySource source, String id) {
         return new Published(
                 source,
                 id,
                 Set.of(id),
                 "2024",
                 "5.2.1",
-                Language.SPANISH,
+                EntryLanguage.SPANISH,
                 "CC-BY-4.0",
                 Optional.empty(),
                 Instant.EPOCH);
@@ -39,8 +39,8 @@ class EntryTest {
 
     @Test
     void thePlayersDoNotSeeTheMonsters() {
-        var goblin = Entry.published("Goblin", "Goblin", from(Source.SRD, "goblin"), GOBLIN);
-        var falling = Entry.published("Caídas", "", from(Source.SRD, "caidas"), FALLING);
+        var goblin = Entry.published("Goblin", "Goblin", from(EntrySource.SRD, "goblin"), GOBLIN);
+        var falling = Entry.published("Caídas", "", from(EntrySource.SRD, "caidas"), FALLING);
 
         assertThat(goblin.visibleTo(DM)).isTrue();
         assertThat(goblin.visibleTo(PLAYER)).isFalse();
@@ -59,17 +59,17 @@ class EntryTest {
 
     @Test
     void theSameEntryHasTheSameIdInEveryInstallation() {
-        var id = from(Source.SRD, "goblin").idFor(EntryKind.MONSTER);
+        var id = from(EntrySource.SRD, "goblin").idFor(EntryKind.MONSTER);
 
         assertThat(id).isEqualTo(new EntryId(UUID.fromString("4ae809b2-c735-3bb3-9c64-9dd9b7c0c9d9")));
         assertThat(id)
-                .isNotEqualTo(from(Source.SRD, "goblin").idFor(EntryKind.SPELL))
-                .isNotEqualTo(from(Source.PUBLIC_API, "goblin").idFor(EntryKind.MONSTER));
+                .isNotEqualTo(from(EntrySource.SRD, "goblin").idFor(EntryKind.SPELL))
+                .isNotEqualTo(from(EntrySource.PUBLIC_API, "goblin").idFor(EntryKind.MONSTER));
     }
 
     @Test
     void whatIsPublishedIsNotWrittenAgain() {
-        var goblin = Entry.published("Goblin", "Goblin", from(Source.SRD, "goblin"), GOBLIN);
+        var goblin = Entry.published("Goblin", "Goblin", from(EntrySource.SRD, "goblin"), GOBLIN);
 
         assertThatThrownBy(() -> goblin.written("Otro", GOBLIN)).isInstanceOf(RefusedException.class);
         assertThatThrownBy(() -> goblin.withFace(Optional.empty())).isInstanceOf(RefusedException.class);

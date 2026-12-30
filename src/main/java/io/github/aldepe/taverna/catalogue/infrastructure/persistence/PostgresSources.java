@@ -1,10 +1,10 @@
 package io.github.aldepe.taverna.catalogue.infrastructure.persistence;
 
 import io.github.aldepe.taverna.catalogue.application.SourceRepositoryPort;
-import io.github.aldepe.taverna.catalogue.domain.Source;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.State;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceStatus;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -34,7 +34,7 @@ class PostgresSources implements SourceRepositoryPort {
 
     /** Whoever asks for it to change it goes first, and the others wait. */
     @Override
-    public Optional<SourceState> find(Source source) {
+    public Optional<SourceState> find(EntrySource source) {
         return database.sql("select * from catalogue_source where source = :source for update")
                 .param("source", source.name())
                 .query((row, number) -> toState(row))
@@ -69,14 +69,14 @@ class PostgresSources implements SourceRepositoryPort {
 
     private static SourceState toState(ResultSet row) throws SQLException {
         return new SourceState(
-                Source.valueOf(row.getString("source")),
+                EntrySource.valueOf(row.getString("source")),
                 row.getString("edition"),
-                State.valueOf(row.getString("state")),
+                SourceStatus.valueOf(row.getString("state")),
                 row.getObject("began_at", OffsetDateTime.class).toInstant(),
                 moment(row, "ended_at"),
                 moment(row, "succeeded_at"),
                 row.getInt("added"),
-                Optional.ofNullable(row.getString("problem")).map(Trouble::valueOf));
+                Optional.ofNullable(row.getString("problem")).map(SourceTrouble::valueOf));
     }
 
     private static Optional<Instant> moment(ResultSet row, String column) throws SQLException {

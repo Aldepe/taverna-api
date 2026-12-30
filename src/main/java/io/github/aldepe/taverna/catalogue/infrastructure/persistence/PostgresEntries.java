@@ -3,12 +3,12 @@ package io.github.aldepe.taverna.catalogue.infrastructure.persistence;
 import io.github.aldepe.taverna.catalogue.application.EntryRepositoryPort;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.Origin;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Question;
-import io.github.aldepe.taverna.catalogue.domain.Source;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.EntryId;
@@ -223,12 +223,12 @@ class PostgresEntries implements EntryRepositoryPort {
                     row.getInt("version"));
         }
         return new Published(
-                Source.valueOf(row.getString("source")),
+                EntrySource.valueOf(row.getString("source")),
                 row.getString("original_id"),
                 Set.of((String[]) row.getArray("covers").getArray()),
                 row.getString("ruleset"),
                 row.getString("edition"),
-                Language.valueOf(row.getString("language")),
+                EntryLanguage.valueOf(row.getString("language")),
                 row.getString("licence"),
                 Optional.ofNullable(row.getObject("page", Integer.class)),
                 row.getObject("synced_at", OffsetDateTime.class).toInstant());

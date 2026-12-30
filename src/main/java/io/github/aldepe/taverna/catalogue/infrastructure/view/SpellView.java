@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.catalogue.infrastructure.view;
 
 import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
-import io.github.aldepe.taverna.catalogue.domain.School;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.catalogue.domain.SpellSchool;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.List;
@@ -12,7 +12,7 @@ public record SpellView(
         @Schema(requiredMode = RequiredMode.REQUIRED) int level,
 
         @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-        School school,
+        SpellSchool school,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) List<CharacterClass> classes,
         @Schema(requiredMode = RequiredMode.REQUIRED) String castingTime,

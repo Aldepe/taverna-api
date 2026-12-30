@@ -19,12 +19,12 @@ import io.github.aldepe.taverna.catalogue.domain.MagicItemCategory;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Detail;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Section;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.Score;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
@@ -102,7 +102,7 @@ class PublicApiTest {
         assertThat(entry.name()).isEqualTo("Adult Red Dragon");
         assertThat(entry.origin())
                 .isInstanceOfSatisfying(
-                        Published.class, origin -> assertThat(origin.language()).isEqualTo(Language.ENGLISH));
+                        Published.class, origin -> assertThat(origin.language()).isEqualTo(EntryLanguage.ENGLISH));
         assertThat(dragon.numbers().armorClass()).isEqualTo(19);
         assertThat(dragon.numbers().hitPoints()).isEqualTo(256);
         assertThat(dragon.numbers().hitDice()).isEqualTo("19d12 + 133");
@@ -169,30 +169,30 @@ class PublicApiTest {
 
     @Test
     void itSaysWhyItHasNotWorked() {
-        assertTrouble(Trouble.REFUSED, "a-monster-that-is-not-there");
+        assertTrouble(SourceTrouble.REFUSED, "a-monster-that-is-not-there");
 
         answers("monsters/tired", 429, "Too many requests");
-        assertTrouble(Trouble.REFUSED, "tired");
+        assertTrouble(SourceTrouble.REFUSED, "tired");
 
         answers("monsters/html", 200, "<html>We are closed</html>");
-        assertTrouble(Trouble.NOT_UNDERSTOOD, "html");
+        assertTrouble(SourceTrouble.NOT_UNDERSTOOD, "html");
 
         answers("monsters/other", 200, "{\"name\": \"Something\", \"type\": \"a type that did not exist\"}");
-        assertTrouble(Trouble.NOT_UNDERSTOOD, "other");
+        assertTrouble(SourceTrouble.NOT_UNDERSTOOD, "other");
 
         // It never goes where the answer says.
         answers("monsters/moved", 302, "");
-        assertTrouble(Trouble.REFUSED, "moved");
+        assertTrouble(SourceTrouble.REFUSED, "moved");
 
         answers("monsters/huge", 200, "[" + " ".repeat(3 * 1024 * 1024) + "]");
-        assertTrouble(Trouble.NOT_UNDERSTOOD, "huge");
+        assertTrouble(SourceTrouble.NOT_UNDERSTOOD, "huge");
         assertThat(asked).hasSize(6);
 
         server.stop(0);
-        assertTrouble(Trouble.UNREACHABLE, "aboleth");
+        assertTrouble(SourceTrouble.UNREACHABLE, "aboleth");
     }
 
-    private void assertTrouble(Trouble trouble, String id) {
+    private void assertTrouble(SourceTrouble trouble, String id) {
         assertThatThrownBy(() -> read(EntryKind.MONSTER, id))
                 .as(id)
                 .isInstanceOfSatisfying(

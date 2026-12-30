@@ -1,6 +1,6 @@
 package io.github.aldepe.taverna.catalogue.domain;
 
-public enum School {
+public enum SpellSchool {
     ABJURATION,
     CONJURATION,
     DIVINATION,

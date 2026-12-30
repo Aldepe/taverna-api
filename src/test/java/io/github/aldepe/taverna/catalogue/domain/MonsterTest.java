@@ -7,7 +7,7 @@ import io.github.aldepe.taverna.catalogue.domain.Monster.LegendaryUses;
 import io.github.aldepe.taverna.catalogue.domain.Monster.Section;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
-import io.github.aldepe.taverna.shared.Power.What;
+import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +49,8 @@ class MonsterTest {
 
         assertThat(dragon.powers(false))
                 .containsExactly(
-                        new Power(What.FEATURE, "Resistencia legendaria", Comeback.DAY, 3, Optional.empty()),
-                        new Power(What.FEATURE, "Aliento de fuego", Comeback.RECHARGE, 1, Optional.of(5)));
+                        new Power(PowerKind.FEATURE, "Resistencia legendaria", Comeback.DAY, 3, Optional.empty()),
+                        new Power(PowerKind.FEATURE, "Aliento de fuego", Comeback.RECHARGE, 1, Optional.of(5)));
         assertThat(dragon.powers(true)).extracting(Power::times).containsExactly(4, 1);
     }
 
@@ -65,9 +65,9 @@ class MonsterTest {
 
         assertThat(mage.powers(false))
                 .containsExactly(
-                        new Power(What.SPELL, "bola de fuego", Comeback.DAY, 2, Optional.empty()),
-                        new Power(What.SPELL, "invisibilidad", Comeback.DAY, 2, Optional.empty()),
-                        new Power(What.SPELL, "volar", Comeback.DAY, 1, Optional.empty()));
+                        new Power(PowerKind.SPELL, "bola de fuego", Comeback.DAY, 2, Optional.empty()),
+                        new Power(PowerKind.SPELL, "invisibilidad", Comeback.DAY, 2, Optional.empty()),
+                        new Power(PowerKind.SPELL, "volar", Comeback.DAY, 1, Optional.empty()));
     }
 
     @Test
@@ -76,9 +76,9 @@ class MonsterTest {
         var dragon = Monsters.legendary(new LegendaryUses(3, 4));
 
         assertThat(knight.powers(false))
-                .containsExactly(new Power(What.REACTION, "", Comeback.TURN, 1, Optional.empty()));
+                .containsExactly(new Power(PowerKind.REACTION, "", Comeback.TURN, 1, Optional.empty()));
         assertThat(dragon.powers(false))
-                .containsExactly(new Power(What.LEGENDARY_ACTIONS, "", Comeback.TURN, 3, Optional.empty()));
+                .containsExactly(new Power(PowerKind.LEGENDARY_ACTIONS, "", Comeback.TURN, 3, Optional.empty()));
         assertThat(dragon.powers(true)).extracting(Power::times).containsExactly(4);
     }
 

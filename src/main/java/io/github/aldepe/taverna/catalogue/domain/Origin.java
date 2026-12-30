@@ -13,7 +13,7 @@ import java.util.UUID;
 /** Where an entry comes from: something that was published, or somebody who is using the application. */
 public sealed interface Origin {
 
-    enum Language {
+    enum EntryLanguage {
         SPANISH,
         ENGLISH
     }
@@ -23,12 +23,12 @@ public sealed interface Origin {
      * form of a vampire.
      */
     record Published(
-            Source source,
+            EntrySource source,
             String originalId,
             Set<String> covers,
             String ruleset,
             String version,
-            Language language,
+            EntryLanguage language,
             String licence,
             Optional<Integer> page,
             Instant syncedAt)

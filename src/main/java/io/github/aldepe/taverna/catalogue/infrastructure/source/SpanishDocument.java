@@ -3,9 +3,9 @@ package io.github.aldepe.taverna.catalogue.infrastructure.source;
 import io.github.aldepe.taverna.catalogue.application.ContentProviderPort;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
-import io.github.aldepe.taverna.catalogue.domain.Source;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJson;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -55,8 +55,8 @@ class SpanishDocument implements ContentProviderPort {
     }
 
     @Override
-    public Source source() {
-        return Source.SRD;
+    public EntrySource source() {
+        return EntrySource.SRD;
     }
 
     /** With other files, it is another edition, also when only a word has changed. */
@@ -99,7 +99,7 @@ class SpanishDocument implements ContentProviderPort {
 
     private Entry toEntry(EntryKind kind, JsonNode line, Instant now) {
         var origin = new Published(
-                Source.SRD,
+                EntrySource.SRD,
                 line.path(ID).asString(),
                 Set.copyOf(line.path("covers")
                         .valueStream()
@@ -107,7 +107,7 @@ class SpanishDocument implements ContentProviderPort {
                         .toList()),
                 RULESET,
                 VERSION,
-                Language.SPANISH,
+                EntryLanguage.SPANISH,
                 LICENCE,
                 Optional.of(line.path("page").asInt()),
                 now);

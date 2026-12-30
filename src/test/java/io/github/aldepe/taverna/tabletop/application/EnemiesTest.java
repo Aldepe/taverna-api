@@ -15,7 +15,7 @@ import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
-import io.github.aldepe.taverna.shared.Power.What;
+import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.shared.Reason;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.tabletop.Battlefield.Newcomer;
@@ -45,9 +45,9 @@ class EnemiesTest {
     private static final EntryId DRAGON = new EntryId(UUID.randomUUID());
     private static final EntryId GOBLIN = new EntryId(UUID.randomUUID());
     private static final List<Power> POWERS_OF_THE_DRAGON = List.of(
-            new Power(What.FEATURE, "Resistencia legendaria", Comeback.DAY, 3, Optional.empty()),
-            new Power(What.FEATURE, "Aliento de fuego", Comeback.RECHARGE, 1, Optional.of(5)),
-            new Power(What.LEGENDARY_ACTIONS, "", Comeback.TURN, 3, Optional.empty()));
+            new Power(PowerKind.FEATURE, "Resistencia legendaria", Comeback.DAY, 3, Optional.empty()),
+            new Power(PowerKind.FEATURE, "Aliento de fuego", Comeback.RECHARGE, 1, Optional.of(5)),
+            new Power(PowerKind.LEGENDARY_ACTIONS, "", Comeback.TURN, 3, Optional.empty()));
 
     private static final int RESISTANCE = 0;
     private static final int BREATH = 1;

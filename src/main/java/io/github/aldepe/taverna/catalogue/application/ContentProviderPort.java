@@ -2,8 +2,8 @@ package io.github.aldepe.taverna.catalogue.application;
 
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
-import io.github.aldepe.taverna.catalogue.domain.Source;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 public interface ContentProviderPort {
 
-    Source source();
+    EntrySource source();
 
     /** Something that changes when its contents do, if there is a way to know it without reading all of them. */
     Optional<String> edition();
@@ -31,14 +31,14 @@ public interface ContentProviderPort {
 
         private static final long serialVersionUID = 1L;
 
-        private final Trouble trouble;
+        private final SourceTrouble trouble;
 
-        public ProviderException(Trouble trouble, String message, Throwable cause) {
+        public ProviderException(SourceTrouble trouble, String message, Throwable cause) {
             super(message, cause);
             this.trouble = trouble;
         }
 
-        public Trouble trouble() {
+        public SourceTrouble trouble() {
             return trouble;
         }
     }

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
-import io.github.aldepe.taverna.shared.Power.What;
+import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.tabletop.domain.Nature;
 import io.github.aldepe.taverna.tabletop.domain.Spent;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,8 +32,8 @@ public record NatureView(
 
     @JsonInclude(Include.NON_NULL)
     public record PowerView(
-            @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true, name = "what") @NotNull
-            What what,
+            @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true) @NotNull
+            PowerKind kind,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Empty when it does not have one of its own")
             @NotNull
@@ -56,7 +56,7 @@ public record NatureView(
         static PowerView of(Spent spent) {
             var power = spent.power();
             return new PowerView(
-                    power.what(),
+                    power.kind(),
                     power.name(),
                     power.comeback(),
                     power.times(),
@@ -67,7 +67,7 @@ public record NatureView(
 
         Spent toSpent() {
             return new Spent(
-                    new Power(what, name, comeback, times, Optional.ofNullable(from)),
+                    new Power(kind, name, comeback, times, Optional.ofNullable(from)),
                     used,
                     Optional.ofNullable(rolled));
         }

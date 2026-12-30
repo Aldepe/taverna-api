@@ -6,7 +6,7 @@ import java.util.Objects;
 /** A spell. A cantrip is of level 0. */
 public record Spell(
         int level,
-        School school,
+        SpellSchool school,
         List<CharacterClass> classes,
         String castingTime,
         String range,

@@ -6,13 +6,13 @@ import io.github.aldepe.taverna.catalogue.application.AskForUpdate;
 import io.github.aldepe.taverna.catalogue.application.ReadCatalogue;
 import io.github.aldepe.taverna.catalogue.domain.CharacterClass;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.MonsterSize;
 import io.github.aldepe.taverna.catalogue.domain.Question;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
-import io.github.aldepe.taverna.catalogue.domain.Source;
 import io.github.aldepe.taverna.catalogue.domain.SourceState;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.State;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceStatus;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.EntryRowView;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.EntryView;
 import io.github.aldepe.taverna.identity.SignedInAccount;
@@ -146,10 +146,10 @@ class CatalogueController {
     @JsonInclude(Include.NON_NULL)
     record SourceResponse(
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-            Source source,
+            EntrySource source,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-            State state,
+            SourceStatus state,
 
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant beganAt,
 
@@ -160,7 +160,7 @@ class CatalogueController {
             int added,
 
             @Schema(enumAsRef = true, description = "Why it did not work the last time")
-            Trouble trouble) {
+            SourceTrouble trouble) {
 
         static SourceResponse of(SourceState state) {
             return new SourceResponse(

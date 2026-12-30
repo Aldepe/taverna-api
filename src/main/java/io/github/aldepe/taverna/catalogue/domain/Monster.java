@@ -3,7 +3,7 @@ package io.github.aldepe.taverna.catalogue.domain;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Power;
 import io.github.aldepe.taverna.shared.Power.Comeback;
-import io.github.aldepe.taverna.shared.Power.What;
+import io.github.aldepe.taverna.shared.Power.PowerKind;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.Texts;
 import java.util.ArrayList;
@@ -185,17 +185,17 @@ public record Monster(
             for (var feature : features(section)) {
                 feature.uses()
                         .map(uses -> new Power(
-                                What.FEATURE, feature.name(), comebackOf(uses), uses.times(inLair), uses.from()))
+                                PowerKind.FEATURE, feature.name(), comebackOf(uses), uses.times(inLair), uses.from()))
                         .ifPresent(powers::add);
                 powers.addAll(spellsOfTheDay(feature));
             }
         }
         if (!features(Section.REACTIONS).isEmpty()) {
-            powers.add(new Power(What.REACTION, "", Comeback.TURN, 1, Optional.empty()));
+            powers.add(new Power(PowerKind.REACTION, "", Comeback.TURN, 1, Optional.empty()));
         }
         legendary
                 .map(uses -> inLair ? uses.timesInLair() : uses.times())
-                .map(times -> new Power(What.LEGENDARY_ACTIONS, "", Comeback.TURN, times, Optional.empty()))
+                .map(times -> new Power(PowerKind.LEGENDARY_ACTIONS, "", Comeback.TURN, times, Optional.empty()))
                 .ifPresent(powers::add);
         return powers;
     }
@@ -221,6 +221,6 @@ public record Monster(
     }
 
     private static Power aFewTimesADay(String spell, MatchResult line) {
-        return new Power(What.SPELL, spell, Comeback.DAY, Integer.parseInt(line.group(1)), Optional.empty());
+        return new Power(PowerKind.SPELL, spell, Comeback.DAY, Integer.parseInt(line.group(1)), Optional.empty());
     }
 }

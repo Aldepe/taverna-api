@@ -7,14 +7,14 @@ import java.util.Optional;
 
 /** When a source was asked for the last time, and how it went. The edition is the one of the last time that it worked. */
 public record SourceState(
-        Source source,
+        EntrySource source,
         String edition,
-        State state,
+        SourceStatus state,
         Instant beganAt,
         Optional<Instant> endedAt,
         Optional<Instant> succeededAt,
         int added,
-        Optional<Trouble> trouble) {
+        Optional<SourceTrouble> trouble) {
 
     /** Between two of them, so that nobody bothers a server that is free for everybody. */
     private static final Duration PAUSE = Duration.ofMinutes(1);
@@ -22,14 +22,14 @@ public record SourceState(
     private static final Duration OLD = Duration.ofDays(7);
     private static final Duration ANOTHER_TRY = Duration.ofDays(1);
 
-    public enum State {
+    public enum SourceStatus {
         RUNNING,
         DONE,
         FAILED
     }
 
     /** Why it did not work. */
-    public enum Trouble {
+    public enum SourceTrouble {
         /** There is no connection, or it does not answer. */
         UNREACHABLE,
         /** It has answered that it does not want to. */
@@ -50,27 +50,35 @@ public record SourceState(
         Objects.requireNonNull(trouble, "trouble");
     }
 
-    public static SourceState beginning(Source source, Instant now) {
-        return new SourceState(source, "", State.RUNNING, now, Optional.empty(), Optional.empty(), 0, Optional.empty());
+    public static SourceState beginning(EntrySource source, Instant now) {
+        return new SourceState(
+                source, "", SourceStatus.RUNNING, now, Optional.empty(), Optional.empty(), 0, Optional.empty());
     }
 
     public SourceState again(Instant now) {
         return new SourceState(
-                source, edition, State.RUNNING, now, Optional.empty(), succeededAt, added, Optional.empty());
+                source, edition, SourceStatus.RUNNING, now, Optional.empty(), succeededAt, added, Optional.empty());
     }
 
     public SourceState done(Instant now, String newEdition, int newOnes) {
         return new SourceState(
-                source, newEdition, State.DONE, beganAt, Optional.of(now), Optional.of(now), newOnes, Optional.empty());
+                source,
+                newEdition,
+                SourceStatus.DONE,
+                beganAt,
+                Optional.of(now),
+                Optional.of(now),
+                newOnes,
+                Optional.empty());
     }
 
-    public SourceState failed(Instant now, Trouble why) {
+    public SourceState failed(Instant now, SourceTrouble why) {
         return new SourceState(
-                source, edition, State.FAILED, beganAt, Optional.of(now), succeededAt, added, Optional.of(why));
+                source, edition, SourceStatus.FAILED, beganAt, Optional.of(now), succeededAt, added, Optional.of(why));
     }
 
     public boolean isRunning() {
-        return state == State.RUNNING;
+        return state == SourceStatus.RUNNING;
     }
 
     public boolean canBegin(Instant now) {

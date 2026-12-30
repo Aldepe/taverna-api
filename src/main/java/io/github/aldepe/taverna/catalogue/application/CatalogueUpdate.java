@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.catalogue.application;
 
 import io.github.aldepe.taverna.catalogue.application.ContentProviderPort.ProviderException;
-import io.github.aldepe.taverna.catalogue.domain.Source;
-import io.github.aldepe.taverna.catalogue.domain.SourceState.Trouble;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
+import io.github.aldepe.taverna.catalogue.domain.SourceState.SourceTrouble;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 
@@ -47,7 +47,7 @@ public class CatalogueUpdate {
     }
 
     /** Whatever happens, the catalogue goes on as it was, and this only writes down why. */
-    private void run(Source source, Runnable work) {
+    private void run(EntrySource source, Runnable work) {
         try {
             work.run();
         } catch (ProviderException e) {
@@ -55,7 +55,7 @@ public class CatalogueUpdate {
             keep.failed(source, e.trouble());
         } catch (RuntimeException e) {
             LOG.log(Level.ERROR, "The catalogue could not be updated from " + source, e);
-            keep.failed(source, Trouble.NOT_UNDERSTOOD);
+            keep.failed(source, SourceTrouble.NOT_UNDERSTOOD);
         }
     }
 }

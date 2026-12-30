@@ -9,8 +9,8 @@ import io.github.aldepe.taverna.catalogue.domain.MagicItemCategory;
 import io.github.aldepe.taverna.catalogue.domain.Rarity;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.RuleFamily;
-import io.github.aldepe.taverna.catalogue.domain.School;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.catalogue.domain.SpellSchool;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -61,7 +61,7 @@ final class EnglishThings {
         var more = it.path("higher_level").asString("");
         return new Spell(
                 it.path("level").asInt(),
-                School.valueOf(it.path("school").path(INDEX).asString().toUpperCase(Locale.ROOT)),
+                SpellSchool.valueOf(it.path("school").path(INDEX).asString().toUpperCase(Locale.ROOT)),
                 it.path("classes")
                         .valueStream()
                         .map(each -> CharacterClass.valueOf(

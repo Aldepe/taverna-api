@@ -4,15 +4,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
+import io.github.aldepe.taverna.catalogue.domain.EntrySource;
 import io.github.aldepe.taverna.catalogue.domain.Equipment;
 import io.github.aldepe.taverna.catalogue.domain.MagicItem;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
 import io.github.aldepe.taverna.catalogue.domain.Origin;
-import io.github.aldepe.taverna.catalogue.domain.Origin.Language;
+import io.github.aldepe.taverna.catalogue.domain.Origin.EntryLanguage;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Published;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
-import io.github.aldepe.taverna.catalogue.domain.Source;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
@@ -49,7 +49,7 @@ public record EntryView(
     @Schema(description = "Where it comes from")
     public record PublishedView(
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-            Source source,
+            EntrySource source,
 
             @Schema(requiredMode = RequiredMode.REQUIRED) String originalId,
 
@@ -59,7 +59,7 @@ public record EntryView(
             @Schema(requiredMode = RequiredMode.REQUIRED) String version,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
-            Language language,
+            EntryLanguage language,
 
             @Schema(requiredMode = RequiredMode.REQUIRED) String licence,
             @Schema(description = "Of the document") Integer page,
