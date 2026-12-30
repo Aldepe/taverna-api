@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.campaigns.application.InvitePlayers;
 import io.github.aldepe.taverna.campaigns.application.ReadInvitation;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.platform.AttemptLimiter;
+import io.github.aldepe.taverna.platform.Caller;
 import io.github.aldepe.taverna.platform.WebAddress;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.Secrets;
@@ -104,7 +105,7 @@ class InvitationController {
             @AuthenticationPrincipal SignedInAccount me,
             @Valid @RequestBody InvitationRequest body,
             HttpServletRequest request) {
-        attempts.count("invitations from " + request.getRemoteAddr(), PREVIEWS_FROM_HERE);
+        attempts.count("invitations from " + Caller.of(request).house(), PREVIEWS_FROM_HERE);
         var offer = readInvitation.execute(
                 body.invitation(), Optional.ofNullable(me).map(SignedInAccount::id));
         return new OfferResponse(

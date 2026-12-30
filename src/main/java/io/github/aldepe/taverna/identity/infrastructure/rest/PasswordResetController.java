@@ -3,6 +3,7 @@ package io.github.aldepe.taverna.identity.infrastructure.rest;
 import io.github.aldepe.taverna.identity.application.RequestPasswordReset;
 import io.github.aldepe.taverna.identity.application.ResetPassword;
 import io.github.aldepe.taverna.identity.domain.EmailAddress;
+import io.github.aldepe.taverna.platform.Caller;
 import io.github.aldepe.taverna.shared.Secrets;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -63,7 +64,7 @@ class PasswordResetController {
     @ApiResponse(responseCode = "202", description = "If the address has an account, a message is on its way")
     void request(@Valid @RequestBody PasswordResetRequest body, HttpServletRequest request) {
         var email = new EmailAddress(body.email());
-        limits.message(email, request.getRemoteAddr());
+        limits.message(email, Caller.of(request).house());
         background.execute(() -> send(email));
     }
 
@@ -71,7 +72,7 @@ class PasswordResetController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "resetPassword", summary = "Change the password with the link. It closes every session")
     void complete(@Valid @RequestBody NewPasswordRequest body, HttpServletRequest request) {
-        limits.link(request.getRemoteAddr());
+        limits.link(Caller.of(request).house());
         resetPassword.execute(body.secret(), body.password());
     }
 

@@ -16,6 +16,11 @@ Invoke-Main {
     # The questions go first, because what comes next takes a while and does not need anybody.
     Initialize-Mail $settings
     $settings = Get-Settings
+    $isOpen = $settings.INTERNET -eq 'true'
+    if ($isOpen -and -not (Get-InternetAddress)) {
+        Write-Hint 'Tailscale is not ready, so nobody can come in from the Internet. Open internet.bat to see why.'
+        $isOpen = $false
+    }
     Start-Docker
     if (-not (Test-Path (Join-Path $AppDir 'version.txt'))) {
         Install-Taverna
@@ -28,6 +33,10 @@ Invoke-Main {
         Start-Database $settings
         Write-Step 'Starting the server'
         Wait-Server (Start-Server $settings) $settings.PORT
+        if ($isOpen) {
+            Write-Step 'Opening it to the Internet'
+            Open-Internet $settings.PORT
+        }
     } catch {
         Stop-Server
         Stop-Database $settings
@@ -38,5 +47,8 @@ Invoke-Main {
     Write-Host "Taverna is running: $address" -ForegroundColor Green
     $shared = Get-PublicAddress $settings
     if ($shared -ne $address) { Write-Host "From other devices: $shared" }
+    if ($isOpen -and -not (Test-FromOutside $shared)) {
+        Write-Hint 'It does not answer from the Internet yet. A new address can take ten minutes to work the first time.'
+    }
     if (-not $NoBrowser) { Start-Process $address }
 }

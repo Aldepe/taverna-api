@@ -151,6 +151,52 @@ function Test-News([Net.WebSockets.ClientWebSocket]$Table, [string]$Pattern) {
     return $heard -match $Pattern
 }
 
+# A program that answers as Tailscale does, so that this copy never gets out of this PC. The person who has to sign in and
+# to allow it takes one second.
+function New-Tailscale {
+    $program = Join-Path $TavernaHome 'tailscale.exe'
+    Add-Type -OutputType ConsoleApplication -OutputAssembly $program -TypeDefinition @'
+using System;
+using System.IO;
+using System.Threading;
+
+static class Tailscale {
+    static string File_(string name) { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tailscale-" + name); }
+    static bool Is(string name) { return File.Exists(File_(name)); }
+    static void Ask(string name, string page) {
+        if (Is(name)) { return; }
+        Console.WriteLine("Visit:\n\n\thttps://login.tailscale.com/" + page);
+        Thread.Sleep(1000);
+        File.WriteAllText(File_(name), "");
+    }
+
+    static void Main(string[] words) {
+        var said = string.Join(" ", words);
+        if (said == "status --json") {
+            Console.WriteLine("{ \"BackendState\": \"" + (Is("signed-in") ? "Running" : "NeedsLogin") + "\", \"Self\": { \"DNSName\": \""
+                + (Is("name") ? "taverna" : "my-pc") + ".pretend.ts.net.\", \"CapMap\": {" + (Is("allowed") ? " \"funnel\": null " : "") + "} } }");
+        } else if (said == "up") {
+            Ask("signed-in", "a/sign-in");
+        } else if (said == "set --hostname=taverna") {
+            File.WriteAllText(File_("name"), said);
+        } else if (said == "funnel --https=443 off") {
+            File.Delete(File_("open"));
+        } else {
+            Ask("allowed", "f/funnel");
+            File.WriteAllText(File_("open"), said);
+        }
+    }
+}
+'@
+    return $program
+}
+
+function Get-Door {
+    $door = Join-Path $TavernaHome 'tailscale-open'
+    if (Test-Path $door) { return Get-Content $door -Raw }
+    return ''
+}
+
 $problem = $null
 $listener = $null
 $table, $desk = $null, $null
@@ -306,6 +352,19 @@ try {
         Assert-That 'and the invitations lead to this PC' $invitation.link.StartsWith("http://${network}:$port/unirse#")
     }
     Assert-That 'and stops again' (Invoke-Script stop).Worked
+
+    $env:TAVERNA_TAILSCALE = New-Tailscale
+    $outside = 'https://taverna.pretend.ts.net'
+    $ready = Invoke-Script internet 'on -Yes -NoBrowser'
+    Assert-That "it says where to sign in and where to allow it, and gets its address on the Internet`n$($ready.Text)" ($ready.Worked -and $ready.Text -match 'com/a/sign-in' -and $ready.Text -match 'com/f/funnel' -and $ready.Text.Contains($outside))
+    Assert-That 'but it does not open anything until Taverna starts' (-not (Get-Door))
+    $open = Invoke-Script start '-NoBrowser'
+    Assert-That 'now it starts open to the Internet' ($open.Worked -and $open.Text.Contains($outside) -and (Get-Door) -match "funnel --bg .*http://127\.0\.0\.1:$port$")
+    Assert-That 'the invitations lead there' (Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }).link.StartsWith("$outside/unirse#")
+    $visit = (curl.exe --silent --include --max-time 15 --header 'X-Forwarded-For: 203.0.113.7' --header 'X-Forwarded-Proto: https' "http://localhost:$port/api/v1/session") -join "`n"
+    Assert-That 'and whoever comes from there only gets cookies with encryption' ($visit -match 'XSRF-TOKEN=[^\n]+Secure' -and $visit -match 'Strict-Transport-Security')
+    Assert-That 'stop closes the door too' ((Invoke-Script stop).Worked -and -not (Get-Door))
+    Assert-That 'and it can go back to being only for this PC' ((Invoke-Script internet 'off').Worked -and (Get-Settings).INTERNET -eq 'false')
 
     $listener = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
     $listener.Start()

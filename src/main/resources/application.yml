@@ -39,6 +39,19 @@ server:
   # Only this PC can connect, unless the local network is allowed in the settings.
   address: ${TAVERNA_ADDRESS:127.0.0.1}
   shutdown: graceful
+  request:
+    header:
+      forwarded:
+        # Whoever comes from the Internet gets here through a tunnel that runs in this same PC. It says who they are and
+        # that they use HTTPS, and then the cookies only travel with encryption.
+        strategy: web-server
+  tomcat:
+    remoteip:
+      # Nobody else is believed, not even the other devices of the network.
+      internal-proxies: 127.0.0.0/8, ::1/128
+  compression:
+    # From far away it is what takes the longest.
+    enabled: true
   servlet:
     session:
       cookie:
