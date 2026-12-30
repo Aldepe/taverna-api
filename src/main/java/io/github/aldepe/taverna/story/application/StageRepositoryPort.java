@@ -2,7 +2,7 @@ package io.github.aldepe.taverna.story.application;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
-import io.github.aldepe.taverna.story.domain.PageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.domain.Stage;
 import java.util.Set;
 

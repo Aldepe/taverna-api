@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.story.domain;
 
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.Viewer;
 import java.util.Map;
 

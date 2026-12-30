@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.story.domain;
 
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.PageId;
 import java.time.Instant;
 import java.util.Optional;
 

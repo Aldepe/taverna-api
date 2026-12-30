@@ -2,12 +2,12 @@ package io.github.aldepe.taverna.story.infrastructure.rest;
 
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.story.application.ListNotes;
 import io.github.aldepe.taverna.story.application.WriteNotes;
 import io.github.aldepe.taverna.story.application.WriteNotes.Writing;
 import io.github.aldepe.taverna.story.domain.MarkedText;
 import io.github.aldepe.taverna.story.domain.NoteId;
-import io.github.aldepe.taverna.story.domain.PageId;
 import io.github.aldepe.taverna.story.infrastructure.view.NoteView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

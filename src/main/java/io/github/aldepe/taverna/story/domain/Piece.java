@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.story.domain;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.Viewer;
 import java.util.Objects;
