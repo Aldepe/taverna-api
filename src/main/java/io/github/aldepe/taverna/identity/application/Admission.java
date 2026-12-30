@@ -15,12 +15,15 @@ final class Admission {
         this.invitations = invitations;
     }
 
-    /** Gives back the invitation only if it works, because it goes in the message. */
-    String check(String invitation) {
+    /**
+     * Gives back the invitation only if it works, because it goes in the message. The first person has to be near: on the
+     * Internet, somebody else could find Taverna before whoever has just installed it.
+     */
+    String check(String invitation, boolean isNear) {
         if (hasInvitation(invitation)) {
             return invitation;
         }
-        if (!accounts.isEmpty()) {
+        if (!isNear || !accounts.isEmpty()) {
             throw new RefusedException(AccountProblem.INVITATION_NEEDED);
         }
         return null;

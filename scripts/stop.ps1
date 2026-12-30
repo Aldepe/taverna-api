@@ -3,6 +3,10 @@
 
 Invoke-Main {
     $settings = Get-Settings
+    if ($settings.INTERNET -eq 'true') {
+        Write-Step 'Closing it to the Internet'
+        Close-Internet
+    }
     if (Get-Server) {
         Write-Step 'Stopping the server'
         Stop-Server

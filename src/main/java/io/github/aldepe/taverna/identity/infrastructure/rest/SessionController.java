@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.identity.application.ReadAccount;
 import io.github.aldepe.taverna.identity.application.SignIn;
 import io.github.aldepe.taverna.identity.domain.EmailAddress;
 import io.github.aldepe.taverna.identity.infrastructure.session.BrowserSession;
+import io.github.aldepe.taverna.platform.Caller;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -61,10 +62,10 @@ class SessionController {
     @GetMapping
     @Operation(operationId = "getSession", summary = "Who is signed in, if anybody is")
     @ApiResponse(responseCode = "200", description = "Also when nobody is signed in")
-    SessionResponse current(@AuthenticationPrincipal SignedInAccount me) {
+    SessionResponse current(@AuthenticationPrincipal SignedInAccount me, HttpServletRequest request) {
         var account = me == null ? null : readAccount.execute(me.id()).orElse(null);
         return account == null
-                ? new SessionResponse(null, nobodyHasAnAccount.execute())
+                ? new SessionResponse(null, Caller.of(request).isNear() && nobodyHasAnAccount.execute())
                 : new SessionResponse(AccountResponse.of(account), false);
     }
 
@@ -80,7 +81,7 @@ class SessionController {
                             schema = @Schema(implementation = AccountProblemResponse.class)))
     AccountResponse signIn(@Valid @RequestBody SignInRequest body, HttpServletRequest request) {
         var email = new EmailAddress(body.email());
-        var address = request.getRemoteAddr();
+        var address = Caller.of(request).house();
         limits.signIn(email, address);
         try {
             var account = signIn.execute(email, body.password());
@@ -107,7 +108,8 @@ class SessionController {
 
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
-                    description = "Whether Taverna is new, and the first account needs no invitation")
+                    description = "Whether Taverna is new, and the first account needs no invitation."
+                            + " Only for whoever is in its PC or in the same network")
             boolean firstAccount) {}
 
     record SignInRequest(

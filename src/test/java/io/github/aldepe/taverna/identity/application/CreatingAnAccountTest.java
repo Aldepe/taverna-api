@@ -21,6 +21,8 @@ class CreatingAnAccountTest {
     private static final EmailAddress NEREA = new EmailAddress("nerea@ejemplo.es");
     private static final String INVITATION = "invitation";
     private static final String PASSWORD = "tres tristes trasgos";
+    private static final boolean NEAR = true;
+    private static final boolean FAR = false;
 
     private final Doubles world = new Doubles();
     private final Set<String> invitations = new HashSet<>(Set.of(INVITATION));
@@ -33,7 +35,7 @@ class CreatingAnAccountTest {
 
     @Test
     void theFirstPersonNeedsNoInvitation() {
-        requestAccount.execute(NEREA, null);
+        requestAccount.execute(NEREA, null, NEAR);
         var account = createAccount.execute(world.mail.lastSecret, null, "Nerea", PASSWORD);
 
         assertThat(world.accounts.find(NEREA)).contains(account);
@@ -41,20 +43,26 @@ class CreatingAnAccountTest {
     }
 
     @Test
+    void butTheyHaveToBeNear() {
+        refused(() -> requestAccount.execute(NEREA, null, FAR), INVITATION_NEEDED);
+        assertThat(world.mail.sent).isEmpty();
+    }
+
+    @Test
     void afterThatAnInvitationIsNeeded() {
         world.accounts.has("jon@ejemplo.es", PASSWORD);
 
-        refused(() -> requestAccount.execute(NEREA, null), INVITATION_NEEDED);
-        refused(() -> requestAccount.execute(NEREA, "made up"), INVITATION_NEEDED);
+        refused(() -> requestAccount.execute(NEREA, null, NEAR), INVITATION_NEEDED);
+        refused(() -> requestAccount.execute(NEREA, "made up", NEAR), INVITATION_NEEDED);
         assertThat(world.mail.sent).isEmpty();
 
-        requestAccount.execute(NEREA, INVITATION);
+        requestAccount.execute(NEREA, INVITATION, NEAR);
         assertThat(world.mail.sent).containsExactly("create nerea@ejemplo.es invitation");
     }
 
     @Test
     void whatIsNotAnInvitationNeverGoesInTheMessage() {
-        requestAccount.execute(NEREA, "\"><b>made up");
+        requestAccount.execute(NEREA, "\"><b>made up", NEAR);
 
         assertThat(world.mail.sent).containsExactly("create nerea@ejemplo.es null");
     }
@@ -62,7 +70,7 @@ class CreatingAnAccountTest {
     @Test
     void theInvitationHasToWorkUntilTheEnd() {
         world.accounts.has("jon@ejemplo.es", PASSWORD);
-        requestAccount.execute(NEREA, INVITATION);
+        requestAccount.execute(NEREA, INVITATION, NEAR);
         invitations.clear();
 
         refused(() -> createAccount.execute(world.mail.lastSecret, INVITATION, "Nerea", PASSWORD), INVITATION_NEEDED);
@@ -72,7 +80,7 @@ class CreatingAnAccountTest {
     void whoAlreadyHasAnAccountOnlyFindsOutInTheMessage() {
         world.accounts.has(NEREA.value(), PASSWORD);
 
-        requestAccount.execute(NEREA, INVITATION);
+        requestAccount.execute(NEREA, INVITATION, NEAR);
 
         assertThat(world.mail.sent).containsExactly("already nerea@ejemplo.es invitation");
         assertThat(world.links.saved).isEmpty();
@@ -80,7 +88,7 @@ class CreatingAnAccountTest {
 
     @Test
     void aLinkWorksOnce() {
-        requestAccount.execute(NEREA, null);
+        requestAccount.execute(NEREA, null, NEAR);
         createAccount.execute(world.mail.lastSecret, INVITATION, "Nerea", PASSWORD);
 
         refused(() -> createAccount.execute(world.mail.lastSecret, INVITATION, "Otra", PASSWORD), LINK_NOT_VALID);
@@ -88,7 +96,7 @@ class CreatingAnAccountTest {
 
     @Test
     void aLinkExpires() {
-        requestAccount.execute(NEREA, null);
+        requestAccount.execute(NEREA, null, NEAR);
         world.clock.advance(EmailLink.DURATION);
 
         refused(() -> createAccount.execute(world.mail.lastSecret, null, "Nerea", PASSWORD), LINK_NOT_VALID);
@@ -104,7 +112,7 @@ class CreatingAnAccountTest {
 
     @Test
     void aBadPasswordDoesNotUseUpTheLink() {
-        requestAccount.execute(NEREA, null);
+        requestAccount.execute(NEREA, null, NEAR);
 
         refused(() -> createAccount.execute(world.mail.lastSecret, null, "Nerea", "corta"), PASSWORD_TOO_SHORT);
 
@@ -114,10 +122,10 @@ class CreatingAnAccountTest {
 
     @Test
     void theExpiredLinksAreCleanedWhenAnotherIsAskedFor() {
-        requestAccount.execute(new EmailAddress("jon@ejemplo.es"), null);
+        requestAccount.execute(new EmailAddress("jon@ejemplo.es"), null, NEAR);
         world.clock.advance(EmailLink.DURATION);
 
-        requestAccount.execute(NEREA, null);
+        requestAccount.execute(NEREA, null, NEAR);
 
         assertThat(world.links.saved.values()).extracting(EmailLink::email).containsExactly(NEREA);
     }

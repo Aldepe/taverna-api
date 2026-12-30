@@ -32,9 +32,20 @@
 
 ## An invitation does not open in another device
 
-**Cause.** With `LOCAL_NETWORK=false` the links lead to `localhost`, which in each device is that same device. The other possibility is that the router has given this PC another address since the link was copied.
+**Cause.** With `INTERNET=false` and `LOCAL_NETWORK=false` the links lead to `localhost`, which in each device is that same device. With only the local network, they do not work outside the house, and the router can give this PC another address some day.
 
-**Solution.** Allow the local network if it was closed, start Taverna again and copy the link again. The invitation is still the same, and only its address changes.
+**Solution.** Open `internet.bat`, start Taverna again and copy the link again. The invitation is still the same, and only its address changes.
+
+## Nobody can come in from the Internet
+
+**Cause.** It depends on what they see:
+
+| What they see | What happens |
+|---|---|
+| The browser does not find the address | It is new, and it can take ten minutes. Or Taverna is stopped, or Tailscale is closed in this PC |
+| Bad gateway, or error 502 | Tailscale is open and Taverna is not. The PC may have been turned off without `stop.bat` |
+
+**Solution.** Look at what `start.bat` says. If Tailscale is not ready, `internet.bat` opens the page that is needed. Every six months it asks to sign in again.
 
 ## The web could not be built, and its log says EPERM
 

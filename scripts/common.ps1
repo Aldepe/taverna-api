@@ -57,11 +57,14 @@ PORT=8100
 # The database. Only this PC can reach it.
 DB_PORT=5440
 
-# With true, other devices in your network can open Taverna.
+# With true, people can come in from the Internet. internet.bat prepares what it needs and changes it here.
+INTERNET=false
+
+# With true, other devices in your network can open Taverna without going through the Internet.
 LOCAL_NETWORK=false
 
-# The address of the links that Taverna sends. When it is empty, it is the one of this PC.
-# Only needed if the players come in through another one, for example with Tailscale: http://my-pc:8100
+# The address of the links that Taverna sends. When it is empty, Taverna knows it by itself.
+# Only needed if the players come in through another one, such as a domain of your own: https://taverna.example.com
 PUBLIC_ADDRESS=
 
 # The account that sends the messages. When MAIL_HOST is empty, the next start asks for another one.
@@ -72,7 +75,7 @@ MAIL_FROM=
 '@
     }
     $settings = @{
-        PORT = '8100'; DB_PORT = '5440'; LOCAL_NETWORK = 'false'; PUBLIC_ADDRESS = ''
+        PORT = '8100'; DB_PORT = '5440'; INTERNET = 'false'; LOCAL_NETWORK = 'false'; PUBLIC_ADDRESS = ''
         MAIL_HOST = ''; MAIL_PORT = '587'; MAIL_USER = ''; MAIL_FROM = ''
     }
     foreach ($line in Get-Content $SettingsFile -Encoding utf8) {
@@ -106,6 +109,10 @@ function Get-NetworkAddress {
 # Where the links of the messages and of the invitations lead.
 function Get-PublicAddress([hashtable]$Settings) {
     if ($Settings.PUBLIC_ADDRESS) { return $Settings.PUBLIC_ADDRESS }
+    if ($Settings.INTERNET -eq 'true') {
+        $address = Get-InternetAddress
+        if ($address) { return $address }
+    }
     $name = if ($Settings.LOCAL_NETWORK -eq 'true') { Get-NetworkAddress }
     if (-not $name) { $name = 'localhost' }
     return "http://${name}:$($Settings.PORT)"
@@ -130,6 +137,61 @@ function Assert-PortFree([int]$Port, [string]$Setting) {
     $owner = Get-Process -Id $connection.OwningProcess -ErrorAction SilentlyContinue
     $name = if (-not $owner) { 'another program' } elseif ($owner.ProcessName -match 'docker|wslrelay') { 'a Docker container' } else { $owner.ProcessName }
     throw "Port $Port is already used by $name. Close it, or change $Setting in $SettingsFile"
+}
+
+# --- The Internet. Tailscale gives this PC an address with encryption, and brings here whoever opens it.
+
+function Get-Tailscale {
+    if ($env:TAVERNA_TAILSCALE) { return $env:TAVERNA_TAILSCALE }
+    $usual = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+    if (Test-Path $usual) { return $usual }
+    $onPath = Get-Command tailscale.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($onPath) { return $onPath.Source }
+    return $null
+}
+
+# What Tailscale knows about this PC: whether somebody has signed in, its name, and whether it can be on the Internet.
+function Get-Tailnet {
+    $tailnet = @{ SignedIn = $false; Name = ''; Allowed = $false }
+    if (-not (Get-Tailscale)) { return $tailnet }
+    $answer = (cmd /c "`"$(Get-Tailscale)`" status --json 2>nul") -join "`n"
+    if (-not $answer) { return $tailnet }
+    $state = $answer | ConvertFrom-Json
+    $tailnet.SignedIn = $state.BackendState -eq 'Running'
+    if ($tailnet.SignedIn) {
+        $tailnet.Name = $state.Self.DNSName.TrimEnd('.')
+        $can = $state.Self.PSObject.Properties['CapMap']
+        $tailnet.Allowed = [bool]($can -and $can.Value -and $can.Value.PSObject.Properties['funnel'])
+    }
+    return $tailnet
+}
+
+# The address that anybody can open, or nothing when Tailscale is not ready.
+function Get-InternetAddress {
+    $tailnet = Get-Tailnet
+    if ($tailnet.SignedIn -and $tailnet.Allowed) { return "https://$($tailnet.Name)" }
+    return $null
+}
+
+# It goes on being open until it is closed, also if Tailscale updates itself in the middle of a game.
+function Open-Internet([int]$Port) {
+    cmd /c "`"$(Get-Tailscale)`" funnel --bg --yes http://127.0.0.1:$Port >nul 2>&1"
+    if ($LASTEXITCODE -ne 0) { throw 'Tailscale could not open the address.' }
+}
+
+function Close-Internet {
+    if (Get-Tailscale) { cmd /c "`"$(Get-Tailscale)`" funnel --https=443 off >nul 2>&1" }
+}
+
+# This PC would get to its own address without leaving the house. So it asks a public server where the address leads, and
+# goes that way, as anybody else would.
+function Test-FromOutside([string]$Address) {
+    $name = ([uri]$Address).Host
+    $found = Resolve-DnsName $name -Type A -Server 1.1.1.1 -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue |
+        Where-Object { $_.Type -eq 'A' } | Select-Object -First 1
+    if (-not $found) { return $false }
+    $answer = curl.exe --silent --max-time 20 --resolve "${name}:443:$($found.IPAddress)" "$Address/api/v1/status"
+    return ($answer -join '') -match '"version"'
 }
 
 # --- Docker and the database
