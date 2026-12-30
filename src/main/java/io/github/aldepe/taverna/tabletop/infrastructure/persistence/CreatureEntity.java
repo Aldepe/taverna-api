@@ -2,12 +2,16 @@ package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Emblem;
+import io.github.aldepe.taverna.shared.Enamel;
+import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.CreatureId;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
 import io.github.aldepe.taverna.tabletop.domain.Look;
+import io.github.aldepe.taverna.tabletop.domain.Nature;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -41,6 +45,13 @@ class CreatureEntity {
 
     @Column(name = "image_id")
     private UUID imageId;
+
+    @Column
+    private String drawing;
+
+    @Enumerated(EnumType.STRING)
+    @Column
+    private Enamel enamel;
 
     @Column(nullable = false)
     private double size;
@@ -84,6 +95,15 @@ class CreatureEntity {
     @BatchSize(size = 500)
     private List<StateRow> states = new ArrayList<>();
 
+    @Column(name = "monster_id")
+    private UUID monsterId;
+
+    @ElementCollection
+    @CollectionTable(name = "creature_power", joinColumns = @JoinColumn(name = "creature_id"))
+    @OrderColumn(name = "place")
+    @BatchSize(size = 500)
+    private List<PowerRow> powers = new ArrayList<>();
+
     /** For Hibernate. */
     protected CreatureEntity() {}
 
@@ -105,6 +125,8 @@ class CreatureEntity {
         var look = creature.look();
         this.name = look.name();
         this.imageId = look.image().map(ImageId::value).orElse(null);
+        this.drawing = look.emblem().map(Emblem::drawing).orElse(null);
+        this.enamel = look.emblem().map(Emblem::enamel).orElse(null);
         this.size = look.size();
         this.ownerId = look.owner().map(AccountId::value).orElse(null);
         this.maxHealth = creature.health().map(Health::max).orElse(null);
@@ -116,10 +138,22 @@ class CreatureEntity {
         this.notes = creature.notes();
         this.healthShown = creature.shown().orElse(null);
         this.version = creature.version();
-        var newStates = creature.states().stream().map(StateRow::of).toList();
-        if (!states.equals(newStates)) {
-            states.clear();
-            states.addAll(newStates);
+        this.monsterId =
+                creature.nature().map(nature -> nature.monster().value()).orElse(null);
+        change(states, creature.states().stream().map(StateRow::of).toList());
+        change(
+                powers,
+                creature.nature().stream()
+                        .flatMap(nature -> nature.powers().stream())
+                        .map(PowerRow::of)
+                        .toList());
+    }
+
+    /** Touching a list would write all of it again. */
+    private static <T> void change(List<T> rows, List<T> newRows) {
+        if (!rows.equals(newRows)) {
+            rows.clear();
+            rows.addAll(newRows);
         }
     }
 
@@ -130,6 +164,7 @@ class CreatureEntity {
                 new Look(
                         name,
                         Optional.ofNullable(imageId).map(ImageId::new),
+                        Optional.ofNullable(drawing).map(it -> new Emblem(it, enamel)),
                         size,
                         Optional.ofNullable(ownerId).map(AccountId::new)),
                 Optional.ofNullable(maxHealth).map(max -> new Health(max, health, temporaryHealth)),
@@ -137,6 +172,10 @@ class CreatureEntity {
                 states.stream().map(StateRow::toState).toList(),
                 notes,
                 Optional.ofNullable(healthShown),
+                Optional.ofNullable(monsterId)
+                        .map(monster -> new Nature(
+                                new EntryId(monster),
+                                powers.stream().map(PowerRow::toSpent).toList())),
                 version);
     }
 }

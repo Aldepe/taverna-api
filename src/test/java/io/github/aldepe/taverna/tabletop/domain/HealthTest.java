@@ -143,14 +143,14 @@ class HealthTest {
             assertThat(sheet.secrets()).isEmpty();
         });
         assertThat(secret.seenBy(DM, HealthRules.USUAL).sheet().orElseThrow().secrets())
-                .contains(new SeenCreature.Secrets("Es el hijo perdido del rey", Optional.empty()));
+                .contains(new SeenCreature.Secrets("Es el hijo perdido del rey", Optional.empty(), Optional.empty()));
     }
 
     @ParameterizedTest
     @CsvSource({"-1, 0", "100, 0", "12, 51", "12, -51", "12, -2147483648"})
     void theOtherNumbersHaveToMakeSense(int armorClass, int bonus) {
         refused(() -> new Stats(Optional.of(armorClass), bonus, "9 m"), NUMBERS_NOT_VALID);
-        refused(() -> new Stats(Optional.empty(), 0, "x".repeat(61)), NUMBERS_NOT_VALID);
+        refused(() -> new Stats(Optional.empty(), 0, "x".repeat(121)), NUMBERS_NOT_VALID);
         assertThat(new Stats(Optional.empty(), 0, "  ").speed()).isEmpty();
     }
 

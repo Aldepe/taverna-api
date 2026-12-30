@@ -28,7 +28,8 @@ import java.util.UUID;
     @Type(value = CombatCommand.StrikeCommand.class, name = "STRIKE"),
     @Type(value = CombatCommand.UndoBlowsCommand.class, name = "UNDO_BLOWS"),
     @Type(value = CombatCommand.PutStateCommand.class, name = "PUT_STATE"),
-    @Type(value = CombatCommand.TakeStateAwayCommand.class, name = "TAKE_STATE_AWAY")
+    @Type(value = CombatCommand.TakeStateAwayCommand.class, name = "TAKE_STATE_AWAY"),
+    @Type(value = CombatCommand.UsePowerCommand.class, name = "USE_POWER")
 })
 sealed interface CombatCommand {
 
@@ -127,6 +128,20 @@ sealed interface CombatCommand {
 
             @Schema(description = "It ends by itself after so many turns of this creature. Only in a combat")
             Integer rounds)
+            implements CombatCommand {}
+
+    @Schema(description = "A monster has done something that it can only do a few times. Only the DM")
+    record UsePowerCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Its place in the list, from 0")
+            int power,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "All the times that it has used it, so that repeating it is safe")
+            int used)
             implements CombatCommand {}
 
     record TakeStateAwayCommand(

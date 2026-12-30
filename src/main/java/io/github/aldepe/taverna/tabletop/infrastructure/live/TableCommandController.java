@@ -120,7 +120,7 @@ class TableCommandController implements DeviceGone {
                         map,
                         who,
                         new TokenId(it.token()),
-                        CreatureView.look(it.name(), it.image(), it.size(), it.owner()),
+                        CreatureView.look(it.name(), it.image(), it.emblem(), it.size(), it.owner()),
                         it.version());
             case WriteNumbersCommand it ->
                 editCreature.numbers(
