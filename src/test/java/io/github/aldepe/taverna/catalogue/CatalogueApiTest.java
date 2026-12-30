@@ -57,16 +57,18 @@ class CatalogueApiTest {
 
     @Test
     void theWholeDocumentIsHereFromTheStart() throws Exception {
-        var howMany = Map.of("MONSTER", 331, "SPELL", 339, "EQUIPMENT", 157, "MAGIC_ITEM", 258, "RULE", 308);
+        var howMany = Map.of("MONSTER", 337, "SPELL", 339, "EQUIPMENT", 157, "MAGIC_ITEM", 258, "RULE", 308);
         for (var kind : howMany.entrySet()) {
             look(table.dm(), "kinds=" + kind.getKey()).andExpect(jsonPath("$", hasSize(kind.getValue())));
         }
         table.dm()
                 .get(campaign + "/catalogue/sources")
-                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].source").value("SRD"))
                 .andExpect(jsonPath("$[0].state").value("DONE"))
-                .andExpect(jsonPath("$[0].added").value(1447));
+                .andExpect(jsonPath("$[0].added").value(1447))
+                .andExpect(jsonPath("$[1].source").value("SRD_2014"))
+                .andExpect(jsonPath("$[1].added").value(8));
     }
 
     @Test
@@ -114,7 +116,9 @@ class CatalogueApiTest {
                 .andExpect(jsonPath("$", hasSize(12)))
                 .andExpect(jsonPath("$[?(@.name == 'Paladín')].heroClass.die", contains(10)))
                 .andExpect(jsonPath("$[?(@.name == 'Paladín')].ruleset", contains("2024")));
-        look(table.player(), "kinds=SPECIES,BACKGROUND").andExpect(jsonPath("$", hasSize(13)));
+        look(table.player(), "kinds=SPECIES,BACKGROUND").andExpect(jsonPath("$", hasSize(15)));
+        look(table.player(), "kinds=SPECIES&ruleset=2014")
+                .andExpect(jsonPath("$[*].name", contains("Semielfo", "Semiorco")));
         look(table.player(), "kinds=FEAT&categories=ORIGIN").andExpect(jsonPath("$[*].name", hasItem("Alerta")));
 
         var paladin = idOf(table.player(), "kinds=CLASS&text=paladin");

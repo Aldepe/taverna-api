@@ -36,14 +36,16 @@ sealed interface HeroMessage {
     static HeroMessage of(HeroNews news) {
         return switch (news) {
             case HeroSeen(var hero) -> new HeroChangedMessage(HeroView.of(hero));
-            case HeroGone(var campaign, var hero) -> new HeroGoneMessage(hero.value());
-            case CompanionGone(var campaign, var owner, var companion) ->
+            case HeroGone it -> new HeroGoneMessage(it.hero().value());
+            case CompanionGone it ->
                 new CompanionGoneMessage(
-                        companion.hero().value(), companion.id().value());
-            case PartyLevelChanged(var campaign, var level) -> new PartyLevelMessage(level);
-            case GiftGiven(var campaign, var hero, var to, var things, var purse) ->
+                        it.companion().hero().value(), it.companion().id().value());
+            case PartyLevelChanged it -> new PartyLevelMessage(it.level());
+            case GiftGiven it ->
                 new GiftMessage(
-                        hero.value(), things.stream().map(BelongingView::of).toList(), PurseView.of(purse));
+                        it.hero().value(),
+                        it.things().stream().map(BelongingView::of).toList(),
+                        PurseView.of(it.purse()));
             case RequestSeen(var request) -> new RequestMessage(HeroRequestView.of(request));
             case RequestOver(var request) -> new RequestGoneMessage(request);
         };

@@ -12,6 +12,7 @@ import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.catalogue.domain.Equipment;
 import io.github.aldepe.taverna.catalogue.domain.Equipment.Fact;
 import io.github.aldepe.taverna.catalogue.domain.EquipmentCategory;
+import io.github.aldepe.taverna.catalogue.domain.Feature;
 import io.github.aldepe.taverna.catalogue.domain.HeroSheet;
 import io.github.aldepe.taverna.catalogue.domain.MagicItem;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
@@ -23,6 +24,7 @@ import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.RuleFamily;
 import io.github.aldepe.taverna.catalogue.domain.Sheet;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.catalogue.infrastructure.source.SpanishDocument.Edition;
 import io.github.aldepe.taverna.catalogue.infrastructure.view.SheetJsons;
 import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.rulebook.Background;
@@ -32,6 +34,7 @@ import io.github.aldepe.taverna.rulebook.Feat;
 import io.github.aldepe.taverna.rulebook.HeroClass;
 import io.github.aldepe.taverna.rulebook.HeroOption;
 import io.github.aldepe.taverna.rulebook.Kit;
+import io.github.aldepe.taverna.rulebook.Skill;
 import io.github.aldepe.taverna.rulebook.Species;
 import io.github.aldepe.taverna.rulebook.Subclass;
 import io.github.aldepe.taverna.rulebook.Trait;
@@ -51,7 +54,7 @@ import tools.jackson.databind.json.JsonMapper;
 class SpanishDocumentTest {
 
     private static final SpanishDocument DOCUMENT =
-            new SpanishDocument(JsonMapper.shared(), SheetJsons.create(), Clock.systemUTC());
+            new SpanishDocument(Edition.NEW, JsonMapper.shared(), SheetJsons.create(), Clock.systemUTC());
 
     private static final List<Entry> EVERYTHING = DOCUMENT.read(DOCUMENT.list());
 
@@ -290,6 +293,42 @@ class SpanishDocumentTest {
                         .map(Equipment.class::cast)
                         .filter(thing -> thing.weapon().isPresent()))
                 .hasSize(38);
+    }
+
+    @Test
+    void fromTheOldDocumentOnlyComesWhatIsNotInTheNewOne() {
+        var old = new SpanishDocument(Edition.OLD, JsonMapper.shared(), SheetJsons.create(), Clock.systemUTC());
+        var everything = old.read(old.list());
+
+        assertThat(everything)
+                .extracting(Entry::name)
+                .containsExactlyInAnyOrder(
+                        "Duergar",
+                        "Elfo oscuro (drow)",
+                        "Gnomo de las profundidades (svirfneblin)",
+                        "Hombre lagarto",
+                        "Orco",
+                        "Semidragón rojo veterano",
+                        "Semielfo",
+                        "Semiorco");
+        assertThat(everything)
+                .allSatisfy(entry -> assertThat(entry.origin())
+                        .isInstanceOfSatisfying(
+                                Published.class,
+                                origin -> assertThat(origin.ruleset()).isEqualTo("2014")));
+        assertThat(everything)
+                .extracting(Entry::id)
+                .doesNotContainAnyElementsOf(EVERYTHING.stream().map(Entry::id).toList());
+        var orc = (Monster) everything.stream()
+                .filter(entry -> entry.name().equals("Orco"))
+                .findFirst()
+                .orElseThrow()
+                .sheet();
+        assertThat(orc.numbers().hitPoints()).isEqualTo(15);
+        assertThat(orc.skills()).containsEntry(Skill.INTIMIDATION, 2);
+        assertThat(orc.features(Section.ACTIONS))
+                .extracting(Feature::name)
+                .containsExactly("Hacha a dos manos", "Jabalina");
     }
 
     @Test
