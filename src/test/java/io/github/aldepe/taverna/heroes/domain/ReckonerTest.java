@@ -442,7 +442,13 @@ class ReckonerTest {
                 .as("the points are the ones of the druid")
                 .isEqualTo(Sheets.reckon(draft.build()).body().hitPoints().whole());
         assertThat(bonus(druid, Skill.PERCEPTION)).isEqualTo(5);
-        assertThat(druid.fight().attacks()).isEmpty();
+        assertThat(druid.fight().attacks()).singleElement().satisfies(bite -> {
+            assertThat(bite.name()).isEqualTo("Mordisco");
+            assertThat(bite.hit().shares()).containsExactly(new Share(ShareOf.BEAST, "Lobo", 4));
+            assertThat(bite.dice()).isEqualTo("1d6");
+            assertThat(bite.damage().whole()).isEqualTo(2);
+            assertThat(bite.type()).isEqualTo("perforante");
+        });
         assertThat(decision(druid, "forma-salvaje/formas")).hasValueSatisfying(forms -> {
             assertThat(forms.amount()).isEqualTo(6);
             assertThat(forms.upTo()).contains(0.5);

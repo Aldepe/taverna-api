@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.tabletop.Figures;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Fighter;
 import io.github.aldepe.taverna.tabletop.domain.Health;
@@ -79,7 +80,14 @@ public class LendFigures implements Figures {
         if (before.isEmpty()) {
             pieces.add(
                     turn,
-                    begun(id, campaign, look, numbers.hitPoints(), Portraits.toStats(numbers), Optional.empty(), true));
+                    begun(
+                            id,
+                            campaign,
+                            look,
+                            numbers.hitPoints(),
+                            Portraits.toStats(numbers),
+                            Optional.empty(),
+                            Bond.SHEET));
             return;
         }
         var creature = before.filter(it -> it.campaign().equals(campaign) && it.isCharacter())
@@ -98,7 +106,7 @@ public class LendFigures implements Figures {
             int hitPoints,
             Stats stats,
             Optional<Nature> nature,
-            boolean hasSheet) {
+            Bond bond) {
         return new Creature(
                 id,
                 campaign,
@@ -109,7 +117,7 @@ public class LendFigures implements Figures {
                 "",
                 Optional.empty(),
                 nature,
-                hasSheet,
+                bond,
                 0);
     }
 
@@ -133,7 +141,7 @@ public class LendFigures implements Figures {
                 it.hitPoints(),
                 new Stats(Optional.of(it.armorClass()), it.initiative(), it.speed()),
                 Optional.of(Nature.of(it.monster(), it.powers())),
-                false);
+                Bond.COMPANION);
         pieces.add(turn, companion);
         turn.table()
                 .map()

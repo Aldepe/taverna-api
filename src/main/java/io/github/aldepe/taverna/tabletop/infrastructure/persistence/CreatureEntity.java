@@ -7,6 +7,7 @@ import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
@@ -98,8 +99,9 @@ class CreatureEntity {
     @Column(name = "monster_id")
     private UUID monsterId;
 
-    @Column(name = "has_sheet", nullable = false)
-    private boolean hasSheet;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Bond bond;
 
     @ElementCollection
     @CollectionTable(name = "creature_power", joinColumns = @JoinColumn(name = "creature_id"))
@@ -143,7 +145,7 @@ class CreatureEntity {
         this.version = creature.version();
         this.monsterId =
                 creature.nature().map(nature -> nature.monster().value()).orElse(null);
-        this.hasSheet = creature.hasSheet();
+        this.bond = creature.bond();
         change(states, creature.states().stream().map(StateRow::of).toList());
         change(
                 powers,
@@ -180,7 +182,7 @@ class CreatureEntity {
                         .map(monster -> new Nature(
                                 new EntryId(monster),
                                 powers.stream().map(PowerRow::toSpent).toList())),
-                hasSheet,
+                bond,
                 version);
     }
 }

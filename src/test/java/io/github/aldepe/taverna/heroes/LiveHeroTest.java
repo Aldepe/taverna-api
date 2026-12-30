@@ -576,6 +576,25 @@ class LiveHeroTest {
     }
 
     @Test
+    void whoeverGoesWithACharacterOfTheDmStaysToo() throws Exception {
+        var witch = UUID.randomUUID();
+        var owl = Library.idOf(EntryKind.MONSTER, "Búho").value();
+        var companion = UUID.randomUUID();
+        write(table.dm(), witch, "Téa", Draft.with(8, 14, 12, 15, 10, 10).build());
+
+        table.dm()
+                .post(hero(witch) + "/companions", Map.of("id", companion, "entry", owl, "name", "Ulises"))
+                .andExpect(status().isNoContent());
+
+        table.dm()
+                .get(campaign + "/characters")
+                .andExpect(jsonPath("$.characters[?(@.id == '" + companion + "')].name")
+                        .value("Ulises"));
+        // Nobody plays with it, so for the others it is one more of the ones that they can meet.
+        jon.get(campaign + "/heroes").andExpect(jsonPath("$..companions[*]", hasSize(0)));
+    }
+
+    @Test
     void aDruidIsAWolfUntilSomebodyKnocksThemDown() throws Exception {
         var druid = UUID.randomUUID();
         var wolf = Library.idOf(EntryKind.MONSTER, "Lobo").value();
@@ -591,6 +610,24 @@ class LiveHeroTest {
         assertThat(asAWolf.at("/play/form/beast").asString()).isEqualTo(wolf.toString());
         assertThat(asAWolf.at("/play/used/Forma salvaje").asInt()).isEqualTo(1);
         assertThat(healthOf(jon, druid).get("temporary").asInt()).isEqualTo(4);
+        // And they bite as it does.
+        var bite = asAWolf.at("/numbers/attacks/0");
+        assertThat(asAWolf.at("/numbers/attacks")).hasSize(1);
+        assertThat(bite.get("name").asString()).isEqualTo("Mordisco");
+        assertThat(bite.at("/hit/total").asInt()).isEqualTo(4);
+        assertThat(bite.get("dice").asString()).isEqualTo("1d6");
+        jon.post(
+                        hero(druid) + "/rolls",
+                        Map.of(
+                                "id",
+                                UUID.randomUUID(),
+                                "kind",
+                                "DAMAGE",
+                                "key",
+                                bite.get("key").asString(),
+                                "edge",
+                                "NONE"))
+                .andExpect(status().isNoContent());
         lucia.get(campaign + "/characters")
                 .andExpect(jsonPath("$.characters[?(@.id == '" + druid + "')].emblem.drawing")
                         .value("wolf-head"));

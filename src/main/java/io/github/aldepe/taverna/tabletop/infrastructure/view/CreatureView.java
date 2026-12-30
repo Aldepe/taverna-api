@@ -7,6 +7,7 @@ import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.ImageId;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.SeenCreature;
@@ -83,7 +84,7 @@ public record CreatureView(
                 secrets.map(SheetView.SecretsView::notes).orElse(""),
                 secrets.map(SheetView.SecretsView::shown),
                 secrets.map(SheetView.SecretsView::nature).map(NatureView::toNature),
-                false,
+                Bond.NONE,
                 0);
     }
 

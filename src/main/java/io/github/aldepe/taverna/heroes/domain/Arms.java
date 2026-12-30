@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.heroes.domain.Reckoning.Extra;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Fight;
 import io.github.aldepe.taverna.heroes.domain.Reckoning.Rolled;
 import io.github.aldepe.taverna.rulebook.Ability;
+import io.github.aldepe.taverna.rulebook.Beast;
 import io.github.aldepe.taverna.rulebook.Change;
 import io.github.aldepe.taverna.rulebook.Change.Target;
 import io.github.aldepe.taverna.rulebook.DiceRule;
@@ -27,6 +28,7 @@ import java.util.stream.Stream;
 final class Arms {
 
     static final String HANDS = "hands";
+    private static final String BEAST = "beast/";
 
     private static final int NATURAL = 20;
     private static final String BLUNT = "contundente";
@@ -72,8 +74,7 @@ final class Arms {
 
     private List<Attack> attacks() {
         if (reckoner.book().beast().isPresent()) {
-            // The ones of the animal are in its own sheet.
-            return List.of();
+            return ofTheBeast(reckoner.book().beast().get());
         }
         var attacks = new ArrayList<Attack>();
         for (var thing : reckoner.build().things()) {
@@ -84,6 +85,27 @@ final class Arms {
         }
         attacks.sort((one, other) -> Boolean.compare(other.inUse(), one.inUse()));
         attacks.add(withTheHands());
+        return attacks;
+    }
+
+    /** While they are an animal, they bite as it does. */
+    private static List<Attack> ofTheBeast(Beast beast) {
+        var attacks = new ArrayList<Attack>();
+        for (var it : beast.attacks()) {
+            attacks.add(new Attack(
+                    BEAST + attacks.size(),
+                    it.name(),
+                    true,
+                    it.ranged(),
+                    it.range(),
+                    Set.of(),
+                    "",
+                    Reckoned.of(List.of(new Share(ShareOf.BEAST, beast.name(), it.hit()))),
+                    it.dice(),
+                    "",
+                    Reckoned.of(List.of(new Share(ShareOf.BEAST, beast.name(), it.damage()))),
+                    it.type()));
+        }
         return attacks;
     }
 

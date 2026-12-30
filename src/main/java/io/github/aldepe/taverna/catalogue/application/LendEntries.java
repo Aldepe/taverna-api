@@ -11,6 +11,7 @@ import io.github.aldepe.taverna.catalogue.domain.Equipment;
 import io.github.aldepe.taverna.catalogue.domain.HeroSheet;
 import io.github.aldepe.taverna.catalogue.domain.MagicItem;
 import io.github.aldepe.taverna.catalogue.domain.Monster;
+import io.github.aldepe.taverna.catalogue.domain.Monster.Section;
 import io.github.aldepe.taverna.catalogue.domain.MonsterType;
 import io.github.aldepe.taverna.catalogue.domain.Origin.Own;
 import io.github.aldepe.taverna.catalogue.domain.Question;
@@ -18,6 +19,7 @@ import io.github.aldepe.taverna.catalogue.domain.Reader;
 import io.github.aldepe.taverna.catalogue.domain.Rule;
 import io.github.aldepe.taverna.catalogue.domain.Score;
 import io.github.aldepe.taverna.catalogue.domain.Spell;
+import io.github.aldepe.taverna.catalogue.domain.WrittenAttack;
 import io.github.aldepe.taverna.rulebook.Ability;
 import io.github.aldepe.taverna.rulebook.Beast;
 import io.github.aldepe.taverna.rulebook.Part;
@@ -181,6 +183,9 @@ public class LendEntries implements Catalogue, HeroCatalogue {
                 numbers.speed(),
                 each(monster, Score::score),
                 each(monster, Score::save),
-                monster.skills()));
+                monster.skills(),
+                monster.features().getOrDefault(Section.ACTIONS, List.of()).stream()
+                        .flatMap(action -> WrittenAttack.in(action).stream())
+                        .toList()));
     }
 }

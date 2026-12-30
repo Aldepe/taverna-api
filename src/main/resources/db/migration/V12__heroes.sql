@@ -1,6 +1,7 @@
--- Somebody has written the sheet of this creature. Its numbers come from there, and it stays in the campaign also when
--- nobody plays with it.
-alter table creature add column has_sheet boolean not null default false;
+-- Whoever has a sheet, and whoever goes with them, stay in the campaign also when nobody plays with them. The numbers of
+-- the first ones come from their sheet.
+alter table creature add column bond varchar(10) not null default 'NONE'
+    check (bond in ('NONE', 'COMPANION', 'SHEET'));
 
 -- What a player has chosen, and what they have spent. The numbers are not here: they are worked out each time.
 create table hero (

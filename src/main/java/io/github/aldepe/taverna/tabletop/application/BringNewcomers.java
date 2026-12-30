@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.Battlefield;
+import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.Look;
@@ -75,7 +76,7 @@ public class BringNewcomers implements Battlefield {
                 "",
                 Optional.empty(),
                 Optional.of(Nature.of(it.monster(), it.powers())),
-                false,
+                Bond.NONE,
                 0);
     }
 }

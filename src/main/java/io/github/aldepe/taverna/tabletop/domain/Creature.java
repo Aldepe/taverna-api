@@ -29,7 +29,7 @@ public record Creature(
         String notes,
         Optional<HealthShown> shown,
         Optional<Nature> nature,
-        boolean hasSheet,
+        Bond bond,
         int version) {
 
     public static final int MAX_NOTES_LENGTH = 4000;
@@ -42,6 +42,7 @@ public record Creature(
         Objects.requireNonNull(stats, "stats");
         Objects.requireNonNull(shown, "shown");
         Objects.requireNonNull(nature, "nature");
+        Objects.requireNonNull(bond, "bond");
         states = List.copyOf(states);
         notes = Texts.paragraphs(notes, MAX_NOTES_LENGTH, TabletopProblem.NOTES_TOO_LONG);
         if (states.stream().map(State::condition).distinct().count() < states.size()) {
@@ -60,12 +61,17 @@ public record Creature(
             String notes,
             Optional<HealthShown> shown,
             int version) {
-        this(id, campaign, look, health, stats, states, notes, shown, Optional.empty(), false, version);
+        this(id, campaign, look, health, stats, states, notes, shown, Optional.empty(), Bond.NONE, version);
     }
 
-    /** Somebody plays with it, or has written its sheet, so it stays in the campaign also when it is not on any map. */
+    /** Somebody plays with it, or something ties it to the campaign, so it stays also when it is not on any map. */
     public boolean isCharacter() {
-        return hasSheet || look.owner().isPresent();
+        return bond != Bond.NONE || look.owner().isPresent();
+    }
+
+    /** The table does not decide its numbers. */
+    public boolean hasSheet() {
+        return bond == Bond.SHEET;
     }
 
     public boolean belongsTo(AccountId account) {
@@ -90,14 +96,13 @@ public record Creature(
     }
 
     public Creature looking(Look newLook) {
-        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, nature, hasSheet, version + 1);
+        return new Creature(id, campaign, newLook, health, stats, states, notes, shown, nature, bond, version + 1);
     }
 
     /** Without a maximum, nobody counts its points. */
     public Creature withNumbers(Optional<Integer> maxHealth, Stats newStats) {
         var newHealth = maxHealth.map(max -> health.map(now -> now.upTo(max)).orElseGet(() -> Health.full(max)));
-        return new Creature(
-                id, campaign, look, newHealth, newStats, states, notes, shown, nature, hasSheet, version + 1);
+        return new Creature(id, campaign, look, newHealth, newStats, states, notes, shown, nature, bond, version + 1);
     }
 
     /** The table does not decide any more what its numbers are. */
@@ -106,7 +111,7 @@ public record Creature(
         var isTheSame = newLook.equals(look)
                 && newStats.equals(stats)
                 && health.filter(newHealth::equals).isPresent()
-                && hasSheet;
+                && hasSheet();
         return isTheSame
                 ? this
                 : new Creature(
@@ -119,7 +124,7 @@ public record Creature(
                         notes,
                         shown,
                         nature,
-                        true,
+                        Bond.SHEET,
                         version + 1);
     }
 
@@ -150,11 +155,11 @@ public record Creature(
     }
 
     public Creature withNotes(String newNotes) {
-        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, nature, hasSheet, version);
+        return new Creature(id, campaign, look, health, stats, states, newNotes, shown, nature, bond, version);
     }
 
     public Creature showingHealth(Optional<HealthShown> how) {
-        return new Creature(id, campaign, look, health, stats, states, notes, how, nature, hasSheet, version);
+        return new Creature(id, campaign, look, health, stats, states, notes, how, nature, bond, version);
     }
 
     /** A creature is only once under each condition, so this takes the place of the one that there was. */
@@ -184,7 +189,7 @@ public record Creature(
     }
 
     private Creature withNature(Optional<Nature> newNature) {
-        return new Creature(id, campaign, look, health, stats, states, notes, shown, newNature, hasSheet, version);
+        return new Creature(id, campaign, look, health, stats, states, notes, shown, newNature, bond, version);
     }
 
     /** Without rounds to count, what was going to last some of them ends now. */
@@ -193,13 +198,12 @@ public record Creature(
     }
 
     private Creature withStates(Stream<State> newStates) {
-        return new Creature(
-                id, campaign, look, health, stats, newStates.toList(), notes, shown, nature, hasSheet, version);
+        return new Creature(id, campaign, look, health, stats, newStates.toList(), notes, shown, nature, bond, version);
     }
 
     private Creature withHealth(Health newHealth) {
         return new Creature(
-                id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, nature, hasSheet, version);
+                id, campaign, look, Optional.of(newHealth), stats, states, notes, shown, nature, bond, version);
     }
 
     /** How it ends up, and what that did to it. */
@@ -234,7 +238,7 @@ public record Creature(
                 look,
                 health.flatMap(howItIsShownTo(viewer, rules)::of),
                 hasFallen(),
-                hasSheet,
+                hasSheet(),
                 states,
                 Optional.of(new SeenCreature.Sheet(version, stats, secrets)).filter(sheet -> knowsItAll));
     }

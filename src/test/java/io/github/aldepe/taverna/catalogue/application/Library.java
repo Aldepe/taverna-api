@@ -33,6 +33,10 @@ public final class Library implements EntryRepositoryPort {
         return new LendEntries(new Shelves(null, SPANISH), SPANISH);
     }
 
+    public static List<Entry> everything() {
+        return List.copyOf(SPANISH.entries.values());
+    }
+
     public static EntryId idOf(EntryKind kind, String name) {
         return SPANISH.entries.values().stream()
                 .filter(entry -> entry.kind() == kind && entry.name().equalsIgnoreCase(name))

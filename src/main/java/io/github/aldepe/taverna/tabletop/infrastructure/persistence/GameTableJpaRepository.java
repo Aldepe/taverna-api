@@ -28,6 +28,6 @@ interface GameTableJpaRepository extends JpaRepository<GameTableEntity, UUID> {
                or exists (select 1 from TokenEntity k where k.mapId = t.mapId and k.creature.imageId = :image
                           and (k.hidden = false or k.creature.ownerId = :player))
                or exists (select 1 from CreatureEntity c where c.imageId = :image
-                          and (c.ownerId is not null or c.hasSheet))""")
+                          and (c.ownerId is not null or c.bond <> NONE))""")
     boolean shows(UUID image, UUID player);
 }
