@@ -342,7 +342,7 @@ class ReckonerTest {
             assertThat(points.amount()).isEqualTo(3);
             assertThat(points.which()).containsExactly("INTELLIGENCE", "WISDOM", "CHARISMA");
         });
-        assertThat(acolyte.training().tools()).containsExactly("suministros de calígrafo");
+        assertThat(acolyte.training().tools()).containsExactly("Suministros de calígrafo");
     }
 
     @Test

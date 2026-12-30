@@ -51,6 +51,7 @@ final class Gathering {
     static final String ABILITIES = "abilities";
     static final String FEAT = "feat";
     static final String SIZE = "size";
+    static final String TOOLS = "tools";
     static final String LANGUAGES_PATH = "character/languages";
 
     /** A feature that the character has. */
@@ -160,7 +161,7 @@ final class Gathering {
         var background = found.option();
         changes.add(new Live(
                 source, "", new Change.Proficiency(1, Field.SKILL, names(background.skills()), Grade.PROFICIENT)));
-        add(tools, background.tools());
+        enterTools(source, background.tools());
         decide(
                 source,
                 "",
@@ -221,7 +222,7 @@ final class Gathering {
         classes.add(source);
         weapons.addAll(first ? heroClass.weapons() : later.weapons());
         armor.addAll(first ? heroClass.armor() : later.armor());
-        add(tools, first ? heroClass.tools() : later.tools());
+        enterTools(source, first ? heroClass.tools() : later.tools());
         if (first) {
             changes.add(new Live(
                     source, "", new Change.Proficiency(1, Field.SAVE, names(heroClass.saves()), Grade.PROFICIENT)));
@@ -353,9 +354,15 @@ final class Gathering {
         changes.add(new Live(source, trait, new Change.Proficiency(1, field, List.of(name), grade)));
     }
 
-    private static void add(Set<String> names, String text) {
-        if (!text.isBlank()) {
-            names.add(text);
+    private void enterTools(Source source, String text) {
+        var box = Toolbox.in(text);
+        tools.addAll(box.known());
+        if (box.toChoose() > 0) {
+            decide(
+                    source,
+                    "",
+                    source.key() + "/" + TOOLS,
+                    choice(TOOLS, Of.TOOL, new Amount.Fixed(box.toChoose()), box.kinds()));
         }
     }
 
