@@ -20,6 +20,9 @@ public sealed interface TableNews
                 TableNews.CombatSeen,
                 TableEvent.DrawingAdded,
                 TableEvent.DrawingsErased,
+                TableNews.FogSeen,
+                TableEvent.WallsBuilt,
+                TableEvent.WallsGone,
                 TableEvent.PlacePointed {
 
     /** One of the characters, as it is now. */
@@ -36,4 +39,7 @@ public sealed interface TableNews
 
     /** The whole combat as it is now, or none if it has ended. */
     record CombatSeen(OpenMap map, long stamp, Optional<SeenCombat> combat) implements TableNews {}
+
+    /** All the fog as it is now, or none if it has been taken away. */
+    record FogSeen(OpenMap map, long stamp, Optional<SeenFog> fog) implements TableNews {}
 }

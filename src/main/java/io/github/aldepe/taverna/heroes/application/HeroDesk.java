@@ -70,7 +70,8 @@ final class HeroDesk {
                         body.hitPoints().whole(),
                         Math.max(0, body.armorClass().whole()),
                         body.initiative().bonus().whole(),
-                        body.speedInWords()));
+                        body.speedInWords(),
+                        body.sightInTheDark()));
     }
 
     final class Turn {

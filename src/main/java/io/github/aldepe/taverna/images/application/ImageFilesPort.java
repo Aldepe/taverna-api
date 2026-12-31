@@ -17,6 +17,11 @@ public interface ImageFilesPort {
 
     InputStream open(Image image, Version version);
 
+    /** The image can also be cut in pieces, which go away with it. */
+    void savePiece(Image image, int column, int row, byte[] content);
+
+    byte[] readPiece(Image image, int column, int row);
+
     void delete(Image image);
 
     void deleteAll(Shelf shelf);

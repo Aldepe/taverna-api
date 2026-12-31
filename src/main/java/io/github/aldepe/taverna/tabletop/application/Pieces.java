@@ -8,6 +8,7 @@ import io.github.aldepe.taverna.tabletop.domain.BlowKind;
 import io.github.aldepe.taverna.tabletop.domain.Combat;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.OpenMap;
+import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.CharacterChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.CombatChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenChanged;
@@ -30,6 +31,7 @@ final class Pieces {
     private final CombatRepositoryPort combats;
     private final HandsPort hands;
     private final HeldTokens heldTokens;
+    private final Lookout lookout;
     private final TableEventsPort events;
     private final List<FigureChanges> watchers;
 
@@ -39,6 +41,7 @@ final class Pieces {
             CombatRepositoryPort combats,
             HandsPort hands,
             HeldTokens heldTokens,
+            Lookout lookout,
             TableEventsPort events,
             List<FigureChanges> watchers) {
         this.tokens = tokens;
@@ -46,6 +49,7 @@ final class Pieces {
         this.combats = combats;
         this.hands = hands;
         this.heldTokens = heldTokens;
+        this.lookout = lookout;
         this.events = events;
         this.watchers = List.copyOf(watchers);
     }
@@ -70,6 +74,21 @@ final class Pieces {
         }
     }
 
+    /**
+     * The numbers of a character are the ones that its sheet gave the last time. Before it matters what it sees in the
+     * dark, they are asked for again, because an older version did not say that.
+     */
+    void readTheSheetOf(Desk.Turn turn, Creature creature) {
+        if (creature.hasSheet()) {
+            var by = turn.viewer().account();
+            var figure = Portraits.of(creature);
+            for (var module : watchers) {
+                var update = module.changed(creature.campaign(), by, figure, figure, false);
+                saveWithoutTheSheet(turn, creature, Portraits.after(update, creature), Optional.empty());
+            }
+        }
+    }
+
     /** Its turn begins. What a character can do again is in their sheet, and what a monster can is here. */
     void begin(Creature creature) {
         if (creature.hasSheet()) {
@@ -85,6 +104,10 @@ final class Pieces {
         creatures.save(after);
         for (var token : tokens.of(after.id())) {
             tell(turn, token.standingFor(before), token.standingFor(after), blow);
+            if (before.look().owner().isPresent() != after.look().owner().isPresent()
+                    || before.sightInTheDark() != after.sightInTheDark()) {
+                lookout.look(turn, turn.mapOf(token));
+            }
         }
         tellCharacter(turn, Optional.of(before), Optional.of(after));
     }
@@ -121,7 +144,16 @@ final class Pieces {
     }
 
     void save(Desk.Turn turn, Token before, Token after) {
-        tell(turn, before, tokens.save(after), Optional.empty());
+        save(turn, before, after, List.of());
+    }
+
+    /** It has got there by these places, if anybody knows it. */
+    void save(Desk.Turn turn, Token before, Token after, List<Point> way) {
+        var saved = tokens.save(after);
+        tell(turn, before, saved, Optional.empty());
+        if (saved.hasAPlayer() && !saved.at().equals(before.at())) {
+            lookout.look(turn, turn.mapOf(saved), saved, way);
+        }
     }
 
     private void tell(Desk.Turn turn, Token before, Token after, Optional<Blow> blow) {
@@ -136,6 +168,7 @@ final class Pieces {
                 turn.table().healthRules(),
                 blow));
         var otherEyes = before.hidden() != after.hidden()
+                || !before.witnesses().equals(after.witnesses())
                 || !before.creature()
                         .look()
                         .owner()
@@ -147,7 +180,8 @@ final class Pieces {
         }
     }
 
-    void put(Desk.Turn turn, OpenMap map, Token token) {
+    void put(Desk.Turn turn, OpenMap map, Token newOne) {
+        var token = map.place(newOne, newOne.at());
         tokens.add(token);
         events.publish(new TokenChanged(
                 map,
@@ -157,6 +191,10 @@ final class Pieces {
                 token,
                 turn.table().healthRules(),
                 Optional.empty()));
+        if (token.hasAPlayer()) {
+            readTheSheetOf(turn, token.creature());
+            lookout.look(turn, map);
+        }
     }
 
     /** It also leaves the combat. If nobody plays with the creature, it goes with its last token. */
@@ -167,6 +205,9 @@ final class Pieces {
         hands.letGo(token.id());
         events.publish(new TokenGone(map, turn.stamp(), turn.viewer().account(), token));
         creatures.deleteAbandoned(map.campaign());
+        if (token.hasAPlayer()) {
+            lookout.look(turn, map);
+        }
     }
 
     /** For a player who cannot see anybody in it, there is no combat. */

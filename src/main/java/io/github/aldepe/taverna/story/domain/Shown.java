@@ -11,6 +11,11 @@ public record Shown(Map<PageId, Readers> readers) {
         readers = Map.copyOf(readers);
     }
 
+    /** The DM also knows the ones that have been deleted, because they are still in some texts. */
+    public boolean has(PageId page) {
+        return readers.containsKey(page);
+    }
+
     public boolean to(Viewer viewer, PageId page) {
         return viewer.dm() || readers.getOrDefault(page, Readers.NOBODY).include(viewer.account());
     }

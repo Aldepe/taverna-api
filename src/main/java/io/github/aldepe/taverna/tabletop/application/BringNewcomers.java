@@ -73,6 +73,7 @@ public class BringNewcomers implements Battlefield {
                 Optional.of(Health.full(it.hitPoints())),
                 new Stats(Optional.of(it.armorClass()), it.initiative(), it.speed()),
                 List.of(),
+                Optional.empty(),
                 "",
                 Optional.empty(),
                 Optional.of(Nature.of(it.monster(), it.powers())),

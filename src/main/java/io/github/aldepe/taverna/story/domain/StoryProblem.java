@@ -22,7 +22,14 @@ public enum StoryProblem implements Reason {
     NOTE_TITLE_NOT_VALID(Kind.NOT_ACCEPTABLE, "The title of a note can have up to 120 characters."),
     NOTE_CHANGED(Kind.CONFLICT, "Somebody else has changed the note since it was opened."),
     NOT_YOUR_NOTE(Kind.NOT_ALLOWED, "This note belongs to somebody else."),
-    TOO_MANY_NOTES(Kind.CONFLICT, "Nobody can have more than 300 notes in a campaign.");
+    TOO_MANY_NOTES(Kind.CONFLICT, "Nobody can have more than 300 notes in a campaign."),
+    TIE_NOT_FOUND(Kind.NOT_FOUND, "There is no such tie, or it is not for whoever is asking."),
+    TIE_NOT_VALID(
+            Kind.NOT_ACCEPTABLE, "A tie goes from one thing to another one, and says it with up to 60 characters."),
+    TIE_END_NOT_FOUND(Kind.NOT_FOUND, "The campaign has no such character."),
+    TIE_CHANGED(Kind.CONFLICT, "Somebody has changed the tie since it was opened."),
+    NOT_YOUR_TIE(Kind.NOT_ALLOWED, "A player only writes the ties of their own character."),
+    TOO_MANY_TIES(Kind.CONFLICT, "Nobody can write more than 1000 ties in a campaign.");
 
     private final Kind kind;
     private final String explanation;

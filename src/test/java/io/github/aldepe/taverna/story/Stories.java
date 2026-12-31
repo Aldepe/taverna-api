@@ -78,7 +78,7 @@ public final class Stories {
         dm.put(page(campaign, page) + "/pieces/" + piece + "/readers", readers).andExpect(status().isNoContent());
     }
 
-    static void show(Browser dm, String campaign, UUID page, Map<String, Object> readers) throws Exception {
+    public static void show(Browser dm, String campaign, UUID page, Map<String, Object> readers) throws Exception {
         dm.put(page(campaign, page) + "/readers", readers).andExpect(status().isNoContent());
     }
 

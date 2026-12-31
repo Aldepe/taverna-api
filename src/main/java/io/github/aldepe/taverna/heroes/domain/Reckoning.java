@@ -64,7 +64,17 @@ public record Reckoning(
             Map<Sense, Double> senses,
             Map<Degree, Set<String>> defences,
             Edge againstDeath,
-            boolean inspiredByRest) {}
+            boolean inspiredByRest) {
+
+        /** In metres and without any light. Whoever feels the ground tremble does not see. */
+        public double sightInTheDark() {
+            return senses.entrySet().stream()
+                    .filter(it -> it.getKey() != Sense.TREMORSENSE)
+                    .mapToDouble(Map.Entry::getValue)
+                    .max()
+                    .orElse(0);
+        }
+    }
 
     /** The weapons and the armour are kinds of them, and the rest is in words. */
     public record Training(Set<String> weapons, Set<String> armor, Set<String> tools, Set<String> languages) {}

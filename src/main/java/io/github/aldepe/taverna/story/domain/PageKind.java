@@ -44,7 +44,7 @@ public enum PageKind {
 
     /** Where something happens. */
     boolean hasAMap() {
-        return this == SCENE || this == ENCOUNTER;
+        return this == SCENE || this == ENCOUNTER || this == PLACE;
     }
 
     /** Nobody writes one from nothing. */

@@ -72,6 +72,7 @@ public class LendEntries implements Catalogue, HeroCatalogue {
                 numbers.armorClass(),
                 numbers.initiative(),
                 numbers.speed(),
+                monster.sightInTheDark(),
                 worth.challenge().text(),
                 worth.experience(),
                 worth.experienceInLair().orElse(worth.experience()),

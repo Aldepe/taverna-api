@@ -62,7 +62,7 @@ class CharactersTest {
 
     private static final Appearance ALDRIC =
             new Appearance("Sir Aldric", Optional.empty(), Optional.of(new Emblem("winged-sword", Enamel.GOLD)), 1);
-    private static final Numbers NUMBERS = new Numbers(44, 19, 0, "9 m");
+    private static final Numbers NUMBERS = new Numbers(44, 19, 0, "9 m", 0);
 
     private static final Grid GRID = new Grid(GridKind.SQUARE, 10, new Point(0, 0), true, 1.5);
 
@@ -180,10 +180,10 @@ class CharactersTest {
         care.strike(campaign, JON, aldric, new BlowId(UUID.randomUUID()), BlowKind.HURT, 30);
         table.sheets.changes.clear();
 
-        write(new Numbers(52, 19, 0, "9 m"));
+        write(new Numbers(52, 19, 0, "9 m", 0));
         assertThat(creature(aldric).health()).contains(new Health(52, 22, 0));
 
-        write(new Numbers(20, 19, 0, "9 m"));
+        write(new Numbers(20, 19, 0, "9 m", 0));
         assertThat(creature(aldric).health()).contains(new Health(20, 20, 0));
         assertThat(table.sheets.changes)
                 .as("the sheet already knows what it has done")
@@ -250,7 +250,7 @@ class CharactersTest {
     @Test
     void withASheetItStaysAlsoWhenItsPlayerLeaves() {
         var token = put(creature(aldric), false);
-        new LeaveTokensBehind(table.desk, table.pieces, table.creatures).left(campaign, JON);
+        new LeaveTokensBehind(table.desk, table.pieces, table.creatures, table.fogs).left(campaign, JON);
         new RemoveToken(table.desk, table.pieces).execute(campaign, coast, DM, token);
 
         // In the database it is the same rule.
@@ -313,6 +313,7 @@ class CharactersTest {
                 11,
                 1,
                 "1,5 m, volar 18 m",
+                36,
                 new EntryId(UUID.randomUUID()),
                 List.of());
 

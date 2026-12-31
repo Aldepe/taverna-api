@@ -7,6 +7,8 @@ import io.github.aldepe.taverna.story.domain.StoryNews.NoteSeen;
 import io.github.aldepe.taverna.story.domain.StoryNews.PageGone;
 import io.github.aldepe.taverna.story.domain.StoryNews.PageSeen;
 import io.github.aldepe.taverna.story.domain.StoryNews.StageSeen;
+import io.github.aldepe.taverna.story.domain.StoryNews.TieGone;
+import io.github.aldepe.taverna.story.domain.StoryNews.TieSeen;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -87,6 +89,29 @@ public sealed interface StoryEvent {
                     .filter(now -> !now.equals(before.seenBy(viewer, shownBefore)))
                     .map(StageSeen::new)
                     .findFirst();
+        }
+    }
+
+    /** The same as with the notes. */
+    record TieChanged(Optional<Tie> before, Optional<Tie> after, Shown shown) implements StoryEvent {
+
+        private Tie any() {
+            return after.or(() -> before).orElseThrow();
+        }
+
+        @Override
+        public CampaignId campaign() {
+            return any().campaign();
+        }
+
+        @Override
+        public Optional<StoryNews> seenBy(Viewer viewer) {
+            var old = before.flatMap(tie -> tie.seenBy(viewer, shown));
+            var now = after.flatMap(tie -> tie.seenBy(viewer, shown));
+            if (now.equals(old)) {
+                return Optional.empty();
+            }
+            return Optional.of(now.<StoryNews>map(TieSeen::new).orElseGet(() -> new TieGone(any().id())));
         }
     }
 

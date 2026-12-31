@@ -30,6 +30,11 @@ final class WrittenFacts {
     private static final Pattern RANGE =
             Pattern.compile("\\((?:alcance|range) ([\\d,]+/[\\d,]+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern WEIGHT = Pattern.compile("^([\\d,.]+) (kg|g|lb)");
+    private static final Pattern IN_THE_DARK = Pattern.compile(
+            "(?:visión en la oscuridad|visión ciega|visión verdadera|darkvision|blindsight|truesight)"
+                    + "\\s+(\\d+(?:,\\d+)?) (m|ft)",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final double FOOT = 0.3;
     private static final double POUND = 0.5;
     private static final double GRAM = 0.001;
 
@@ -82,6 +87,17 @@ final class WrittenFacts {
     }
 
     private WrittenFacts() {}
+
+    /** The furthest of the ways in which something sees without light, in metres. */
+    static double sightInTheDark(String senses) {
+        return IN_THE_DARK
+                .matcher(senses)
+                .results()
+                .mapToDouble(found ->
+                        Double.parseDouble(found.group(1).replace(',', '.')) * ("m".equals(found.group(2)) ? 1 : FOOT))
+                .max()
+                .orElse(0);
+    }
 
     private static Pattern begins(String names) {
         return Pattern.compile(

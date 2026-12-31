@@ -122,6 +122,7 @@ public class TurnInto {
                 fighter.armorClass(),
                 fighter.initiative(),
                 fighter.speed(),
+                fighter.darkvision(),
                 fighter.card().id(),
                 fighter.powers());
     }

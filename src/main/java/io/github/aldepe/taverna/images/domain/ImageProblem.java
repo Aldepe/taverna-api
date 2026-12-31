@@ -7,6 +7,7 @@ public enum ImageProblem implements Reason {
     NOT_AN_IMAGE(Kind.NOT_ACCEPTABLE, "The file is not a whole WebP, JPEG or PNG image."),
     IMAGE_TOO_BIG(Kind.NOT_ACCEPTABLE, "The image has too many pixels or is too heavy."),
     IMAGE_NAME_NOT_VALID(Kind.NOT_ACCEPTABLE, "The name of the image needs between 1 and 80 characters."),
+    PIECES_NOT_VALID(Kind.NOT_ACCEPTABLE, "The pieces are not the ones of this image, or they are not JPEG."),
     TOO_MANY_IMAGES(Kind.CONFLICT, "The campaign cannot have more images. Some have to be deleted first.");
 
     private final Kind kind;

@@ -33,7 +33,10 @@ public interface Catalogue {
     /** What is needed to talk about something without opening its sheet. The face is one of the images of the DM. */
     record Card(EntryId id, Kind kind, String name, Optional<Emblem> emblem, Optional<ImageId> face) {}
 
-    /** What is needed to fight against a monster. The size is how many squares it takes up on each side. */
+    /**
+     * What is needed to fight against a monster. The size is how many squares it takes up on each side, and the darkvision
+     * how many metres it sees without any light.
+     */
     record Fighter(
             Card card,
             double size,
@@ -41,6 +44,7 @@ public interface Catalogue {
             int armorClass,
             int initiative,
             String speed,
+            double darkvision,
             String challenge,
             int experience,
             int experienceInLair,

@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
+import io.github.aldepe.taverna.tabletop.domain.Witnesses;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -61,6 +62,9 @@ class DrawingEntity {
     @Column(nullable = false, updatable = false)
     private boolean hidden;
 
+    @Column(name = "by_player", nullable = false, updatable = false)
+    private boolean byPlayer;
+
     @Column(name = "drawn_at", nullable = false, updatable = false)
     private Instant drawnAt;
 
@@ -80,22 +84,32 @@ class DrawingEntity {
         this.thickness = drawing.ink().thickness();
         this.filled = drawing.ink().filled();
         this.hidden = drawing.hidden();
+        this.byPlayer = drawing.byPlayer();
         this.drawnAt = drawing.drawnAt();
     }
 
-    Drawing toDrawing() {
-        List<Point> places = IntStream.range(0, points.length / 2)
+    UUID mapId() {
+        return mapId;
+    }
+
+    List<Point> places() {
+        return IntStream.range(0, points.length / 2)
                 .mapToObj(i -> new Point(points[2 * i], points[2 * i + 1]))
                 .toList();
+    }
+
+    Drawing toDrawing(Witnesses whoKnowsIt) {
         return new Drawing(
                 new DrawingId(id),
                 new MapId(mapId),
                 Optional.ofNullable(authorId).map(AccountId::new),
                 kind,
-                places,
+                places(),
                 words,
                 new Ink(colour, thickness, filled),
                 hidden,
+                byPlayer,
+                whoKnowsIt,
                 drawnAt);
     }
 }

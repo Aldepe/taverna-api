@@ -10,6 +10,7 @@ import io.github.aldepe.taverna.live.Listener;
 import io.github.aldepe.taverna.live.Listeners;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.Enamel;
 import io.github.aldepe.taverna.shared.EntryId;
@@ -30,6 +31,12 @@ import io.github.aldepe.taverna.story.domain.Stage;
 import io.github.aldepe.taverna.story.domain.StoryEvent;
 import io.github.aldepe.taverna.story.domain.StoryNews;
 import io.github.aldepe.taverna.story.domain.Subject;
+import io.github.aldepe.taverna.story.domain.Tie;
+import io.github.aldepe.taverna.story.domain.TieId;
+import io.github.aldepe.taverna.tabletop.Figures;
+import io.github.aldepe.taverna.tabletop.Figures.Appearance;
+import io.github.aldepe.taverna.tabletop.Figures.Figure;
+import java.lang.reflect.Proxy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -85,6 +92,8 @@ final class WritingDesk {
     final Pieces pieces = new Pieces();
     final Stages stages = new Stages();
     final Notes notes = new Notes();
+    final Ties ties = new Ties();
+    final Characters characters = new Characters();
     final Images images = new Images();
     final Entries entries = new Entries();
     final Set<AccountId> here = new HashSet<>();
@@ -157,7 +166,8 @@ final class WritingDesk {
             if (card.kind() != Kind.MONSTER) {
                 throw new RefusedException(Others.NOT_FOUND);
             }
-            return new Fighter(card, 1, 1, 10, 0, "", "0", 10, 10, Map.of(), Map.of(), Map.of(), List.of(), List.of());
+            return new Fighter(
+                    card, 1, 1, 10, 0, "", 0, "0", 10, 10, Map.of(), Map.of(), Map.of(), List.of(), List.of());
         }
     }
 
@@ -285,6 +295,11 @@ final class WritingDesk {
         }
 
         @Override
+        public List<Piece> pointing(CampaignId campaign) {
+            return List.copyOf(saved.values());
+        }
+
+        @Override
         public void add(Piece piece) {
             saved.put(piece.id(), piece);
         }
@@ -365,6 +380,67 @@ final class WritingDesk {
         @Override
         public void delete(NoteId id) {
             saved.remove(id);
+        }
+    }
+
+    static final class Ties implements TieRepositoryPort {
+
+        private final Map<TieId, Tie> saved = new LinkedHashMap<>();
+
+        @Override
+        public Optional<Tie> find(CampaignId campaign, TieId id) {
+            return Optional.ofNullable(saved.get(id));
+        }
+
+        @Override
+        public List<Tie> in(CampaignId campaign) {
+            return List.copyOf(saved.values());
+        }
+
+        @Override
+        public int count(CampaignId campaign, AccountId author) {
+            return (int) saved.values().stream().filter(tie -> tie.isOf(author)).count();
+        }
+
+        @Override
+        public void add(Tie tie) {
+            saved.put(tie.id(), tie);
+        }
+
+        @Override
+        public void save(Tie tie) {
+            saved.replace(tie.id(), tie);
+        }
+
+        @Override
+        public void delete(TieId id) {
+            saved.remove(id);
+        }
+
+        @Override
+        public void forget(CampaignId campaign, AccountId reader) {
+            throw new UnsupportedOperationException("The database does this one");
+        }
+    }
+
+    /** The ones that somebody plays with. The story only asks whose they are. */
+    static final class Characters {
+
+        private final Map<CreatureId, Figure> all = new HashMap<>();
+
+        final Figures figures = (Figures) Proxy.newProxyInstance(
+                Figures.class.getClassLoader(), new Class<?>[] {Figures.class}, (proxy, method, arguments) -> {
+                    if (method.getName().equals("find")) {
+                        return Optional.ofNullable(all.get((CreatureId) arguments[1]));
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
+
+        CreatureId of(AccountId player, String name) {
+            var id = new CreatureId(UUID.randomUUID());
+            var look = new Appearance(name, Optional.empty(), Optional.empty(), 1);
+            all.put(id, new Figure(id, look, Optional.of(player), Optional.empty(), 0, true));
+            return id;
         }
     }
 

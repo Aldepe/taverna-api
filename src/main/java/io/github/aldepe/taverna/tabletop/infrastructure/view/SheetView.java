@@ -26,6 +26,9 @@ public record SheetView(
         @Size(max = 200)
         String speed,
 
+        @Schema(description = "How many metres it sees without any light. Missing when it sees nothing")
+        Double darkvision,
+
         @Schema(description = "Only for the DM") @Valid SecretsView secrets) {
 
     @JsonInclude(Include.NON_NULL)
@@ -45,6 +48,9 @@ public record SheetView(
                 sheet.stats().armorClass().orElse(null),
                 sheet.stats().initiativeBonus(),
                 sheet.stats().speed(),
+                Optional.of(sheet.stats().darkvision())
+                        .filter(metres -> metres > 0)
+                        .orElse(null),
                 sheet.secrets()
                         .map(secrets -> new SecretsView(
                                 secrets.notes(),
@@ -54,6 +60,10 @@ public record SheetView(
     }
 
     Stats toStats() {
-        return new Stats(Optional.ofNullable(armorClass), initiativeBonus, speed);
+        return new Stats(
+                Optional.ofNullable(armorClass),
+                initiativeBonus,
+                speed,
+                Optional.ofNullable(darkvision).orElse(0.0));
     }
 }

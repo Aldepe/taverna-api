@@ -10,9 +10,12 @@ import io.github.aldepe.taverna.story.domain.StoryNews.NoteSeen;
 import io.github.aldepe.taverna.story.domain.StoryNews.PageGone;
 import io.github.aldepe.taverna.story.domain.StoryNews.PageSeen;
 import io.github.aldepe.taverna.story.domain.StoryNews.StageSeen;
+import io.github.aldepe.taverna.story.domain.StoryNews.TieGone;
+import io.github.aldepe.taverna.story.domain.StoryNews.TieSeen;
 import io.github.aldepe.taverna.story.infrastructure.view.NoteView;
 import io.github.aldepe.taverna.story.infrastructure.view.PageView;
 import io.github.aldepe.taverna.story.infrastructure.view.StageView;
+import io.github.aldepe.taverna.story.infrastructure.view.TieView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.List;
@@ -25,7 +28,9 @@ import java.util.UUID;
     @Type(value = StoryMessage.PageGoneMessage.class, name = "PAGE_GONE"),
     @Type(value = StoryMessage.StageMessage.class, name = "STAGE"),
     @Type(value = StoryMessage.NoteMessage.class, name = "NOTE"),
-    @Type(value = StoryMessage.NoteGoneMessage.class, name = "NOTE_GONE")
+    @Type(value = StoryMessage.NoteGoneMessage.class, name = "NOTE_GONE"),
+    @Type(value = StoryMessage.TieMessage.class, name = "TIE"),
+    @Type(value = StoryMessage.TieGoneMessage.class, name = "TIE_GONE")
 })
 sealed interface StoryMessage {
 
@@ -40,6 +45,8 @@ sealed interface StoryMessage {
             case StageSeen(var stage) -> new StageMessage(StageView.of(stage));
             case NoteSeen(var note) -> new NoteMessage(NoteView.of(note));
             case NoteGone(var note) -> new NoteGoneMessage(note.value());
+            case TieSeen(var tie) -> new TieMessage(TieView.of(tie));
+            case TieGone(var tie) -> new TieGoneMessage(tie.value());
         };
     }
 
@@ -68,6 +75,13 @@ sealed interface StoryMessage {
 
     record NoteMessage(
             @Schema(requiredMode = RequiredMode.REQUIRED) NoteView note) implements StoryMessage {}
+
+    record TieMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) TieView tie) implements StoryMessage {}
+
+    @Schema(description = "It has been deleted, or it is not for whoever receives this any more")
+    record TieGoneMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID tie) implements StoryMessage {}
 
     @Schema(description = "It has been deleted, or it is not shared any more")
     record NoteGoneMessage(

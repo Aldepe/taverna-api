@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.tabletop.infrastructure.persistence;
 
 import io.github.aldepe.taverna.shared.CreatureId;
+import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.application.TokenRepositoryPort;
@@ -14,26 +15,33 @@ import org.springframework.stereotype.Repository;
 class JpaTokenRepository implements TokenRepositoryPort {
 
     private final TokenJpaRepository tokens;
+    private final UnderTheFog underTheFog;
     private final EntityManager entities;
 
-    JpaTokenRepository(TokenJpaRepository tokens, EntityManager entities) {
+    JpaTokenRepository(TokenJpaRepository tokens, UnderTheFog underTheFog, EntityManager entities) {
         this.tokens = tokens;
+        this.underTheFog = underTheFog;
         this.entities = entities;
     }
 
     @Override
     public Optional<Token> find(TokenId id) {
-        return tokens.findById(id.value()).map(TokenEntity::toToken);
+        return tokens.findById(id.value()).map(this::toToken);
     }
 
     @Override
     public List<Token> on(MapId map) {
-        return toTokens(tokens.findOn(map.value()));
+        return underTheFog.tokens(tokens.findOn(map.value()));
     }
 
     @Override
     public List<Token> of(CreatureId creature) {
-        return toTokens(tokens.findOf(creature.value()));
+        return underTheFog.tokens(tokens.findOf(creature.value()));
+    }
+
+    @Override
+    public List<Token> onTableWith(ImageId image) {
+        return underTheFog.tokens(tokens.findOnTableWith(image.value()));
     }
 
     @Override
@@ -54,7 +62,7 @@ class JpaTokenRepository implements TokenRepositoryPort {
         saved.edit(token);
         // Now, because whoever hears about the change needs the new version.
         entities.flush();
-        return saved.toToken();
+        return toToken(saved);
     }
 
     @Override
@@ -62,7 +70,7 @@ class JpaTokenRepository implements TokenRepositoryPort {
         tokens.deleteDirectly(id.value());
     }
 
-    private static List<Token> toTokens(List<TokenEntity> rows) {
-        return rows.stream().map(TokenEntity::toToken).toList();
+    private Token toToken(TokenEntity row) {
+        return underTheFog.tokens(List.of(row)).getFirst();
     }
 }

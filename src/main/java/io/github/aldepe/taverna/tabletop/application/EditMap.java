@@ -14,11 +14,13 @@ public class EditMap {
 
     private final Desk desk;
     private final BattleMapRepositoryPort maps;
+    private final Lookout lookout;
     private final TableEventsPort events;
 
-    EditMap(Desk desk, BattleMapRepositoryPort maps, TableEventsPort events) {
+    EditMap(Desk desk, BattleMapRepositoryPort maps, Lookout lookout, TableEventsPort events) {
         this.desk = desk;
         this.maps = maps;
+        this.lookout = lookout;
         this.events = events;
     }
 
@@ -26,6 +28,9 @@ public class EditMap {
         var turn = desk.turnOfDm(campaign, who);
         var open = turn.open(id);
         var saved = maps.save(open.map().edited(name, grid, version));
-        events.publish(new MapChanged(new OpenMap(saved, open.onTable()), turn.stamp()));
+        var map = new OpenMap(saved, open.onTable(), open.fog());
+        events.publish(new MapChanged(map, turn.stamp()));
+        // With other squares, a torch does not reach as many pixels.
+        lookout.look(turn, map);
     }
 }

@@ -11,6 +11,7 @@ import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Health;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
+import io.github.aldepe.taverna.tabletop.domain.Light;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.Nature;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
@@ -80,6 +81,13 @@ class CreatureEntity {
     private String speed;
 
     @Column(nullable = false)
+    private double darkvision;
+
+    @Enumerated(EnumType.STRING)
+    @Column
+    private Light light;
+
+    @Column(nullable = false)
     private String notes;
 
     @Enumerated(EnumType.STRING)
@@ -140,6 +148,8 @@ class CreatureEntity {
         this.armorClass = creature.stats().armorClass().orElse(null);
         this.initiativeBonus = creature.stats().initiativeBonus();
         this.speed = creature.stats().speed();
+        this.darkvision = creature.stats().darkvision();
+        this.light = creature.light().orElse(null);
         this.notes = creature.notes();
         this.healthShown = creature.shown().orElse(null);
         this.version = creature.version();
@@ -174,8 +184,9 @@ class CreatureEntity {
                         size,
                         Optional.ofNullable(ownerId).map(AccountId::new)),
                 Optional.ofNullable(maxHealth).map(max -> new Health(max, health, temporaryHealth)),
-                new Stats(Optional.ofNullable(armorClass), initiativeBonus, speed),
+                new Stats(Optional.ofNullable(armorClass), initiativeBonus, speed, darkvision),
                 states.stream().map(StateRow::toState).toList(),
+                Optional.ofNullable(light),
                 notes,
                 Optional.ofNullable(healthShown),
                 Optional.ofNullable(monsterId)

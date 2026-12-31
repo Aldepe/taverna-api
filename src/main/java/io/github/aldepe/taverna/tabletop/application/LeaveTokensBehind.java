@@ -12,11 +12,13 @@ public class LeaveTokensBehind implements CampaignChanges {
     private final Desk desk;
     private final Pieces pieces;
     private final CreatureRepositoryPort creatures;
+    private final FogRepositoryPort fogs;
 
-    LeaveTokensBehind(Desk desk, Pieces pieces, CreatureRepositoryPort creatures) {
+    LeaveTokensBehind(Desk desk, Pieces pieces, CreatureRepositoryPort creatures, FogRepositoryPort fogs) {
         this.desk = desk;
         this.pieces = pieces;
         this.creatures = creatures;
+        this.fogs = fogs;
     }
 
     @Override
@@ -26,5 +28,6 @@ public class LeaveTokensBehind implements CampaignChanges {
             pieces.save(turn, creature, creature.looking(creature.look().withoutOwner()));
         }
         creatures.deleteAbandoned(campaign);
+        fogs.forget(campaign, account);
     }
 }

@@ -70,7 +70,12 @@ public class Browser {
 
     /** Sends some files, and next to them some fields. What is not a text travels as JSON. */
     public ResultActions upload(String path, Map<String, byte[]> files, Map<String, Object> fields) throws Exception {
-        var request = multipart(path);
+        return upload(HttpMethod.POST, path, files, fields);
+    }
+
+    public ResultActions upload(HttpMethod method, String path, Map<String, byte[]> files, Map<String, Object> fields)
+            throws Exception {
+        var request = multipart(method, path);
         files.forEach((name, content) -> request.file(new MockMultipartFile(name, "a file", null, content)));
         fields.forEach((name, value) -> {
             if (value instanceof String text) {

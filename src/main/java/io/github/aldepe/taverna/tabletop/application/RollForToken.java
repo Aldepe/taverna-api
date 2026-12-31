@@ -80,8 +80,8 @@ public class RollForToken {
                 who,
                 new Throw(
                         what.id(),
-                        Optional.of(token.creature().id()).filter(it -> !token.hidden()),
-                        token.hidden() ? "" : token.creature().look().name(),
+                        Optional.of(token.creature().id()).filter(it -> !token.isSecret()),
+                        token.isSecret() ? "" : token.creature().look().name(),
                         what.purpose(),
                         what.pieces(),
                         what.edge(),
