@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -28,10 +29,15 @@ class TextLimit extends OncePerRequestFilter {
 
     static final int MOST_BYTES = 1024 * 1024;
 
+    /** They go straight to the disk, and only from whoever is signed in. */
+    private static final String WHOLE_CAMPAIGNS = "/api/v1/campaign-files";
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         var type = request.getContentType();
-        return type != null && type.startsWith(MediaType.MULTIPART_FORM_DATA_VALUE);
+        return type != null && type.startsWith(MediaType.MULTIPART_FORM_DATA_VALUE)
+                || request.getMethod().equals(HttpMethod.POST.name())
+                        && request.getRequestURI().equals(WHOLE_CAMPAIGNS);
     }
 
     @Override

@@ -95,6 +95,10 @@ taverna:
     script: ${TAVERNA_COPY_SCRIPT:}
     dir: ${TAVERNA_COPIES_DIR:}
     away: ${TAVERNA_COPIES_AWAY:}
+  # Where a whole campaign waits while somebody brings it in a file or takes it away. An hour later it is not there.
+  campaign-files:
+    dir: ${TAVERNA_CAMPAIGN_FILES_DIR:${java.io.tmpdir}/taverna-campaign-files}
+    most: 2GB
   # What the scripts have to say to be believed, and how to show a notification. Without them, nobody is, and there are none.
   control-secret: ${TAVERNA_CONTROL_SECRET:}
   notice-script: ${TAVERNA_NOTICE_SCRIPT:}

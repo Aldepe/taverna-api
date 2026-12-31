@@ -5,12 +5,15 @@ import static java.util.stream.Collectors.toMap;
 
 import io.github.aldepe.taverna.encounters.application.EncounterRepositoryPort;
 import io.github.aldepe.taverna.encounters.domain.Encounter;
+import io.github.aldepe.taverna.encounters.domain.Enemy;
 import io.github.aldepe.taverna.encounters.domain.Party;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.PageId;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -31,11 +34,20 @@ class JpaEncounterRepository implements EncounterRepositoryPort {
 
     @Override
     public Optional<Encounter> find(PageId page) {
-        return encounters
-                .findById(page.value())
-                .map(encounter -> encounter.toEncounter(enemies.findByEncounterIdOrderByPlaceAsc(page.value()).stream()
-                        .map(EnemyEntity::toEnemy)
-                        .toList()));
+        return encounters.findById(page.value()).map(encounter -> encounter.toEncounter(enemiesOf(page.value())));
+    }
+
+    @Override
+    public List<Encounter> in(CampaignId campaign) {
+        return encounters.findByCampaignId(campaign.value()).stream()
+                .map(encounter -> encounter.toEncounter(enemiesOf(encounter.pageId())))
+                .toList();
+    }
+
+    private List<Enemy> enemiesOf(UUID encounter) {
+        return enemies.findByEncounterIdOrderByPlaceAsc(encounter).stream()
+                .map(EnemyEntity::toEnemy)
+                .toList();
     }
 
     @Override
