@@ -444,6 +444,7 @@ function Start-Server([hashtable]$Settings, [bool]$IsOpen) {
         TAVERNA_WEB_ROOT       = Join-Path $AppDir 'web'
         TAVERNA_LOG_DIR        = $LogDir
         TAVERNA_IMAGES_DIR     = $ImagesDir
+        TAVERNA_CAMPAIGN_FILES_DIR = Join-Path $TavernaHome 'files'
         TAVERNA_PUBLIC_URL     = Get-PublicAddress $Settings
         TAVERNA_INTERNET       = "$IsOpen".ToLower()
         TAVERNA_COPY_SCRIPT    = Join-Path $PSScriptRoot 'copy.ps1'
