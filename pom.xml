@@ -235,6 +235,11 @@
                             <targetTests>
                                 <param>io.github.aldepe.taverna.*</param>
                             </targetTests>
+                            <!-- These look at how the code is written, and not at what it does. -->
+                            <excludedTestClasses>
+                                <param>io.github.aldepe.taverna.ArchitectureTest</param>
+                                <param>io.github.aldepe.taverna.ModularityTest</param>
+                            </excludedTestClasses>
                             <excludedGroups>
                                 <excludedGroup>integration</excludedGroup>
                             </excludedGroups>

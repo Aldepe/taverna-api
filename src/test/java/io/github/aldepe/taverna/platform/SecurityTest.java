@@ -44,6 +44,8 @@ class SecurityTest {
     void theBrowserIsToldWhatItMayLoad() throws Exception {
         mvc.perform(get("/api/v1/status"))
                 .andExpect(header().string("Content-Security-Policy", containsString("default-src 'none'")))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
+                .andExpect(header().string("Permissions-Policy", containsString("microphone=()")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"));
     }
