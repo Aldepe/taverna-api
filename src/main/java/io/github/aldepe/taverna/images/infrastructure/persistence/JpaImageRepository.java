@@ -58,6 +58,11 @@ class JpaImageRepository implements ImageRepositoryPort {
     }
 
     @Override
+    public void markAsCut(ImageId id) {
+        images.findById(id.value()).orElseThrow().markAsCut();
+    }
+
+    @Override
     public void delete(ImageId id) {
         images.deleteDirectly(id.value());
     }

@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.dice.QuietDice;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.rulebook.Portion;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.Area;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.ImageId;
@@ -30,13 +31,17 @@ import io.github.aldepe.taverna.tabletop.domain.Creature;
 import io.github.aldepe.taverna.tabletop.domain.Drawing;
 import io.github.aldepe.taverna.tabletop.domain.DrawingId;
 import io.github.aldepe.taverna.tabletop.domain.Fighter;
+import io.github.aldepe.taverna.tabletop.domain.Fog;
 import io.github.aldepe.taverna.tabletop.domain.GameTable;
+import io.github.aldepe.taverna.tabletop.domain.OpenMap;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent;
 import io.github.aldepe.taverna.tabletop.domain.TableNews;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
 import io.github.aldepe.taverna.tabletop.domain.Token;
+import io.github.aldepe.taverna.tabletop.domain.Wall;
+import io.github.aldepe.taverna.tabletop.domain.WallId;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -91,6 +96,8 @@ final class PlayTable {
     final SavedBlows blows = new SavedBlows();
     final Dice dice = new Dice();
     final Drawings drawings = new Drawings();
+    final Fogs fogs = new Fogs();
+    final Walls walls = new Walls();
     final Hands hands = new Hands();
     final Images images = new Images();
     /** The campaigns where another module has been told that there is a map in front of everybody. */
@@ -98,11 +105,13 @@ final class PlayTable {
     /** What has been told, before deciding who can know it. */
     final List<TableEvent> told = new ArrayList<>();
 
-    final Desk desk = new Desk(seats, tables, maps, tokens, creatures, CLOCK);
+    final Desk desk = new Desk(seats, tables, maps, fogs, tokens, creatures, CLOCK);
     final Looks looks = new Looks(seats, images);
     final HeldTokens heldTokens = new HeldTokens(hands, told::add);
     final Sheets sheets = new Sheets();
-    final Pieces pieces = new Pieces(tokens, creatures, combats, hands, heldTokens, told::add, List.of(sheets));
+    final Lookout lookout = new Lookout(fogs, walls, tokens, drawings, combats, heldTokens, told::add);
+    final Pieces pieces =
+            new Pieces(tokens, creatures, combats, hands, heldTokens, lookout, told::add, List.of(sheets));
     final Tray tray = new Tray();
     final Blows hits = new Blows(pieces, creatures, blows);
 
@@ -173,7 +182,7 @@ final class PlayTable {
         }
 
         @Override
-        public boolean shows(ImageId image, AccountId player) {
+        public boolean shows(ImageId image) {
             throw new UnsupportedOperationException("The database answers this one");
         }
     }
@@ -273,7 +282,7 @@ final class PlayTable {
         }
     }
 
-    /** As in the database, a token always comes with its creature as it is now. */
+    /** As in the database, a token always comes with its creature as it is now, and it knows who sees it. */
     final class Tokens implements TokenRepositoryPort {
 
         private final Map<TokenId, Token> saved = new LinkedHashMap<>();
@@ -281,7 +290,8 @@ final class PlayTable {
         private Stream<Token> all() {
             return saved.values().stream()
                     .map(token -> token.standingFor(
-                            creatures.find(token.creature().id()).orElseThrow()));
+                            creatures.find(token.creature().id()).orElseThrow()))
+                    .map(token -> openMap(token.map()).place(token, token.at()));
         }
 
         @Override
@@ -320,7 +330,12 @@ final class PlayTable {
                     token.hidden(),
                     token.version() + 1);
             saved.put(token.id(), next);
-            return next;
+            return find(token.id()).orElseThrow();
+        }
+
+        @Override
+        public List<Token> onTableWith(ImageId image) {
+            throw new UnsupportedOperationException("The database answers this one");
         }
 
         @Override
@@ -407,7 +422,7 @@ final class PlayTable {
             var tired = after.exhaustion() > 0;
             return new Update(
                     after.look(),
-                    new Numbers(after.points().orElseThrow().most(), 19, tired ? -2 : 0, tired ? "7,5 m" : "9 m"));
+                    new Numbers(after.points().orElseThrow().most(), 19, tired ? -2 : 0, tired ? "7,5 m" : "9 m", 0));
         }
 
         @Override
@@ -448,18 +463,82 @@ final class PlayTable {
         final Map<RollId, Pending> waiting = new HashMap<>();
     }
 
-    static final class Drawings implements DrawingRepositoryPort {
+    /** Whether it is on the table does not matter to know who sees a place. */
+    private OpenMap openMap(MapId map) {
+        return new OpenMap(maps.saved.get(map), true, fogs.on(map));
+    }
+
+    static final class Fogs implements FogRepositoryPort {
+
+        private final Map<MapId, Fog> saved = new HashMap<>();
+
+        @Override
+        public Optional<Fog> on(MapId map) {
+            return Optional.ofNullable(saved.get(map));
+        }
+
+        @Override
+        public void save(MapId map, Fog fog) {
+            saved.put(map, fog);
+        }
+
+        @Override
+        public void delete(MapId map) {
+            saved.remove(map);
+        }
+
+        @Override
+        public void forget(CampaignId campaign, AccountId player) {
+            saved.replaceAll((map, fog) -> fog.closed(Area.all(fog.mesh()), Optional.of(player)));
+        }
+    }
+
+    static final class Walls implements WallRepositoryPort {
+
+        private final Map<WallId, Wall> saved = new LinkedHashMap<>();
+
+        @Override
+        public List<Wall> on(MapId map) {
+            return saved.values().stream()
+                    .filter(wall -> wall.map().equals(map))
+                    .toList();
+        }
+
+        @Override
+        public void add(List<Wall> walls) {
+            walls.forEach(this::save);
+        }
+
+        @Override
+        public void save(Wall wall) {
+            saved.put(wall.id(), wall);
+        }
+
+        @Override
+        public void delete(List<Wall> walls) {
+            walls.forEach(wall -> saved.remove(wall.id()));
+        }
+    }
+
+    final class Drawings implements DrawingRepositoryPort {
 
         private final Map<DrawingId, Drawing> saved = new LinkedHashMap<>();
 
         @Override
         public Optional<Drawing> find(DrawingId id) {
-            return Optional.ofNullable(saved.get(id));
+            return Optional.ofNullable(saved.get(id)).map(this::underTheFog);
         }
 
         @Override
         public List<Drawing> on(MapId map) {
-            return List.copyOf(saved.values());
+            return saved.values().stream()
+                    .filter(drawing -> drawing.map().equals(map))
+                    .map(this::underTheFog)
+                    .toList();
+        }
+
+        private Drawing underTheFog(Drawing drawing) {
+            return openMap(drawing.map()).place(drawing);
         }
 
         @Override

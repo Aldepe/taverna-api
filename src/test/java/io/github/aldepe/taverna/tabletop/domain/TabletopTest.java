@@ -124,6 +124,8 @@ class TabletopTest {
                 words,
                 new Ink(Colour.RED, Thickness.MEDIUM, false),
                 false,
+                false,
+                Witnesses.EVERYBODY,
                 NOW);
     }
 

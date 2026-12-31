@@ -22,4 +22,8 @@ public sealed interface StoryNews {
     record NoteSeen(SeenNote note) implements StoryNews {}
 
     record NoteGone(NoteId note) implements StoryNews {}
+
+    record TieSeen(SeenTie tie) implements StoryNews {}
+
+    record TieGone(TieId tie) implements StoryNews {}
 }

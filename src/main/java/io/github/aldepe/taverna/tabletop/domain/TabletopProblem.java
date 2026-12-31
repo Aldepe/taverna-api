@@ -17,7 +17,12 @@ public enum TabletopProblem implements Reason {
     NOT_YOUR_TOKEN(Kind.NOT_ALLOWED, "This token belongs to somebody else."),
     TOKEN_IN_ANOTHER_HAND(Kind.CONFLICT, "Somebody else has this token in the hand."),
     TOKEN_CHANGED(Kind.CONFLICT, "Somebody was quicker with this token."),
-    NUMBERS_NOT_VALID(Kind.NOT_ACCEPTABLE, "The armour class goes from 0 to 99, and the bonus from -50 to 50."),
+    NO_WAY_THERE(
+            Kind.CONFLICT,
+            "A player can only take their token to where they have been or can see, and not through a wall."),
+    NUMBERS_NOT_VALID(
+            Kind.NOT_ACCEPTABLE,
+            "The armour class goes from 0 to 99, the bonus from -50 to 50 and the darkvision from 0 to 300 metres."),
     HEALTH_NOT_VALID(Kind.NOT_ACCEPTABLE, "The points go from 0 to 9999, and nobody has more than their maximum."),
     WITHOUT_HEALTH(Kind.CONFLICT, "Nobody has written down how many points this creature has."),
     STATE_NOT_VALID(Kind.NOT_ACCEPTABLE, "There is no such level, or it lasts too few rounds or too many."),
@@ -35,6 +40,13 @@ public enum TabletopProblem implements Reason {
     PLAYERS_CANNOT_DRAW(Kind.NOT_ALLOWED, "The DM is not letting the players draw now."),
     DRAWING_NOT_VALID(Kind.NOT_ACCEPTABLE, "The drawing has too few points or too many, or its text is not right."),
     NOT_YOUR_DRAWING(Kind.NOT_ALLOWED, "Only its author and the DM can erase a drawing."),
+    NO_FOG(Kind.CONFLICT, "There is no fog on this map."),
+    NOT_IN_PIECES(Kind.CONFLICT, "The image of the map has to be cut in pieces before the fog can cover it."),
+    AREA_NOT_VALID(Kind.NOT_ACCEPTABLE, "That is not a part of this map."),
+    NOTHING_TO_SEE(Kind.NOT_FOUND, "There is nothing to see there, or not yet."),
+    READER_NOT_FOUND(Kind.NOT_FOUND, "Only a player of the campaign can see something that the others do not."),
+    WALL_NOT_VALID(Kind.NOT_ACCEPTABLE, "A wall goes from a place to another, and only the doors can be open."),
+    WALL_NOT_FOUND(Kind.NOT_FOUND, "There is no such wall on this map."),
     TOO_MANY_THINGS(Kind.CONFLICT, "There is no room for more. Something has to be taken away first.");
 
     private final Kind kind;

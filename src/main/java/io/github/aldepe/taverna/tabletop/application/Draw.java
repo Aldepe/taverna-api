@@ -12,6 +12,7 @@ import io.github.aldepe.taverna.tabletop.domain.Ink;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.DrawingAdded;
 import io.github.aldepe.taverna.tabletop.domain.TabletopProblem;
+import io.github.aldepe.taverna.tabletop.domain.Witnesses;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -55,7 +56,7 @@ public class Draw {
         if (drawings.count(id) >= MAX_DRAWINGS) {
             throw new RefusedException(TabletopProblem.TOO_MANY_THINGS);
         }
-        var drawing = new Drawing(
+        var drawing = map.place(new Drawing(
                 what.id(),
                 id,
                 Optional.of(who),
@@ -64,7 +65,9 @@ public class Draw {
                 what.words(),
                 what.ink(),
                 what.hidden() && viewer.dm(),
-                clock.instant());
+                !viewer.dm(),
+                Witnesses.EVERYBODY,
+                clock.instant()));
         drawings.add(drawing);
         events.publish(new DrawingAdded(map, turn.stamp(), drawing));
     }

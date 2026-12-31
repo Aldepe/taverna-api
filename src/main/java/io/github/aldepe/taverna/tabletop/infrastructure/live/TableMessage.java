@@ -15,17 +15,23 @@ import io.github.aldepe.taverna.tabletop.domain.TableEvent.TableChanged;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenGone;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenHeld;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TokenLetGo;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.WallsBuilt;
+import io.github.aldepe.taverna.tabletop.domain.TableEvent.WallsGone;
 import io.github.aldepe.taverna.tabletop.domain.TableNews;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CombatSeen;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.FogSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
+import io.github.aldepe.taverna.tabletop.domain.WallId;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CombatView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.DrawingView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.FogView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.GridView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.HealthRulesView;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.TokenView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.WallView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.List;
@@ -45,6 +51,9 @@ import java.util.UUID;
     @Type(value = TableMessage.CombatMessage.class, name = "COMBAT"),
     @Type(value = TableMessage.DrawingMessage.class, name = "DRAWING"),
     @Type(value = TableMessage.DrawingsGoneMessage.class, name = "DRAWINGS_GONE"),
+    @Type(value = TableMessage.FogMessage.class, name = "FOG"),
+    @Type(value = TableMessage.WallsMessage.class, name = "WALLS"),
+    @Type(value = TableMessage.WallsGoneMessage.class, name = "WALLS_GONE"),
     @Type(value = TableMessage.PointedMessage.class, name = "POINTED")
 })
 sealed interface TableMessage {
@@ -91,6 +100,14 @@ sealed interface TableMessage {
                         idOf(map.id()),
                         stamp,
                         drawings.stream().map(drawing -> drawing.id().value()).toList());
+            case FogSeen(var map, var stamp, var fog) ->
+                new FogMessage(idOf(map.id()), stamp, fog.map(FogView::of).orElse(null));
+            case WallsBuilt(var map, var stamp, var walls) ->
+                new WallsMessage(
+                        idOf(map.id()), stamp, walls.stream().map(WallView::of).toList());
+            case WallsGone(var map, var stamp, var walls) ->
+                new WallsGoneMessage(
+                        idOf(map.id()), stamp, walls.stream().map(WallId::value).toList());
             case PlacePointed(var map, var by, var at) ->
                 new PointedMessage(idOf(map.id()), by.value(), at.x(), at.y());
         };
@@ -202,6 +219,29 @@ sealed interface TableMessage {
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID map,
             @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
             @Schema(requiredMode = RequiredMode.REQUIRED) List<UUID> drawings)
+            implements TableMessage {}
+
+    @JsonInclude(Include.NON_NULL)
+    @Schema(description = "The fog of the map is different for whoever receives this")
+    record FogMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID map,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
+
+            @Schema(description = "All of it, as it is now. Missing when it has been taken away")
+            FogView fog)
+            implements TableMessage {}
+
+    @Schema(description = "There are new walls, or a door has been opened or closed. Only the DM gets it")
+    record WallsMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID map,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<WallView> walls)
+            implements TableMessage {}
+
+    record WallsGoneMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID map,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long stamp,
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<UUID> walls)
             implements TableMessage {}
 
     @Schema(description = "Somebody wants the others to look there")

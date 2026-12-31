@@ -81,22 +81,26 @@ function New-Account([hashtable]$Person, [string]$Name, [string]$Invitation) {
     Invoke-Api $Person POST '/accounts' $account
 }
 
-# Sends a map with a picture made here, as the browser of a DM would.
-function Send-Map([hashtable]$Person, [string]$Campaign) {
+# Sends a picture made here, as the browser of a DM would, with what is said about it.
+function Send-Picture([hashtable]$Person, [string]$Method, [string]$Path, [hashtable]$About, [string]$Format = 'png') {
     Add-Type -AssemblyName System.Drawing
-    $picture, $about = (Join-Path $TavernaHome 'map.png'), (Join-Path $TavernaHome 'map.json')
+    $picture, $words = (Join-Path $TavernaHome "map.$Format"), (Join-Path $TavernaHome 'map.json')
     $drawing = New-Object Drawing.Bitmap 300, 200
-    $drawing.Save($picture, [Drawing.Imaging.ImageFormat]::Png)
+    $drawing.Save($picture, $(if ($Format -eq 'png') { [Drawing.Imaging.ImageFormat]::Png } else { [Drawing.Imaging.ImageFormat]::Jpeg }))
     $drawing.Dispose()
-    $grid = @{ kind = 'SQUARE'; size = 50; x = 0; y = 0; visible = $true; metres = 1.5 }
-    [IO.File]::WriteAllText($about, (ConvertTo-Json @{ name = 'La costa'; grid = $grid }))
+    if ($About) {
+        [IO.File]::WriteAllText($words, (ConvertTo-Json $About))
+        $form = '--form', "image=@$picture;type=image/png", '--form', "small=@$picture;type=image/png", '--form', "map=<$words;type=application/json"
+    } else {
+        # It is so small that it only has one piece.
+        $form = '--form', "pieces=@$picture;type=image/jpeg"
+        $Path += "?sizes=$((Get-Item $picture).Length)"
+    }
     $web = "http://localhost:$port"
     $cookies = $Person.Browser.Cookies.GetCookies($web)
-    $answer = curl.exe --silent --max-time 20 --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
-        --cookie (($cookies | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ') `
-        --form "image=@$picture;type=image/png" --form "small=@$picture;type=image/png" `
-        --form "map=<$about;type=application/json" "$web/api/v1/campaigns/$Campaign/maps"
-    return ($answer | ConvertFrom-Json).id
+    $answer = curl.exe --silent --max-time 20 --request $Method --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
+        --cookie (($cookies | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ') @form "$web/api/v1$Path"
+    if ($answer) { return ($answer | ConvertFrom-Json).id }
 }
 
 # What somebody chooses for a fighter of level 1, in chain mail and with a long sword.
@@ -236,7 +240,8 @@ try {
     Invoke-Api $player POST '/invitations/acceptance' @{ invitation = $secret } | Out-Null
     Assert-That 'a player gets in with the link of the DM' (@(Invoke-Api $dm GET '/campaigns')[0].players -eq 1)
 
-    $map = Send-Map $dm $campaign.id
+    $grid = @{ kind = 'SQUARE'; size = 50; x = 0; y = 0; visible = $true; metres = 1.5 }
+    $map = Send-Picture $dm POST "/campaigns/$($campaign.id)/maps" @{ name = 'La costa'; grid = $grid }
     Assert-That 'the DM uploads a map' ([bool]$map)
     $table = Open-Table $player $campaign.id
     Assert-That 'the player sits down at the table' (Test-News $table '"type":"PEOPLE"')
@@ -293,6 +298,25 @@ try {
     Assert-That 'the server has thrown them, and says whether they hit' ($roll.aim.outcome -in 'HIT', 'MISS', 'CRITICAL', 'FUMBLE' -and $roll.total -eq $roll.natural + 5)
     Assert-That 'what the DM rolls in secret is only for the DM' ($known.id -contains $secret -and $seen.id -notcontains $secret)
 
+    $harbour, $cave, $tie = "$([guid]::NewGuid())", "$([guid]::NewGuid())", "$([guid]::NewGuid())"
+    Invoke-Api $dm POST "$story/pages" @{ id = $harbour; kind = 'PLACE'; title = 'Cabo Hondo' } | Out-Null
+    Invoke-Api $dm POST "$story/pages" @{ id = $cave; kind = 'PLACE'; title = 'La cueva de la marea' } | Out-Null
+    $world = Send-Picture $dm POST "$story/atlas" @{ name = 'Costa de Sal' }
+    Invoke-Api $dm PUT "$story/atlas/$world/pins/$harbour" @{ x = 40; y = 40; mark = 'PORT'; size = 2; turn = 0 } | Out-Null
+    Invoke-Api $dm PUT "$story/atlas/$world/pins/$cave" @{ x = 280; y = 180; mark = 'CAVE'; size = 2; turn = 0 } | Out-Null
+    Send-Picture $dm PUT "$story/atlas/$world/pieces" -Format 'jpg'
+    Invoke-Api $dm PUT "$story/atlas/$world/lands" @{ reach = 30 } | Out-Null
+    Invoke-Api $dm PUT "$story/atlas/$world/banner" @{ place = $harbour } | Out-Null
+    Invoke-Api $dm PUT "$story/pages/$harbour/readers" @{ everybody = $true; players = @() } | Out-Null
+    Assert-That 'the DM prepares a map of the world, and the player does not know about it' (@(Invoke-Api $player GET "$story/atlas" | ForEach-Object { $_ }).Count -eq 0)
+    Invoke-Api $dm PUT "$story/atlas/$world" @{ name = 'Costa de Sal'; kilometres = 90; shown = $true; version = 0 } | Out-Null
+    Assert-That 'until it is shown, with the group at the only place that they know' (Test-News $table "`"type`":`"WORLD_MAP`".*`"place`":`"$harbour`"")
+    $atlas = @(Invoke-Api $player GET "$story/atlas" | ForEach-Object { $_ })[0]
+    $land = Invoke-WebRequest "http://localhost:$port/api/v1$story/atlas/$world/pieces/0/0" -WebSession $player.Browser -UseBasicParsing
+    Assert-That 'the lands that nobody knows are not sent' ($atlas.pins.Count -eq 1 -and $land.Headers['Content-Type'] -eq 'image/jpeg' -and (Get-Refusal { Invoke-Api $player GET "/images/$($atlas.map.image)" }) -match 'IMAGE_NOT_FOUND')
+    Invoke-Api $dm POST "$story/ties" @{ id = $tie; from = @{ character = $hero }; to = @{ page = $harbour }; kind = 'WHERE'; words = 'se esconde en'; back = 'esconde a'; readers = @{ everybody = $false; players = @() } } | Out-Null
+    Assert-That 'what the DM writes about the character is only for the DM' ((Invoke-Api $dm GET "$story/ties").ties.Count -eq 1 -and (Invoke-Api $player GET "$story/ties").ties.Count -eq 0)
+
     Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
     Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
     $deadline = (Get-Date).AddSeconds(20)
@@ -342,6 +366,9 @@ try {
     Assert-That 'and so is the fighter, with their sheet' ($fighter.classes[0].level -eq 1 -and $fighter.whole.numbers.armorClass.total -eq 16)
     $page = (Invoke-Api $player GET "$story/pages/$scene").page
     Assert-That 'the scene is still on the screen, with what was shown and nothing else' ((Invoke-Api $player GET "$story/story").stage.scene -eq $scene -and $page.pieces.Count -eq 1 -and $page.pieces[0].text -eq 'La puerta se abre')
+    $atlas = @(Invoke-Api $player GET "$story/atlas" | ForEach-Object { $_ })[0]
+    $land = Invoke-WebRequest "http://localhost:$port/api/v1$story/atlas/$world/pieces/0/0" -WebSession $player.Browser -UseBasicParsing
+    Assert-That 'the group is where it was on the map of the world, and the lands are still there' ($atlas.banner.place -eq $harbour -and $land.RawContentLength -gt 100)
     $invitation = Invoke-Api $dm POST "/campaigns/$($campaign.id)/invitation" @{ days = 1; people = 1 }
     $late = New-Person 'late@example.com'
     $refusal = Get-Refusal { Invoke-Api $late POST '/sign-ups' @{ email = $late.Email; invitation = ($invitation.link -split '#')[1] } }

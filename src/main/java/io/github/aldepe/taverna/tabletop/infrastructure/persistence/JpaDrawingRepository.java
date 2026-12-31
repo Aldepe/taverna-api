@@ -13,23 +13,24 @@ import org.springframework.stereotype.Repository;
 class JpaDrawingRepository implements DrawingRepositoryPort {
 
     private final DrawingJpaRepository drawings;
+    private final UnderTheFog underTheFog;
     private final EntityManager entities;
 
-    JpaDrawingRepository(DrawingJpaRepository drawings, EntityManager entities) {
+    JpaDrawingRepository(DrawingJpaRepository drawings, UnderTheFog underTheFog, EntityManager entities) {
         this.drawings = drawings;
+        this.underTheFog = underTheFog;
         this.entities = entities;
     }
 
     @Override
     public Optional<Drawing> find(DrawingId id) {
-        return drawings.findById(id.value()).map(DrawingEntity::toDrawing);
+        return drawings.findById(id.value())
+                .map(row -> underTheFog.drawings(List.of(row)).getFirst());
     }
 
     @Override
     public List<Drawing> on(MapId map) {
-        return drawings.findByMapIdOrderByDrawnAtAscIdAsc(map.value()).stream()
-                .map(DrawingEntity::toDrawing)
-                .toList();
+        return underTheFog.drawings(drawings.findByMapIdOrderByDrawnAtAscIdAsc(map.value()));
     }
 
     @Override

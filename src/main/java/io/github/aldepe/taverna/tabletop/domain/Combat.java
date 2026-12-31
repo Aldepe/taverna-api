@@ -25,7 +25,7 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
 
     private static final int MAX_INITIATIVE = 99;
 
-    /** In secret, because whoever had it was hidden. */
+    /** In secret, because some of the players did not see whoever had it. */
     public record Turn(TokenId who, int round, boolean secret) {
 
         public Turn {
@@ -150,7 +150,7 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
 
     private Combat withTheTurnOf(Fighter fighter, int round) {
         var id = fighter.token().id();
-        var turn = new Turn(id, round, fighter.token().hidden());
+        var turn = new Turn(id, round, fighter.token().isSecret());
         return new Combat(map, fighters, turn.secret() ? after(turn) : List.of(turn));
     }
 
@@ -175,13 +175,13 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
         return round() + rounds - (stillHasToPlay ? 1 : 0);
     }
 
-    /** One of its tokens has changed. If it was playing in secret and is not hidden any more, everybody can know. */
+    /** One of its tokens has changed. If it was playing in secret and now everybody sees it, everybody can know. */
     public Combat with(Token changed) {
         var same = fighters.stream()
                 .map(each -> each.is(changed.id()) ? new Fighter(changed, each.initiative()) : each)
                 .toList();
         var isPlaying = playing().filter(fighter -> fighter.is(changed.id())).isPresent();
-        return isPlaying && !changed.hidden()
+        return isPlaying && !changed.isSecret()
                 ? new Combat(map, same, List.of(new Turn(changed.id(), round(), false)))
                 : new Combat(map, same, turns);
     }
@@ -209,7 +209,7 @@ public record Combat(MapId map, List<Fighter> fighters, List<Turn> turns) {
     private boolean isKnownTo(Viewer viewer, Turn secret) {
         return viewer.dm()
                 || fighter(secret.who())
-                        .filter(fighter -> fighter.token().obeys(viewer))
+                        .filter(fighter -> fighter.token().visibleTo(viewer))
                         .isPresent();
     }
 

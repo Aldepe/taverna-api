@@ -6,6 +6,7 @@ import io.github.aldepe.taverna.images.domain.Shelf;
 import io.github.aldepe.taverna.images.domain.Shelf.OfAccount;
 import io.github.aldepe.taverna.images.domain.Shelf.OfCampaign;
 import io.github.aldepe.taverna.platform.WithTransaction;
+import io.github.aldepe.taverna.shared.Mesh;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -34,7 +35,10 @@ final class DiskImageFiles implements ImageFilesPort {
     /** First with another name, so that nobody ever finds half an image. */
     @Override
     public void save(Image image, Version version, byte[] content) {
-        var file = fileOf(image, version);
+        write(image, fileOf(image, version), content);
+    }
+
+    private void write(Image image, Path file, byte[] content) {
         WithTransaction.ifItFails(() -> deleteQuietly(file));
         try {
             Files.createDirectories(folderOf(image.shelf()));
@@ -58,10 +62,32 @@ final class DiskImageFiles implements ImageFilesPort {
     }
 
     @Override
+    public void savePiece(Image image, int column, int row, byte[] content) {
+        write(image, pieceOf(image, column, row), content);
+    }
+
+    @Override
+    public byte[] readPiece(Image image, int column, int row) {
+        try {
+            return Files.readAllBytes(pieceOf(image, column, row));
+        } catch (IOException error) {
+            throw new UncheckedIOException("The database knows a piece that is not in the folder", error);
+        }
+    }
+
+    @Override
     public void delete(Image image) {
         WithTransaction.afterCommit(() -> {
             for (var version : Version.values()) {
                 deleteQuietly(fileOf(image, version));
+            }
+            if (image.cut()) {
+                var mesh = Mesh.over(image.file().width(), image.file().height());
+                for (var row = 0; row < mesh.pieceRows(); row++) {
+                    for (var column = 0; column < mesh.pieceColumns(); column++) {
+                        deleteQuietly(pieceOf(image, column, row));
+                    }
+                }
             }
         });
     }
@@ -92,6 +118,10 @@ final class DiskImageFiles implements ImageFilesPort {
                     case OfCampaign(var campaign) -> campaign.toString();
                     case OfAccount(var account) -> "of-" + account;
                 });
+    }
+
+    private Path pieceOf(Image image, int column, int row) {
+        return folderOf(image.shelf()).resolve(image.id() + "-" + column + "-" + row);
     }
 
     private Path fileOf(Image image, Version version) {

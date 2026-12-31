@@ -13,17 +13,18 @@ class JpaCombatRepository implements CombatRepositoryPort {
 
     private final CombatJpaRepository combats;
     private final TokenJpaRepository tokens;
+    private final UnderTheFog underTheFog;
 
-    JpaCombatRepository(CombatJpaRepository combats, TokenJpaRepository tokens) {
+    JpaCombatRepository(CombatJpaRepository combats, TokenJpaRepository tokens, UnderTheFog underTheFog) {
         this.combats = combats;
         this.tokens = tokens;
+        this.underTheFog = underTheFog;
     }
 
     @Override
     public Optional<Combat> on(MapId map) {
         return combats.findById(map.value()).map(row -> {
-            var fighting = tokens.findThese(row.tokens()).stream()
-                    .map(TokenEntity::toToken)
+            var fighting = underTheFog.tokens(tokens.findThese(row.tokens())).stream()
                     .collect(toMap(token -> token.id().value(), token -> token));
             return row.toCombat(fighting);
         });

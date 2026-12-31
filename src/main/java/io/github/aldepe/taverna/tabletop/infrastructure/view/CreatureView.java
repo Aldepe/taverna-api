@@ -9,6 +9,7 @@ import io.github.aldepe.taverna.shared.CreatureId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.tabletop.domain.Bond;
 import io.github.aldepe.taverna.tabletop.domain.Creature;
+import io.github.aldepe.taverna.tabletop.domain.Light;
 import io.github.aldepe.taverna.tabletop.domain.Look;
 import io.github.aldepe.taverna.tabletop.domain.SeenCreature;
 import io.github.aldepe.taverna.tabletop.domain.Stats;
@@ -54,6 +55,9 @@ public record CreatureView(
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull @Size(max = 15)
         List<@NotNull @Valid StateView> states,
 
+        @Schema(enumAsRef = true, description = "What it carries to see in the dark. Everybody can tell")
+        Light light,
+
         @Valid SheetView sheet) {
 
     public static CreatureView of(SeenCreature seen) {
@@ -68,6 +72,7 @@ public record CreatureView(
                 seen.fallen(),
                 seen.hasSheet() ? true : null,
                 seen.states().stream().map(StateView::of).toList(),
+                seen.light().orElse(null),
                 seen.sheet().map(SheetView::of).orElse(null));
     }
 
@@ -81,6 +86,7 @@ public record CreatureView(
                 Optional.ofNullable(health).map(HealthView::toHealth),
                 Optional.ofNullable(sheet).map(SheetView::toStats).orElse(Stats.UNKNOWN),
                 states.stream().map(StateView::toState).toList(),
+                Optional.ofNullable(light),
                 secrets.map(SheetView.SecretsView::notes).orElse(""),
                 secrets.map(SheetView.SecretsView::shown),
                 secrets.map(SheetView.SecretsView::nature).map(NatureView::toNature),

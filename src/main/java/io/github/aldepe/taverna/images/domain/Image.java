@@ -9,7 +9,7 @@ import java.util.Optional;
 
 /**
  * An image of a campaign or of somebody. It never changes: another image is another one, with another identifier. The
- * one of a campaign can be a copy of the one that somebody has.
+ * one of a campaign can be a copy of the one that somebody has. If it has been cut, its pieces are also there.
  */
 public record Image(
         ImageId id,
@@ -18,7 +18,8 @@ public record Image(
         String name,
         ImageFile file,
         Instant uploadedAt,
-        Optional<ImageId> copyOf) {
+        Optional<ImageId> copyOf,
+        boolean cut) {
 
     public static final int MAX_NAME_LENGTH = 80;
 
@@ -33,11 +34,11 @@ public record Image(
     }
 
     public static Image uploadedAt(Instant now, Shelf shelf, ImageKind kind, String name, byte[] content) {
-        return new Image(ImageId.random(), shelf, kind, name, checked(kind, content), now, Optional.empty());
+        return new Image(ImageId.random(), shelf, kind, name, checked(kind, content), now, Optional.empty(), false);
     }
 
     public Image copiedTo(Shelf other, Instant now) {
-        return new Image(ImageId.random(), other, kind, name, file, now, Optional.of(id));
+        return new Image(ImageId.random(), other, kind, name, file, now, Optional.of(id), false);
     }
 
     /** What a file really is, if it is an image and fits in what it is for. */

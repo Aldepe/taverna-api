@@ -3,15 +3,19 @@ package io.github.aldepe.taverna.tabletop.infrastructure.live;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import io.github.aldepe.taverna.platform.AreaView;
 import io.github.aldepe.taverna.platform.EmblemView;
 import io.github.aldepe.taverna.tabletop.domain.Colour;
 import io.github.aldepe.taverna.tabletop.domain.DrawingKind;
 import io.github.aldepe.taverna.tabletop.domain.HealthShown;
+import io.github.aldepe.taverna.tabletop.domain.Light;
 import io.github.aldepe.taverna.tabletop.domain.Thickness;
 import io.github.aldepe.taverna.tabletop.infrastructure.view.CreatureView;
+import io.github.aldepe.taverna.tabletop.infrastructure.view.WallView;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -36,7 +40,13 @@ import java.util.UUID;
     @Type(value = TableCommand.DrawCommand.class, name = "DRAW"),
     @Type(value = TableCommand.EraseCommand.class, name = "ERASE"),
     @Type(value = TableCommand.EraseEverythingCommand.class, name = "ERASE_EVERYTHING"),
-    @Type(value = TableCommand.PointCommand.class, name = "POINT")
+    @Type(value = TableCommand.PointCommand.class, name = "POINT"),
+    @Type(value = TableCommand.CarryLightCommand.class, name = "CARRY_LIGHT"),
+    @Type(value = TableCommand.UncoverCommand.class, name = "UNCOVER"),
+    @Type(value = TableCommand.CoverCommand.class, name = "COVER"),
+    @Type(value = TableCommand.BuildCommand.class, name = "BUILD"),
+    @Type(value = TableCommand.DemolishCommand.class, name = "DEMOLISH"),
+    @Type(value = TableCommand.OpenDoorCommand.class, name = "OPEN_DOOR")
 })
 sealed interface TableCommand {
 
@@ -143,6 +153,9 @@ sealed interface TableCommand {
             @Schema(requiredMode = RequiredMode.REQUIRED) int initiativeBonus,
             @NotNull @Size(max = 200) String speed,
 
+            @Schema(description = "How many metres it sees without any light. Without it, none")
+            Double darkvision,
+
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "The one of its sheet")
             int version)
             implements TableCommand {}
@@ -197,6 +210,54 @@ sealed interface TableCommand {
 
     @Schema(description = "All that this person can erase")
     record EraseEverythingCommand() implements TableCommand {}
+
+    @Schema(description = "The DM, and whoever plays with it. Without a light, it puts out the one that it had")
+    record CarryLightCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID token,
+
+            @Schema(enumAsRef = true) Light light) implements TableCommand {}
+
+    @Schema(description = "Open a part of the fog by hand. Only the DM")
+    record UncoverCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = AreaView.IN_WORDS)
+            @NotBlank
+            @Size(max = AreaView.LONGEST)
+            String area,
+
+            @Schema(description = "Only for this player. Without it, for everybody")
+            UUID only)
+            implements TableCommand {}
+
+    @Schema(description = "Cover it again. For everybody, it is also covered for each one. Only the DM")
+    record CoverCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = AreaView.IN_WORDS)
+            @NotBlank
+            @Size(max = AreaView.LONGEST)
+            String area,
+
+            @Schema(description = "Only what was open just for this player")
+            UUID only)
+            implements TableCommand {}
+
+    @Schema(description = "Only the DM")
+    record BuildCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotEmpty @Size(max = 500)
+            List<@NotNull @Valid WallView> walls)
+            implements TableCommand {}
+
+    @Schema(description = "Only the DM")
+    record DemolishCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotEmpty @Size(max = 2000)
+            List<@NotNull UUID> walls) implements TableCommand {}
+
+    @Schema(description = "Open a door, or close it. Only the DM")
+    record OpenDoorCommand(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
+            UUID door,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean open)
+            implements TableCommand {}
 
     @Schema(description = "Look here. It is not saved")
     record PointCommand(

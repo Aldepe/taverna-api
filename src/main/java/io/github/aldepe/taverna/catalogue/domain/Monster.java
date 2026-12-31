@@ -182,6 +182,11 @@ public record Monster(
         return WrittenFacts.skills(details.getOrDefault(Detail.SKILLS, ""));
     }
 
+    /** In metres, by itself and without any light. */
+    public double sightInTheDark() {
+        return WrittenFacts.sightInTheDark(details.getOrDefault(Detail.SENSES, ""));
+    }
+
     /** What has to be counted while it fights, in the order of its sheet. */
     public List<Power> powers(boolean inLair) {
         var powers = new ArrayList<Power>();

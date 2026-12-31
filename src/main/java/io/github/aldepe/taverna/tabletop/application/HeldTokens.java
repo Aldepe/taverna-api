@@ -30,8 +30,17 @@ final class HeldTokens {
     /** The players cannot go on with what they had on a map that is not on the table any more. */
     void changed(GameTable table) {
         for (var held : hands.in(table.campaign())) {
-            var map = held.map().map();
-            update(held, new OpenMap(map, table.shows(map.id())), held.token());
+            var map = held.map();
+            update(held, new OpenMap(map.map(), table.shows(map.id()), map.fog()), held.token());
+        }
+    }
+
+    /** Something else covers this map now, so perhaps some people do not see them go by any more. */
+    void changed(OpenMap map) {
+        for (var held : hands.in(map.campaign())) {
+            if (held.map().id().equals(map.id())) {
+                update(held, map, map.place(held.token(), held.token().at()));
+            }
         }
     }
 

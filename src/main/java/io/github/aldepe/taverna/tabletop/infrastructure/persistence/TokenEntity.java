@@ -4,6 +4,7 @@ import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.TokenId;
 import io.github.aldepe.taverna.tabletop.domain.Point;
 import io.github.aldepe.taverna.tabletop.domain.Token;
+import io.github.aldepe.taverna.tabletop.domain.Witnesses;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -61,8 +62,16 @@ class TokenEntity {
         this.hidden = token.hidden();
     }
 
-    Token toToken() {
+    UUID mapId() {
+        return mapId;
+    }
+
+    Point at() {
+        return new Point(x, y);
+    }
+
+    Token toToken(Witnesses whoSeesIt) {
         return new Token(
-                new TokenId(id), new MapId(mapId), creature.toCreature(), new Point(x, y), rotation, hidden, version);
+                new TokenId(id), new MapId(mapId), creature.toCreature(), at(), rotation, hidden, whoSeesIt, version);
     }
 }

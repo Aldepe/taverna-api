@@ -59,6 +59,9 @@ class ImageEntity {
     @Column(name = "copy_of", updatable = false)
     private UUID copyOf;
 
+    @Column(nullable = false)
+    private boolean cut;
+
     /** For Hibernate. */
     protected ImageEntity() {}
 
@@ -74,6 +77,11 @@ class ImageEntity {
         this.bytes = image.file().bytes();
         this.uploadedAt = image.uploadedAt();
         this.copyOf = image.copyOf().map(ImageId::value).orElse(null);
+        this.cut = image.cut();
+    }
+
+    void markAsCut() {
+        this.cut = true;
     }
 
     Image toImage() {
@@ -88,6 +96,7 @@ class ImageEntity {
                 name,
                 file,
                 uploadedAt,
-                Optional.ofNullable(copyOf).map(ImageId::new));
+                Optional.ofNullable(copyOf).map(ImageId::new),
+                cut);
     }
 }

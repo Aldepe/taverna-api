@@ -6,6 +6,7 @@ import io.github.aldepe.taverna.shared.Viewer;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterGone;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CharacterSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.CombatSeen;
+import io.github.aldepe.taverna.tabletop.domain.TableNews.FogSeen;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.SeenBlow;
 import io.github.aldepe.taverna.tabletop.domain.TableNews.TokenSeen;
 import java.util.List;
@@ -154,12 +155,17 @@ public sealed interface TableEvent {
         }
     }
 
-    /** Somebody has it in the hand, and by now it is there. Nothing is saved until they put it down. */
+    /**
+     * Somebody has it in the hand, and by now it is there. Nothing is saved until they put it down. Over the fog, nobody
+     * sees it go by.
+     */
     record TokenHeld(OpenMap map, AccountId by, Token token, Point at) implements MapEvent, TableNews {
-
         @Override
         public Optional<TokenHeld> seenBy(Viewer viewer) {
-            return Optional.of(this).filter(event -> map.visibleTo(viewer) && token.visibleTo(viewer));
+            return Optional.of(this)
+                    .filter(event -> map.visibleTo(viewer)
+                            && token.visibleTo(viewer)
+                            && map.place(token, at).visibleTo(viewer));
         }
     }
 
@@ -205,6 +211,54 @@ public sealed interface TableEvent {
                     .toList();
             return Optional.of(new DrawingsErased(map, stamp, seen))
                     .filter(event -> map.visibleTo(viewer) && !seen.isEmpty());
+        }
+    }
+
+    /** Now it covers something else, or something less. Without an after, there is no fog any more. */
+    record FogChanged(OpenMap map, long stamp, Optional<Fog> before, Optional<Fog> after) implements MapEvent {
+        /** What has been opened only for one of the players is a matter of that player. */
+        @Override
+        public Optional<FogSeen> seenBy(Viewer viewer) {
+            var seen = after.map(fog -> fog.seenBy(viewer));
+            return map.visibleTo(viewer) && !seen.equals(before.map(fog -> fog.seenBy(viewer)))
+                    ? Optional.of(new FogSeen(map, stamp, seen))
+                    : Optional.empty();
+        }
+    }
+
+    /** Nothing has happened to the drawing, but the fog covers it now, or does not cover it any more. */
+    record DrawingCovered(OpenMap map, long stamp, Drawing before, Drawing after) implements MapEvent {
+        @Override
+        public Optional<TableNews> seenBy(Viewer viewer) {
+            var sees = after.visibleTo(viewer);
+            if (!map.visibleTo(viewer) || sees == before.visibleTo(viewer)) {
+                return Optional.empty();
+            }
+            return Optional.of(
+                    sees ? new DrawingAdded(map, stamp, after) : new DrawingsErased(map, stamp, List.of(after)));
+        }
+    }
+
+    /** There are new ones, or one of the doors has been opened or closed. The players do not find out. */
+    record WallsBuilt(OpenMap map, long stamp, List<Wall> walls) implements MapEvent, TableNews {
+        public WallsBuilt {
+            walls = List.copyOf(walls);
+        }
+
+        @Override
+        public Optional<WallsBuilt> seenBy(Viewer viewer) {
+            return Optional.of(this).filter(event -> viewer.dm());
+        }
+    }
+
+    record WallsGone(OpenMap map, long stamp, List<WallId> walls) implements MapEvent, TableNews {
+        public WallsGone {
+            walls = List.copyOf(walls);
+        }
+
+        @Override
+        public Optional<WallsGone> seenBy(Viewer viewer) {
+            return Optional.of(this).filter(event -> viewer.dm());
         }
     }
 

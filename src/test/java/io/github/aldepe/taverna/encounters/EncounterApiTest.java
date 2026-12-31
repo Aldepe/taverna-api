@@ -254,9 +254,10 @@ class EncounterApiTest {
             assertThat(known.at("/creature").has("sheet")).isFalse();
             // From the first word to the last one.
             assertThat(player.everything())
-                    .doesNotContain(
-                            "goblin", "nature", "powers", "Aliento", "armorClass", "256", "encounter", "ENCOUNTER")
-                    .doesNotContain(monster("Adult Red Dragon"));
+                    .doesNotContain("goblin", "nature", "powers", "Aliento", "armorClass", "encounter", "ENCOUNTER")
+                    .doesNotContain(monster("Adult Red Dragon"))
+                    // How much health it has. Some identifiers have these figures inside.
+                    .doesNotContainPattern("\\b256\\b");
         }
     }
 

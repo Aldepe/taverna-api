@@ -22,5 +22,8 @@ public interface ImageRepositoryPort {
 
     void add(Image image);
 
+    /** Its pieces are there from now on. */
+    void markAsCut(ImageId id);
+
     void delete(ImageId id);
 }

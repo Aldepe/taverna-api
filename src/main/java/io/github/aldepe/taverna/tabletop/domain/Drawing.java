@@ -10,7 +10,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Something drawn or written on a map. It does not change: it is there until somebody erases it. */
+/**
+ * Something drawn or written on a map. It does not change: it is there until somebody erases it. The witnesses are the ones
+ * who know the places where all its points are, which depends on the fog. They are not saved.
+ */
 public record Drawing(
         DrawingId id,
         MapId map,
@@ -20,6 +23,8 @@ public record Drawing(
         String words,
         Ink ink,
         boolean hidden,
+        boolean byPlayer,
+        Witnesses witnesses,
         Instant drawnAt) {
 
     public static final int MAX_WORDS_LENGTH = 120;
@@ -30,6 +35,7 @@ public record Drawing(
         Objects.requireNonNull(author, "author");
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(ink, "ink");
+        Objects.requireNonNull(witnesses, "witnesses");
         Objects.requireNonNull(drawnAt, "drawnAt");
         points = List.copyOf(points);
         if (!kind.accepts(points.size()) || kind != DrawingKind.TEXT && !words.isEmpty()) {
@@ -40,8 +46,13 @@ public record Drawing(
         }
     }
 
+    Drawing seenBy(Witnesses whoKnowsIt) {
+        return new Drawing(id, map, author, kind, points, words, ink, hidden, byPlayer, whoKnowsIt, drawnAt);
+    }
+
+    /** A player cannot give anything away by drawing over the fog, so that is not covered. */
     public boolean visibleTo(Viewer viewer) {
-        return !hidden || viewer.dm();
+        return viewer.dm() || !hidden && (byPlayer || witnesses.include(viewer.account()));
     }
 
     public boolean canBeErasedBy(Viewer viewer) {

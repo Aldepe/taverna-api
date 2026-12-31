@@ -719,7 +719,7 @@ class CombatRulesTest {
     }
 
     private SeenMap read(AccountId who) {
-        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings, table.combats)
+        return new ReadMap(table.desk, table.tables, table.tokens, table.drawings, table.walls, table.combats)
                 .execute(campaign, coast, who);
     }
 

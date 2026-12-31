@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,8 @@ class MemoryHandsTest {
                     100,
                     100,
                     new Grid(GridKind.SQUARE, 10, new Point(0, 0), true, 1.5)),
-            true);
+            true,
+            Optional.empty());
     private final Token token = token();
 
     @Test
@@ -71,7 +73,7 @@ class MemoryHandsTest {
     @Test
     void whatChangesAboutATokenIsRememberedByTheHandThatHasIt() {
         hands.take(held(token, JON));
-        var moved = token.movedTo(new Point(5, 5));
+        var moved = map.place(token, new Point(5, 5));
 
         hands.update(held(moved, LUCIA));
         assertThat(hands.stillHas(JON, token.id())).map(Held::token).contains(token);

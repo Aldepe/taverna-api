@@ -29,7 +29,8 @@ final class Portraits {
     }
 
     static Stats toStats(Numbers numbers) {
-        return new Stats(Optional.of(numbers.armorClass()), numbers.initiative(), numbers.speed());
+        return new Stats(
+                Optional.of(numbers.armorClass()), numbers.initiative(), numbers.speed(), numbers.darkvision());
     }
 
     static Figure of(Creature creature) {
