@@ -11,6 +11,7 @@ import io.github.aldepe.taverna.Campaigns.Table;
 import io.github.aldepe.taverna.IntegrationTest;
 import io.github.aldepe.taverna.images.Pictures;
 import io.github.aldepe.taverna.live.Device;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,9 @@ class LiveTableTest {
 
     @Autowired
     Campaigns campaigns;
+
+    @Autowired
+    EntityManagerFactory entities;
 
     @LocalServerPort
     int port;
@@ -79,6 +84,28 @@ class LiveTableTest {
                 .andExpect(jsonPath("$.drawings[0].id").value(line.toString()))
                 .andExpect(
                         jsonPath("$.drawings[0].author").value(table.player().id.toString()));
+    }
+
+    /**
+     * The changes of a campaign wait for each other, so what one of them asks the database is what everybody else waits.
+     * With eight people moving at once, it is noticed.
+     */
+    @Test
+    void takingAndMovingAskOnlyForWhatTheyNeed() throws Exception {
+        var aldric = put(dm, "Sir Aldric", null, false);
+        var statistics = entities.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            assertDone(dm, Map.of("type", "TAKE_TOKEN", "token", aldric));
+            assertThat(statistics.getPrepareStatementCount()).as("taking it").isLessThanOrEqualTo(6);
+
+            statistics.clear();
+            assertDone(dm, Map.of("type", "MOVE_TOKEN", "token", aldric, "x", 30, "y", 12, "version", 0));
+            assertThat(statistics.getPrepareStatementCount()).as("moving it").isLessThanOrEqualTo(9);
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
     }
 
     @Test

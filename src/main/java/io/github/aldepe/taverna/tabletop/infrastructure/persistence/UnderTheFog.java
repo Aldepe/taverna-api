@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
 @Component
 class UnderTheFog {
 
-    private final FogJpaRepository fogs;
+    private final FogRows fogs;
 
-    UnderTheFog(FogJpaRepository fogs) {
+    UnderTheFog(FogRows fogs) {
         this.fogs = fogs;
     }
 
@@ -45,7 +45,7 @@ class UnderTheFog {
         private final Map<UUID, Optional<Fog>> all = new HashMap<>();
 
         Witnesses witnesses(UUID map, Function<Fog, Witnesses> who) {
-            return all.computeIfAbsent(map, id -> fogs.findById(id).map(FogEntity::toFog))
+            return all.computeIfAbsent(map, id -> fogs.find(id).map(FogEntity::toFog))
                     .map(who)
                     .orElse(Witnesses.EVERYBODY);
         }

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.platform;
 
+import java.util.function.Supplier;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -20,6 +21,36 @@ public final class WithTransaction {
                 action.run();
             }
         });
+    }
+
+    /** The same thing for everybody who asks for it in this transaction. Without one, each time it is another. */
+    public static <T> T shared(Class<T> what, Supplier<T> first) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return first.get();
+        }
+        if (TransactionSynchronizationManager.getResource(what) instanceof Object known) {
+            return what.cast(known);
+        }
+        var shared = first.get();
+        TransactionSynchronizationManager.bindResource(what, shared);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** Another transaction begins in the middle of this one, and it does not know what this one does. */
+            @Override
+            public void suspend() {
+                TransactionSynchronizationManager.unbindResource(what);
+            }
+
+            @Override
+            public void resume() {
+                TransactionSynchronizationManager.bindResource(what, shared);
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+                TransactionSynchronizationManager.unbindResourceIfPossible(what);
+            }
+        });
+        return shared;
     }
 
     public static void ifItFails(Runnable action) {

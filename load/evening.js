@@ -12,13 +12,17 @@ import { WebSocket } from 'k6/websockets';
 
 const TAVERNA = __ENV.TAVERNA || 'http://localhost:8195';
 const PEOPLE = Number(__ENV.PEOPLE || 8);
-const SECONDS = Number(__ENV.SECONDS || 45);
+const SECONDS = Number(__ENV.SECONDS || 60);
 const API = `${TAVERNA}/api/v1`;
 const MAP = open('map.png', 'b');
+const SMALL = open('small.png', 'b');
 const PASSWORD = 'solo para probar esta noche';
+/** Java gets faster while it works, and in an evening nobody notices the first seconds. */
+const WARM_UP = 15;
 
 /** From what somebody does until the server says that it is done, with everybody already told. */
 const answer = new Trend('answer', true);
+const cold = new Trend('answer_at_the_beginning', true);
 const refused = new Counter('refused');
 const cuts = new Counter('cuts');
 const heard = new Counter('heard');
@@ -115,7 +119,7 @@ export function setup() {
   const { id: map } = must(
     dm.browser.ask('POST', `/campaigns/${campaign}/maps`, {
       image: http.file(MAP, 'map.png', 'image/png'),
-      small: http.file(MAP, 'small.png', 'image/png'),
+      small: http.file(SMALL, 'small.png', 'image/png'),
       map: http.file(JSON.stringify({ name: 'El muelle', grid }), 'map.json', 'application/json'),
     }),
     'A map',
@@ -139,6 +143,7 @@ export function setup() {
 class Table {
   constructor({ campaign, map }, { name, cookies }) {
     this.waiting = new Map();
+    this.began = Date.now();
     this.campaign = campaign;
     this.map = `/app/campaigns/${campaign}/maps/${map}`;
     this.isOver = false;
@@ -193,7 +198,7 @@ class Table {
     const asked = Date.now();
     const done = new Promise((ready) =>
       this.waiting.set(id, (message) => {
-        answer.add(Date.now() - asked);
+        (asked - this.began < WARM_UP * 1000 ? cold : answer).add(Date.now() - asked);
         if (!message.done) {
           refused.add(1);
           console.error(`${body.type} was refused: ${message.reason ?? message.code}`);
