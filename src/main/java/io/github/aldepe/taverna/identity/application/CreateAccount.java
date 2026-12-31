@@ -5,6 +5,9 @@ import io.github.aldepe.taverna.identity.domain.Account;
 import io.github.aldepe.taverna.identity.domain.EmailLink.Purpose;
 import io.github.aldepe.taverna.identity.domain.PasswordRules;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.Logbook;
+import io.github.aldepe.taverna.shared.Logbook.Happening;
+import io.github.aldepe.taverna.shared.Logbook.Line;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.time.Clock;
 
@@ -20,18 +23,21 @@ public class CreateAccount {
     private final EmailLinks links;
     private final PasswordHasherPort passwords;
     private final Clock clock;
+    private final Logbook logbook;
 
     public CreateAccount(
             AccountRepositoryPort accounts,
             InvitationCheck invitations,
             EmailLinkRepositoryPort links,
             PasswordHasherPort passwords,
-            Clock clock) {
+            Clock clock,
+            Logbook logbook) {
         this.accounts = accounts;
         this.admission = new Admission(accounts, invitations);
         this.links = new EmailLinks(links, clock);
         this.passwords = passwords;
         this.clock = clock;
+        this.logbook = logbook;
     }
 
     public Account execute(String secret, String invitation, String name, String password) {
@@ -43,6 +49,7 @@ public class CreateAccount {
         }
         links.use(secret, link);
         accounts.add(account, passwords.hash(password));
+        logbook.write(Line.of(Happening.ACCOUNT_CREATED, account.id()));
         return account;
     }
 }

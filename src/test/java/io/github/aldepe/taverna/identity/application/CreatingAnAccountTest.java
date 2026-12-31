@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.identity.application;
 
+import static io.github.aldepe.taverna.NoLogbook.NOBODY_WRITES;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.EMAIL_TAKEN;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.INVITATION_NEEDED;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.LINK_NOT_VALID;
@@ -33,7 +34,7 @@ class CreatingAnAccountTest {
     private final RequestAccount requestAccount =
             new RequestAccount(world.accounts, check, world.links, Optional.of(world.mail), world.clock);
     private final CreateAccount createAccount =
-            new CreateAccount(world.accounts, check, world.links, world.passwords, world.clock);
+            new CreateAccount(world.accounts, check, world.links, world.passwords, world.clock, NOBODY_WRITES);
 
     @Test
     void theFirstPersonNeedsNoInvitation() {

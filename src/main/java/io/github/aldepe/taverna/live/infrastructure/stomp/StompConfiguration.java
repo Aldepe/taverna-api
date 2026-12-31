@@ -45,6 +45,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
 
     private final Devices devices;
     private final Doorkeeper doorkeeper;
+    private final GuestBook guestBook;
     private final Pace pace;
     private final AnswerTimes answerTimes;
     private final Answers answers;
@@ -53,12 +54,14 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     StompConfiguration(
             Devices devices,
             Doorkeeper doorkeeper,
+            GuestBook guestBook,
             Pace pace,
             AnswerTimes answerTimes,
             @Lazy Answers answers,
             @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeats) {
         this.devices = devices;
         this.doorkeeper = doorkeeper;
+        this.guestBook = guestBook;
         this.pace = pace;
         this.answerTimes = answerTimes;
         this.answers = answers;
@@ -68,7 +71,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     /** Another website cannot connect: the browser says where it comes from, and only this one is accepted. */
     @Override
     public void registerStompEndpoints(StompEndpointRegistry endpoints) {
-        endpoints.addEndpoint(ADDRESS);
+        endpoints.addEndpoint(ADDRESS).addInterceptors(guestBook);
         endpoints.setPreserveReceiveOrder(true);
         endpoints.setErrorHandler(new QuietErrors());
     }

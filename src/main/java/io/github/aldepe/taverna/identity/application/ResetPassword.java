@@ -3,6 +3,9 @@ package io.github.aldepe.taverna.identity.application;
 import io.github.aldepe.taverna.identity.domain.AccountProblem;
 import io.github.aldepe.taverna.identity.domain.EmailLink.Purpose;
 import io.github.aldepe.taverna.identity.domain.PasswordRules;
+import io.github.aldepe.taverna.shared.Logbook;
+import io.github.aldepe.taverna.shared.Logbook.Happening;
+import io.github.aldepe.taverna.shared.Logbook.Line;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.time.Clock;
@@ -15,17 +18,20 @@ public class ResetPassword {
     private final EmailLinks links;
     private final PasswordHasherPort passwords;
     private final OpenSessionsPort sessions;
+    private final Logbook logbook;
 
     public ResetPassword(
             AccountRepositoryPort accounts,
             EmailLinkRepositoryPort links,
             PasswordHasherPort passwords,
             OpenSessionsPort sessions,
-            Clock clock) {
+            Clock clock,
+            Logbook logbook) {
         this.accounts = accounts;
         this.links = new EmailLinks(links, clock);
         this.passwords = passwords;
         this.sessions = sessions;
+        this.logbook = logbook;
     }
 
     public void execute(String secret, String newPassword) {
@@ -36,5 +42,6 @@ public class ResetPassword {
         links.use(secret, link);
         accounts.changePasswordHash(account.id(), passwords.hash(newPassword));
         sessions.closeAll(account.id());
+        logbook.write(Line.of(Happening.PASSWORD_RESET, account.id()));
     }
 }

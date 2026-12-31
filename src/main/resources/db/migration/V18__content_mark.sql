@@ -5,4 +5,4 @@ select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0)::bigint as mark
 from pg_stat_user_tables
 where schemaname = current_schema()
   and relname not in ('server_start', 'pulse', 'failure', 'spring_session', 'spring_session_attributes', 'email_link',
-                      'catalogue_source', 'flyway_schema_history');
+                      'catalogue_source', 'flyway_schema_history', 'archive_seal', 'logbook');
