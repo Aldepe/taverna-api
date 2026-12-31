@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The real script needs Windows and Docker, and scripts/smoke-test.ps1 is who tries it. Here there is a small program. */
@@ -18,6 +19,24 @@ class ScriptedCopiesTest {
 
     @TempDir
     Path folder;
+
+    private static final class Nowhere implements JdbcConnectionDetails {
+
+        @Override
+        public String getUsername() {
+            return "taverna_server";
+        }
+
+        @Override
+        public String getPassword() {
+            return "";
+        }
+
+        @Override
+        public String getJdbcUrl() {
+            return "jdbc:postgresql://127.0.0.1:1/taverna?connectTimeout=1";
+        }
+    }
 
     /** A program in Java, because it is the only language that every computer with these tests has. */
     private ScriptedCopies that(String does) throws IOException {
@@ -39,7 +58,7 @@ class ScriptedCopiesTest {
                 }
                 """.formatted(does));
         var java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return new ScriptedCopies(List.of(java, program.toString()), JsonMapper.shared());
+        return new ScriptedCopies(List.of(java, program.toString()), new Nowhere(), JsonMapper.shared());
     }
 
     @Test
@@ -73,7 +92,26 @@ class ScriptedCopiesTest {
                 .isThrownBy(() -> that("say(\"All right\");").make(CopyReason.DAY, false));
         assertThatExceptionOfType(CopyFailedException.class)
                 .isThrownBy(() -> new ScriptedCopies(
-                                List.of(folder.resolve("nothing").toString()), JsonMapper.shared())
+                                List.of(folder.resolve("nothing").toString()), new Nowhere(), JsonMapper.shared())
                         .make(CopyReason.DAY, false));
+    }
+
+    @Test
+    void aCopyThatCannotBeReadIsClosedAgain() throws Exception {
+        var asked = folder.resolve("asked.txt");
+        var copies = that("""
+                try {
+                    java.nio.file.Files.writeString(java.nio.file.Path.of("%s"), asked + ";",
+                            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                } catch (java.io.IOException error) {
+                    System.exit(2);
+                }
+                say("{\\"id\\":\\"then\\",\\"away\\":true,\\"problem\\":\\"\\",\\"database\\":\\"taverna_copy\\",\\"images\\":\\"x\\"}");
+                """.formatted(asked.toString().replace('\\', '/')));
+
+        assertThatExceptionOfType(CopyFailedException.class)
+                .isThrownBy(() -> copies.open("then", it -> it))
+                .withMessageStartingWith("The copy could not be read");
+        assertThat(asked).hasContent("-Open then -Json;-Close -Json;");
     }
 }

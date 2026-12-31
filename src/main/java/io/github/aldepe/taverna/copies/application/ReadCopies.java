@@ -1,10 +1,12 @@
 package io.github.aldepe.taverna.copies.application;
 
+import io.github.aldepe.taverna.copies.application.CopyRounds.Recovery;
 import io.github.aldepe.taverna.copies.application.CopyRounds.Setback;
 import io.github.aldepe.taverna.copies.domain.Copy;
 import io.github.aldepe.taverna.copies.domain.CopyProblem;
 import io.github.aldepe.taverna.identity.Keeper;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.util.List;
@@ -30,11 +32,18 @@ public class ReadCopies {
             boolean busy,
             Optional<String> otherPlace,
             List<Copy> copies,
-            Optional<Setback> setback) {}
+            Optional<Setback> setback,
+            Optional<Recovery> recovery) {}
 
     public Shelf execute(AccountId who) {
         keeper.check(who);
-        return new Shelf(rounds.arePossible(), rounds.isBusy(), shelf.otherPlace(), shelf.all(), rounds.setback());
+        return new Shelf(
+                rounds.arePossible(),
+                rounds.isBusy(),
+                shelf.otherPlace(),
+                shelf.all(),
+                rounds.setback(),
+                rounds.recovery());
     }
 
     /** Whether somebody can ask for one now. Making it takes too long to wait for it here. */
@@ -46,5 +55,10 @@ public class ReadCopies {
         if (rounds.isBusy()) {
             throw new RefusedException(CopyProblem.ALREADY_COPYING);
         }
+    }
+
+    public void checkBeforeRecovering(AccountId who, String copy, CampaignId campaign) {
+        checkBeforeMaking(who);
+        rounds.find(copy, campaign);
     }
 }

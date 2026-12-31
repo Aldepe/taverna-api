@@ -6,13 +6,18 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,18 +36,24 @@ class ScriptedCopies implements CopyMakerPort {
     private static final int LONGEST_REASON = 300;
 
     /** The last line of what the script says. */
-    record Said(String id, boolean away, String problem) {}
+    record Said(String id, boolean away, String problem, String database, String images) {}
+
+    /** The databases are next to each other, and only the last part of the address changes. */
+    private static final Pattern DATABASE = Pattern.compile("(jdbc:postgresql://[^/]+/)[^?]+");
 
     private final List<String> command;
+    private final JdbcConnectionDetails connection;
     private final JsonMapper mapper;
 
     @Autowired
-    ScriptedCopies(@Value("${taverna.copies.script}") Path script, JsonMapper mapper) {
-        this(commandOf(script), mapper);
+    ScriptedCopies(
+            @Value("${taverna.copies.script}") Path script, JdbcConnectionDetails connection, JsonMapper mapper) {
+        this(commandOf(script), connection, mapper);
     }
 
-    ScriptedCopies(List<String> command, JsonMapper mapper) {
+    ScriptedCopies(List<String> command, JdbcConnectionDetails connection, JsonMapper mapper) {
         this.command = List.copyOf(command);
+        this.connection = connection;
         this.mapper = mapper;
     }
 
@@ -65,6 +76,21 @@ class ScriptedCopies implements CopyMakerPort {
         var problem = run(List.of("-OnlySend", "-Json")).problem();
         if (!problem.isEmpty()) {
             throw new CopyFailedException(problem);
+        }
+    }
+
+    @Override
+    public <T> T open(String copy, Function<OpenCopy, T> work) throws CopyFailedException {
+        var said = run(List.of("-Open", copy, "-Json"));
+        try {
+            var url = DATABASE.matcher(connection.getJdbcUrl()).replaceFirst("$1" + said.database());
+            try (var database = DriverManager.getConnection(url, connection.getUsername(), connection.getPassword())) {
+                return work.apply(new OpenCopy(database, Path.of(said.images())));
+            }
+        } catch (SQLException error) {
+            throw new CopyFailedException("The copy could not be read: " + error.getMessage(), error);
+        } finally {
+            run(List.of("-Close", "-Json"));
         }
     }
 

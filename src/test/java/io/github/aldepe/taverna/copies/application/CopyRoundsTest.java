@@ -3,13 +3,18 @@ package io.github.aldepe.taverna.copies.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.aldepe.taverna.archive.OldCampaigns.Brought;
 import io.github.aldepe.taverna.copies.application.CopyRounds.Setback;
 import io.github.aldepe.taverna.copies.domain.Copy;
+import io.github.aldepe.taverna.copies.domain.Copy.CopiedCampaign;
 import io.github.aldepe.taverna.copies.domain.CopyProblem;
 import io.github.aldepe.taverna.copies.domain.CopyReason;
 import io.github.aldepe.taverna.live.WhoIsHere;
 import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import java.nio.file.Path;
+import java.sql.Connection;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 class CopyRoundsTest {
@@ -32,8 +38,19 @@ class CopyRoundsTest {
     private final List<Copy> shelf = new ArrayList<>();
     private final List<String> asked = new ArrayList<>();
 
-    private final CopyRounds rounds =
-            new CopyRounds(Optional.of(new Maker()), new Shelf(), () -> mark, new People(), new MovingClock());
+    private final List<CampaignId> brought = new ArrayList<>();
+    private RuntimeException cannotBeBrought;
+
+    private final CopyRounds rounds = new CopyRounds(
+            Optional.of(new Maker()), new Shelf(), () -> mark, new People(), this::bring, new MovingClock());
+
+    private Brought bring(Connection database, Path images, CampaignId campaign, AccountId keeper) {
+        if (cannotBeBrought != null) {
+            throw cannotBeBrought;
+        }
+        brought.add(campaign);
+        return new Brought(CampaignId.random(), "La sombra del faro", keeper);
+    }
 
     private final class MovingClock extends Clock {
 
@@ -91,6 +108,15 @@ class CopyRoundsTest {
             }
             shelf.add(new Copy(now.toString(), now, reason, !quick, mark, 1, List.of(), true, theDiskIsConnected));
             return theDiskIsConnected ? "" : "The disk is not connected.";
+        }
+
+        @Override
+        public <T> T open(String copy, Function<OpenCopy, T> work) throws CopyFailedException {
+            asked.add("open " + copy);
+            if (refuses != null) {
+                throw new CopyFailedException(refuses);
+            }
+            return work.apply(new OpenCopy(null, Path.of("images")));
         }
 
         @Override
@@ -188,10 +214,16 @@ class CopyRoundsTest {
 
                     @Override
                     public void sendAway() {}
+
+                    @Override
+                    public <T> T open(String copy, Function<OpenCopy, T> work) {
+                        throw new AssertionError("Nobody has asked for this");
+                    }
                 }),
                 new Shelf(),
                 () -> mark,
                 new People(),
+                this::bring,
                 new MovingClock());
         theOther = inside;
 
@@ -209,12 +241,63 @@ class CopyRoundsTest {
 
     @Test
     void withoutTheScriptsThereAreNone() {
-        var without = new CopyRounds(Optional.empty(), new Shelf(), () -> mark, new People(), new MovingClock());
+        var without =
+                new CopyRounds(Optional.empty(), new Shelf(), () -> mark, new People(), this::bring, new MovingClock());
 
         without.look();
 
         assertThat(without.arePossible()).isFalse();
         assertThat(without.isMissingOne()).isFalse();
         assertThatExceptionOfType(RefusedException.class).isThrownBy(() -> without.make(CopyReason.HAND, false));
+    }
+
+    /** With one campaign in it. */
+    private CopiedCampaign aCopyWithACampaign() {
+        var campaign = new CopiedCampaign(CampaignId.random(), "La sombra del faro", "Nerea");
+        shelf.add(new Copy("then", now, CopyReason.EVENING, true, mark, 1, List.of(campaign), true, true));
+        return campaign;
+    }
+
+    @Test
+    void onlyOneCampaignComesBack() {
+        var campaign = aCopyWithACampaign();
+
+        rounds.recover("then", campaign.id(), AccountId.random());
+
+        assertThat(asked).containsExactly("open then");
+        assertThat(brought).containsExactly(campaign.id());
+        assertThat(rounds.recovery()).hasValueSatisfying(it -> {
+            assertThat(it.asked()).isEqualTo(campaign);
+            assertThat(it.brought()).isPresent();
+        });
+        assertThat(rounds.setback()).isEmpty();
+        assertThat(rounds.isBusy()).isFalse();
+    }
+
+    @Test
+    void itSaysWhyACampaignCannotComeBack() {
+        var campaign = aCopyWithACampaign();
+        refuses = "The copy is broken.";
+        rounds.recover("then", campaign.id(), AccountId.random());
+        assertThat(rounds.recovery().orElseThrow().brought()).isEmpty();
+        assertThat(rounds.recovery().orElseThrow().why()).isEqualTo("The copy is broken.");
+        assertThat(rounds.isMissingOne()).as("the copies are all right").isFalse();
+
+        refuses = null;
+        cannotBeBrought = new RefusedException(CopyProblem.COPY_NOT_FOUND);
+        rounds.recover("then", campaign.id(), AccountId.random());
+        assertThat(rounds.recovery().orElseThrow().brought()).isEmpty();
+        assertThat(rounds.isBusy()).isFalse();
+    }
+
+    @Test
+    void whatIsNotInACopyCannotComeBackFromIt() {
+        var campaign = aCopyWithACampaign();
+
+        assertThatExceptionOfType(RefusedException.class)
+                .isThrownBy(() -> rounds.recover("another", campaign.id(), AccountId.random()));
+        assertThatExceptionOfType(RefusedException.class)
+                .isThrownBy(() -> rounds.recover("then", CampaignId.random(), AccountId.random()));
+        assertThat(asked).isEmpty();
     }
 }

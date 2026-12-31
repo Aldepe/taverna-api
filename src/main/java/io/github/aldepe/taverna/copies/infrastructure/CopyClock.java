@@ -1,11 +1,14 @@
 package io.github.aldepe.taverna.copies.infrastructure;
 
+import io.github.aldepe.taverna.archive.OldCampaigns;
 import io.github.aldepe.taverna.copies.application.ContentMarkPort;
 import io.github.aldepe.taverna.copies.application.CopyMakerPort;
 import io.github.aldepe.taverna.copies.application.CopyRounds;
 import io.github.aldepe.taverna.copies.application.CopyShelfPort;
 import io.github.aldepe.taverna.copies.domain.CopyReason;
 import io.github.aldepe.taverna.live.WhoIsHere;
+import io.github.aldepe.taverna.shared.AccountId;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.time.Clock;
 import java.util.Optional;
@@ -48,6 +51,10 @@ public class CopyClock implements ApplicationRunner, DisposableBean {
         aside.execute(() -> tryTo(() -> rounds.make(CopyReason.HAND, false)));
     }
 
+    public void recover(String copy, CampaignId campaign, AccountId keeper) {
+        aside.execute(() -> tryTo(() -> rounds.recover(copy, campaign, keeper)));
+    }
+
     /** If an error got out of here, there would never be another copy. */
     private static void tryTo(Runnable work) {
         try {
@@ -73,8 +80,9 @@ public class CopyClock implements ApplicationRunner, DisposableBean {
                 CopyShelfPort shelf,
                 ContentMarkPort mark,
                 WhoIsHere people,
+                OldCampaigns campaigns,
                 Clock clock) {
-            return new CopyRounds(maker, shelf, mark, people, clock);
+            return new CopyRounds(maker, shelf, mark, people, campaigns, clock);
         }
     }
 }

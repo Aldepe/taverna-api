@@ -59,17 +59,25 @@ function Get-ImageNames {
     return @(Get-ChildItem $ImagesDir -Recurse -File | Where-Object Extension -ne '.part' | ForEach-Object { $_.FullName.Substring($root) -replace '\\', '/' })
 }
 
+function Remove-Database([string]$Name) { Invoke-InDatabase "dropdb --username taverna --if-exists --force $Name" | Out-Null }
+
+# Puts what is in a copy in another database, next to the real one.
+function Open-Dump([string]$File, [string]$Name) {
+    Remove-Database $Name
+    Invoke-InDatabase "createdb --username taverna --owner taverna_server $Name" | Out-Null
+    try {
+        Invoke-InDatabase "pg_restore --username taverna --dbname $Name --no-owner --role taverna_server --exit-on-error" -In $File | Out-Null
+    } catch {
+        Remove-Database $Name
+        throw
+    }
+}
+
 # Restores it somewhere else and compares. A copy that has never been read is only a hope.
 function Test-Dump([string]$File, [string]$Expected) {
     $trial = 'taverna_trial'
-    Invoke-InDatabase "dropdb --username taverna --if-exists --force $trial" | Out-Null
-    Invoke-InDatabase "createdb --username taverna --owner taverna_server $trial"
-    try {
-        Invoke-InDatabase "pg_restore --username taverna --dbname $trial --no-owner --role taverna_server --exit-on-error" -In $File
-        return (Get-RowCounts $trial) -eq $Expected
-    } finally {
-        Invoke-InDatabase "dropdb --username taverna --if-exists --force $trial" | Out-Null
-    }
+    Open-Dump $File $trial
+    try { return (Get-RowCounts $trial) -eq $Expected } finally { Remove-Database $trial }
 }
 
 # Makes a copy of everything as it is now, also while people play. Quick means without trying it.
@@ -196,14 +204,7 @@ function Switch-Version {
 # Puts everything as it was. What there is now stays until the copy has been read completely.
 function Restore-Copy([hashtable]$Copy, [bool]$IsSaved) {
     $new = 'taverna_new'
-    Invoke-InDatabase "dropdb --username taverna --if-exists --force $new" | Out-Null
-    Invoke-InDatabase "createdb --username taverna --owner taverna_server $new"
-    try {
-        Invoke-InDatabase "pg_restore --username taverna --dbname $new --no-owner --role taverna_server --exit-on-error" -In (Join-Path $Copy.Folder 'database.dump')
-    } catch {
-        Invoke-InDatabase "dropdb --username taverna --if-exists --force $new" | Out-Null
-        throw
-    }
+    Open-Dump (Join-Path $Copy.Folder 'database.dump') $new
     $names = @(Get-Content (Join-Path $Copy.Folder 'images.txt') -Encoding utf8)
     Copy-NewImages (Join-Path $Copy.Place 'images') $ImagesDir $names
     if ($IsSaved) {
@@ -211,7 +212,7 @@ function Restore-Copy([hashtable]$Copy, [bool]$IsSaved) {
         $later = Get-ImageNames | Where-Object { $_ -notin $names }
         foreach ($name in $later) { Remove-Item (Join-Path $ImagesDir $name) }
     }
-    Invoke-InDatabase 'dropdb --username taverna --if-exists --force taverna_old' | Out-Null
+    Remove-Database 'taverna_old'
     Read-Database 'alter database taverna rename to taverna_old; alter database taverna_new rename to taverna;' 'postgres' | Out-Null
-    Invoke-InDatabase 'dropdb --username taverna --if-exists --force taverna_old' | Out-Null
+    Remove-Database 'taverna_old'
 }

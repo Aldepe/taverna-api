@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.copies.infrastructure.rest;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import io.github.aldepe.taverna.copies.application.CopyRounds.Recovery;
 import io.github.aldepe.taverna.copies.application.CopyRounds.Setback;
 import io.github.aldepe.taverna.copies.application.ReadCopies;
 import io.github.aldepe.taverna.copies.application.ReadCopies.Shelf;
@@ -11,6 +12,7 @@ import io.github.aldepe.taverna.copies.domain.CopyProblem;
 import io.github.aldepe.taverna.copies.domain.CopyReason;
 import io.github.aldepe.taverna.copies.infrastructure.CopyClock;
 import io.github.aldepe.taverna.identity.SignedInAccount;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -68,6 +71,16 @@ class CopyController {
         clock.makeOneNow();
     }
 
+    @PostMapping("/{copy}/campaigns/{campaign}")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(
+            operationId = "recoverCampaign",
+            summary = "Bring back only this campaign, as a new one of its DM. It goes on after the answer")
+    void recover(@AuthenticationPrincipal SignedInAccount me, @PathVariable String copy, @PathVariable UUID campaign) {
+        readCopies.checkBeforeRecovering(me.id(), copy, new CampaignId(campaign));
+        clock.recover(copy, new CampaignId(campaign), me.id());
+    }
+
     /** Only describes the errors in the contract. The platform writes them. */
     record CopyProblemResponse(
             @Schema(requiredMode = RequiredMode.REQUIRED) int status,
@@ -93,7 +106,10 @@ class CopyController {
             @Schema(requiredMode = RequiredMode.REQUIRED) List<CopyResponse> copies,
 
             @Schema(description = "What went wrong the last time, if anything did")
-            SetbackResponse setback) {
+            SetbackResponse setback,
+
+            @Schema(description = "How it went the last time that somebody wanted only one campaign")
+            RecoveryResponse recovery) {
 
         static CopiesResponse of(Shelf shelf) {
             return new CopiesResponse(
@@ -101,7 +117,8 @@ class CopyController {
                     shelf.busy(),
                     shelf.otherPlace().orElse(null),
                     shelf.copies().stream().map(CopyResponse::of).toList(),
-                    shelf.setback().map(SetbackResponse::of).orElse(null));
+                    shelf.setback().map(SetbackResponse::of).orElse(null),
+                    shelf.recovery().map(RecoveryResponse::of).orElse(null));
         }
     }
 
@@ -142,6 +159,31 @@ class CopyController {
 
         static CopiedCampaignResponse of(CopiedCampaign campaign) {
             return new CopiedCampaignResponse(campaign.id().value(), campaign.name(), campaign.dm());
+        }
+    }
+
+    @JsonInclude(Include.NON_NULL)
+    record RecoveryResponse(
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "The name that it had in the copy")
+            String name,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED) String dm,
+
+            @Schema(description = "The new one. If it is not here, it was not possible")
+            UUID campaign,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Why it was not possible, in English")
+            String why,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant at) {
+
+        static RecoveryResponse of(Recovery recovery) {
+            return new RecoveryResponse(
+                    recovery.asked().name(),
+                    recovery.asked().dm(),
+                    recovery.brought().map(it -> it.campaign().value()).orElse(null),
+                    recovery.why(),
+                    recovery.at());
         }
     }
 

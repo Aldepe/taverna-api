@@ -1,5 +1,5 @@
 # Makes a copy of everything. The server also opens it by itself when a game ends, and once a day.
-param([ValidateSet('HAND', 'EVENING', 'DAY', 'LONG', 'UPDATE', 'STOP', 'RESTORE')][string]$Reason = 'HAND', [switch]$Quick, [switch]$OnlySend, [switch]$Json)
+param([ValidateSet('HAND', 'EVENING', 'DAY', 'LONG', 'UPDATE', 'STOP', 'RESTORE')][string]$Reason = 'HAND', [switch]$Quick, [switch]$OnlySend, [string]$Open, [switch]$Close, [switch]$Json)
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'copies.ps1')
 
@@ -14,6 +14,20 @@ Invoke-Main {
         return
     }
     if (-not (Get-Container)) { throw 'The database has to be running. Open start.bat first.' }
+    # The server reads one campaign of an old copy like this. The copy waits next to the real database until it has finished.
+    $opened = 'taverna_copy'
+    if ($Close) {
+        Remove-Database $opened
+        Write-Output (ConvertTo-Json @{ id = ''; away = $true; problem = '' } -Compress)
+        return
+    }
+    if ($Open) {
+        $found = Get-Copies $CopiesDir, $settings.COPIES_AWAY | Where-Object { $_.Id -eq $Open } | Select-Object -First 1
+        if (-not $found) { throw "There is no copy called $Open." }
+        Open-Dump (Join-Path $found.Folder 'database.dump') $opened
+        Write-Output (ConvertTo-Json @{ id = $Open; away = $true; problem = ''; database = $opened; images = (Join-Path $found.Place 'images') } -Compress)
+        return
+    }
     if (-not $Json) { Write-Step 'Making a copy of everything' }
     $copy = New-Copy $settings $Reason -Quick:$Quick
     $problem = ''
