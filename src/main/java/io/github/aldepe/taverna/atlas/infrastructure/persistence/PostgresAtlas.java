@@ -10,7 +10,7 @@ import io.github.aldepe.taverna.atlas.domain.Explored;
 import io.github.aldepe.taverna.atlas.domain.Mark;
 import io.github.aldepe.taverna.atlas.domain.Pin;
 import io.github.aldepe.taverna.atlas.domain.Route;
-import io.github.aldepe.taverna.atlas.domain.Route.Way;
+import io.github.aldepe.taverna.atlas.domain.Route.Surface;
 import io.github.aldepe.taverna.atlas.domain.RouteId;
 import io.github.aldepe.taverna.atlas.domain.Spot;
 import io.github.aldepe.taverna.atlas.domain.WorldMap;
@@ -236,11 +236,11 @@ class PostgresAtlas implements AtlasRepositoryPort {
     @Override
     public void put(WorldMapId map, Route route) {
         database.sql("""
-                        insert into world_route (id, map_id, from_id, to_id, bends, way)
-                        values (:id, :map, :from, :to, :bends, :way)
+                        insert into world_route (id, map_id, from_id, to_id, bends, surface)
+                        values (:id, :map, :from, :to, :bends, :surface)
                         on conflict (id) do update set
                             from_id = excluded.from_id, to_id = excluded.to_id, bends = excluded.bends,
-                            way = excluded.way
+                            surface = excluded.surface
                         where world_route.map_id = excluded.map_id
                         """)
                 .param("id", route.id().value())
@@ -253,7 +253,7 @@ class PostgresAtlas implements AtlasRepositoryPort {
                                 .flatMap(spot -> Stream.of(spot.x(), spot.y()))
                                 .mapToDouble(Double::doubleValue)
                                 .toArray())
-                .param("way", route.way().name())
+                .param("surface", route.surface().name())
                 .update();
     }
 
@@ -274,7 +274,7 @@ class PostgresAtlas implements AtlasRepositoryPort {
                 IntStream.range(0, bends.length / 2)
                         .mapToObj(i -> new Spot(bends[2 * i], bends[2 * i + 1]))
                         .toList(),
-                Way.valueOf(row.getString("way")));
+                Surface.valueOf(row.getString("surface")));
     }
 
     @Override

@@ -17,14 +17,18 @@ public record RouteView(
         @Schema(requiredMode = RequiredMode.REQUIRED, description = SPOTS)
         List<Double> bends,
 
-        @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true, name = "way")
-        Route.Way way) {
+        @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true)
+        Route.Surface surface) {
 
     public static final String SPOTS = "An x, its y, the next x...";
 
     public static RouteView of(Route route) {
         return new RouteView(
-                route.id().value(), route.from().value(), route.to().value(), numbersOf(route.bends()), route.way());
+                route.id().value(),
+                route.from().value(),
+                route.to().value(),
+                numbersOf(route.bends()),
+                route.surface());
     }
 
     public static List<Double> numbersOf(List<Spot> spots) {

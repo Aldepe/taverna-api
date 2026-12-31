@@ -3,11 +3,19 @@ package io.github.aldepe.taverna;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toSet;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /** The layers of decision 0002. */
 @AnalyzeClasses(packages = "io.github.aldepe.taverna", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -67,4 +75,26 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("..infrastructure.persistence..");
+
+    /** The contract only knows the short name of each type, so with two of them one would take the place of the other. */
+    @ArchTest
+    static void whatTravelsHasDifferentNames(JavaClasses all) {
+        var sameName = all.stream()
+                .filter(it -> it.isEnum() || it.isRecord())
+                .filter(resideInAnyPackage("..taverna..domain..", "..infrastructure..", "..taverna.platform..")::test)
+                .filter(it -> it.isEnum() || !it.getPackageName().contains(".domain"))
+                .filter(it -> it.isTopLevelClass()
+                        || it.getModifiers().contains(JavaModifier.PUBLIC)
+                        || it.getSimpleName().endsWith("Request")
+                        || it.getSimpleName().endsWith("Response"))
+                .collect(groupingBy(ArchitectureTest::nameInTheContract, mapping(JavaClass::getName, toSet())));
+        assertThat(sameName.values()).filteredOn(names -> names.size() > 1).isEmpty();
+    }
+
+    private static String nameInTheContract(JavaClass type) {
+        return type.tryGetAnnotationOfType(Schema.class)
+                .map(Schema::name)
+                .filter(name -> !name.isEmpty())
+                .orElse(type.getSimpleName());
+    }
 }

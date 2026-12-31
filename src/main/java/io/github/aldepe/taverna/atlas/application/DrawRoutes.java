@@ -35,7 +35,7 @@ public class DrawRoutes {
             throw new RefusedException(AtlasProblem.TOO_MANY_ROUTES);
         }
         var bends = wanted.bends().stream().map(map::inside).toList();
-        var route = new Route(wanted.id(), wanted.from(), wanted.to(), bends, wanted.way());
+        var route = new Route(wanted.id(), wanted.from(), wanted.to(), bends, wanted.surface());
         cartographer.change(map, () -> atlas.put(id, route));
     }
 

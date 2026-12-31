@@ -46,7 +46,7 @@ create table world_route (
     to_id   uuid not null,
     -- An x, its y, the next x...
     bends   double precision[] not null check (cardinality(bends) between 0 and 400),
-    way     varchar(5) not null check (way in ('LAND', 'SEA')),
+    surface varchar(5) not null check (surface in ('LAND', 'SEA')),
     check (from_id <> to_id),
     foreign key (map_id, from_id) references world_pin (map_id, place_id) on delete cascade,
     foreign key (map_id, to_id) references world_pin (map_id, place_id) on delete cascade

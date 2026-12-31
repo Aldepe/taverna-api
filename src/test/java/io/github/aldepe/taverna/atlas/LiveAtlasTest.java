@@ -302,7 +302,7 @@ class LiveAtlasTest {
     }
 
     private static Map<String, Object> route(UUID from, UUID to, List<Integer> bends) {
-        return Map.of("from", from, "to", to, "bends", bends, "way", "LAND");
+        return Map.of("from", from, "to", to, "bends", bends, "surface", "LAND");
     }
 
     private ResultActions draw(UUID id, UUID from, UUID to, List<Integer> bends) throws Exception {

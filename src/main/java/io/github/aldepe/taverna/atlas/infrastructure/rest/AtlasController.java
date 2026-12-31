@@ -203,7 +203,7 @@ class AtlasController {
                 new PageId(body.from()),
                 new PageId(body.to()),
                 RouteView.toSpots(body.bends()),
-                body.way());
+                body.surface());
         drawRoutes.put(new CampaignId(campaign), new WorldMapId(map), me.id(), drawn);
     }
 
@@ -305,8 +305,8 @@ class AtlasController {
             @Size(max = 2 * Route.MAX_BENDS)
             List<@NotNull Double> bends,
 
-            @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true, name = "way") @NotNull
-            Route.Way way) {}
+            @Schema(requiredMode = RequiredMode.REQUIRED, enumAsRef = true) @NotNull
+            Route.Surface surface) {}
 
     record TravelRequest(
             @Schema(description = "One of the places of this map. Without it, somewhere without a name")

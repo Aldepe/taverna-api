@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.aldepe.taverna.atlas.domain.AtlasNews.WorldMapGone;
 import io.github.aldepe.taverna.atlas.domain.AtlasNews.WorldMapNews;
-import io.github.aldepe.taverna.atlas.domain.Route.Way;
+import io.github.aldepe.taverna.atlas.domain.Route.Surface;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.Area;
 import io.github.aldepe.taverna.shared.CampaignId;
@@ -54,7 +54,7 @@ class AtlasTest {
             4);
 
     private static Route route(PageId from, PageId to, Spot... bends) {
-        return new Route(new RouteId(UUID.randomUUID()), from, to, List.of(bends), Way.LAND);
+        return new Route(new RouteId(UUID.randomUUID()), from, to, List.of(bends), Surface.LAND);
     }
 
     private static Pin pin(PageId place, double x, double y) {
