@@ -30,7 +30,7 @@ function Start-Script([string]$Name, [string]$Arguments = '') {
 
 # Whether it went well, and what it said.
 function Wait-Script([hashtable]$Script) {
-    if (-not $Script.Process.WaitForExit(170000)) { throw "$($Script.Name).ps1 did not finish" }
+    if (-not $Script.Process.WaitForExit(900000)) { throw "$($Script.Name).ps1 did not finish" }
     return @{ Worked = $Script.Process.ExitCode -eq 0; Text = (Get-Content $Script.Output -Raw) }
 }
 

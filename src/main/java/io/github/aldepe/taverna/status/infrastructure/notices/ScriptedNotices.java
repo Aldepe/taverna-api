@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.status.infrastructure.notices;
 
+import io.github.aldepe.taverna.platform.PowerShell;
 import io.github.aldepe.taverna.status.Trouble;
 import io.github.aldepe.taverna.status.application.GiveNotice;
 import io.github.aldepe.taverna.status.application.NoticePort;
@@ -30,15 +31,7 @@ class ScriptedNotices implements NoticePort {
     @Override
     public void show(Trouble trouble) {
         try {
-            new ProcessBuilder(
-                            "powershell.exe",
-                            "-NoProfile",
-                            "-ExecutionPolicy",
-                            "RemoteSigned",
-                            "-File",
-                            script,
-                            "-About",
-                            trouble.name())
+            new ProcessBuilder(PowerShell.run(script, "-About", trouble.name()))
                     .redirectErrorStream(true)
                     .redirectOutput(Redirect.DISCARD)
                     .start();

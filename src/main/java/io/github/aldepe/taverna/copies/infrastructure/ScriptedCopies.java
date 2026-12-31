@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.copies.infrastructure;
 
 import io.github.aldepe.taverna.copies.application.CopyMakerPort;
 import io.github.aldepe.taverna.copies.domain.CopyReason;
+import io.github.aldepe.taverna.platform.PowerShell;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,8 +31,6 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnExpression("!'${taverna.copies.script:}'.isBlank()")
 class ScriptedCopies implements CopyMakerPort {
 
-    private static final List<String> POWERSHELL =
-            List.of("powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File");
     private static final Duration PATIENCE = Duration.ofMinutes(30);
     private static final int LONGEST_REASON = 300;
 
@@ -48,19 +47,13 @@ class ScriptedCopies implements CopyMakerPort {
     @Autowired
     ScriptedCopies(
             @Value("${taverna.copies.script}") Path script, JdbcConnectionDetails connection, JsonMapper mapper) {
-        this(commandOf(script), connection, mapper);
+        this(PowerShell.run(script.toString()), connection, mapper);
     }
 
     ScriptedCopies(List<String> command, JdbcConnectionDetails connection, JsonMapper mapper) {
         this.command = List.copyOf(command);
         this.connection = connection;
         this.mapper = mapper;
-    }
-
-    private static List<String> commandOf(Path script) {
-        var all = new ArrayList<>(POWERSHELL);
-        all.add(script.toString());
-        return all;
     }
 
     @Override
