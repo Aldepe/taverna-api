@@ -257,6 +257,7 @@ class LiveAtlasTest {
                     .hasSizeGreaterThan(2);
         }
         dm.delete(atlas(map)).andExpect(status().isNoContent());
+        dm.delete("/api/v1/trash/" + map).andExpect(status().isNoContent());
         try (var files = Files.list(Path.of("target/test-images", table.id()))) {
             assertThat(files.filter(it -> it.getFileName().toString().startsWith(file)))
                     .isEmpty();

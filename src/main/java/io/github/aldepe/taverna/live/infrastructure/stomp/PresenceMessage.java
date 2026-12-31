@@ -15,7 +15,8 @@ import java.util.UUID;
 @JsonSubTypes({
     @Type(value = PresenceMessage.PeopleMessage.class, name = "PEOPLE"),
     @Type(value = PresenceMessage.OutMessage.class, name = "OUT"),
-    @Type(value = PresenceMessage.ClosingMessage.class, name = "CLOSING")
+    @Type(value = PresenceMessage.ClosingMessage.class, name = "CLOSING"),
+    @Type(value = PresenceMessage.AgainMessage.class, name = "AGAIN")
 })
 sealed interface PresenceMessage {
 
@@ -34,6 +35,9 @@ sealed interface PresenceMessage {
             description =
                     "There is nothing else to hear: they are not in the campaign any more, or it has been deleted")
     record OutMessage() implements PresenceMessage {}
+
+    @Schema(description = "What is on the screen may be old. It has to be asked for again, as after a cut")
+    record AgainMessage() implements PresenceMessage {}
 
     @Schema(description = "Whoever has Taverna in their PC is going to close it")
     record ClosingMessage(

@@ -175,6 +175,8 @@ class MapApiTest {
         assertThat(filesOf(table.id())).isEqualTo(2);
 
         table.dm().delete(maps + "/" + coast).andExpect(status().isNoContent());
+        assertThat(filesOf(table.id())).as("they stay while it can come back").isEqualTo(2);
+        table.dm().delete("/api/v1/trash/" + coast).andExpect(status().isNoContent());
 
         assertThat(filesOf(table.id())).isZero();
         table.dm().get(maps).andExpect(jsonPath("$", hasSize(0)));

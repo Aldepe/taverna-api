@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.catalogue.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.catalogue.EntryUse;
 import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
 import io.github.aldepe.taverna.catalogue.domain.Entry;
@@ -7,6 +9,7 @@ import io.github.aldepe.taverna.catalogue.domain.Sheet;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.EntryId;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -27,12 +30,15 @@ public class WriteEntries {
     private final EntryRepositoryPort entries;
     private final ImageLibrary images;
     private final List<EntryUse> others;
+    private final Trash trash;
 
-    WriteEntries(Shelves shelves, EntryRepositoryPort entries, ImageLibrary images, List<EntryUse> others) {
+    WriteEntries(
+            Shelves shelves, EntryRepositoryPort entries, ImageLibrary images, List<EntryUse> others, Trash trash) {
         this.shelves = shelves;
         this.entries = entries;
         this.images = images;
         this.others = List.copyOf(others);
+        this.trash = trash;
     }
 
     /** The web chooses the identifiers, so sending it twice, because the first answer got lost, writes only one. */
@@ -68,8 +74,11 @@ public class WriteEntries {
         if (others.stream().anyMatch(module -> module.isUsing(id))) {
             throw new RefusedException(CatalogueProblem.ENTRY_IN_USE);
         }
-        entries.delete(id);
-        entry.mustBeOwn().face().ifPresent(images::delete);
+        var what = new Discard(Optional.empty(), who, Deletable.ENTRY, id.value(), entry.name());
+        trash.keeping(what, () -> {
+            entries.delete(id);
+            entry.mustBeOwn().face().ifPresent(images::delete);
+        });
     }
 
     /** Its own image, instead of a drawing. */

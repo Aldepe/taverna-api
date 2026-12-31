@@ -18,6 +18,9 @@ public interface MessengerPort {
     /** The campaign does not exist any more, or this person is not in it. */
     void tellThatTheyAreOut(Listener to);
 
+    /** What is on its screen may be old, so it has to ask for everything again. It is told when what has changed is there. */
+    void tellToLookAgain(Listener to);
+
     /** Taverna closes at that moment, and maybe it comes back at once. */
     void tellThatItCloses(Listener to, Instant at, boolean comesBack);
 }

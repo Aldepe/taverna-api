@@ -4,6 +4,7 @@ import io.github.aldepe.taverna.identity.AccountDirectory;
 import io.github.aldepe.taverna.live.Announcements;
 import io.github.aldepe.taverna.live.Listener;
 import io.github.aldepe.taverna.live.application.Presence.Guest;
+import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.time.Instant;
 import java.util.List;
@@ -26,6 +27,11 @@ public class Announce implements Announcements {
         presence.everywhere().stream()
                 .map(Guest::listener)
                 .forEach(listener -> messenger.tellThatItCloses(listener, at, comesBack));
+    }
+
+    @Override
+    public void lookAgain(CampaignId campaign) {
+        presence.in(campaign).forEach(messenger::tellToLookAgain);
     }
 
     @Override

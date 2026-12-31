@@ -1,7 +1,10 @@
 package io.github.aldepe.taverna.story.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.shared.Viewer;
@@ -31,6 +34,7 @@ public class WriteTies {
     private final TieRepositoryPort ties;
     private final Figures figures;
     private final StoryEventsPort events;
+    private final Trash trash;
 
     WriteTies(
             Scribe scribe,
@@ -39,7 +43,8 @@ public class WriteTies {
             StageRepositoryPort stages,
             TieRepositoryPort ties,
             Figures figures,
-            StoryEventsPort events) {
+            StoryEventsPort events,
+            Trash trash) {
         this.scribe = scribe;
         this.curtain = curtain;
         this.pages = pages;
@@ -47,6 +52,7 @@ public class WriteTies {
         this.ties = ties;
         this.figures = figures;
         this.events = events;
+        this.trash = trash;
     }
 
     /** A player says whether everybody sees it or only the DM. The DM can also choose which of the players do. */
@@ -109,7 +115,7 @@ public class WriteTies {
 
     public void delete(CampaignId campaign, AccountId who, TieId id) {
         var tie = tie(campaign, id, turnOf(campaign, who));
-        ties.delete(id);
+        trash.keeping(Discard.of(campaign, who, Deletable.TIE, id.value(), tie.words()), () -> ties.delete(id));
         tell(Optional.of(tie), Optional.empty());
     }
 

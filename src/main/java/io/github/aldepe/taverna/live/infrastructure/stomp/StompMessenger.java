@@ -2,10 +2,12 @@ package io.github.aldepe.taverna.live.infrastructure.stomp;
 
 import io.github.aldepe.taverna.live.Listener;
 import io.github.aldepe.taverna.live.application.MessengerPort;
+import io.github.aldepe.taverna.live.infrastructure.stomp.PresenceMessage.AgainMessage;
 import io.github.aldepe.taverna.live.infrastructure.stomp.PresenceMessage.ClosingMessage;
 import io.github.aldepe.taverna.live.infrastructure.stomp.PresenceMessage.OutMessage;
 import io.github.aldepe.taverna.live.infrastructure.stomp.PresenceMessage.PeopleMessage;
 import io.github.aldepe.taverna.platform.Stopwatch;
+import io.github.aldepe.taverna.platform.WithTransaction;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.context.annotation.Lazy;
@@ -41,6 +43,11 @@ class StompMessenger implements MessengerPort {
     @Override
     public void tellThatTheyAreOut(Listener to) {
         send(to, new OutMessage());
+    }
+
+    @Override
+    public void tellToLookAgain(Listener to) {
+        WithTransaction.afterCommit(() -> send(to, new AgainMessage()));
     }
 
     @Override

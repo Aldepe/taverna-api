@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna;
 
+import io.github.aldepe.taverna.archive.WholeCampaigns;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Import;
 @Tag("integration")
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@Import({TestDatabase.class, TestMail.class, People.class, Campaigns.class})
+@Import({TestDatabase.class, TestMail.class, People.class, Campaigns.class, WholeCampaigns.class})
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface IntegrationTest {}

@@ -26,6 +26,8 @@ public record Note(
         Instant changedAt,
         int version) {
 
+    private static final int BEGINNING = 80;
+
     public Note {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(campaign, "campaign");
@@ -42,6 +44,11 @@ public record Note(
             throw new RefusedException(StoryProblem.NOT_YOUR_NOTE);
         }
         return new Note(id, campaign, author, page, newTitle, newText, sharedNow, Optional.of(by), now, version + 1);
+    }
+
+    /** Its title, or how it begins when it does not have one. */
+    public String name() {
+        return title.isEmpty() ? text.beginning(BEGINNING) : title;
     }
 
     public boolean isOf(AccountId account) {

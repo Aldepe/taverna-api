@@ -1,8 +1,11 @@
 package io.github.aldepe.taverna.story.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -27,12 +30,14 @@ public class WritePieces {
     private final PageRepositoryPort pages;
     private final PieceRepositoryPort pieces;
     private final ImageLibrary images;
+    private final Trash trash;
 
-    WritePieces(Scribe scribe, PageRepositoryPort pages, PieceRepositoryPort pieces, ImageLibrary images) {
+    WritePieces(Scribe scribe, PageRepositoryPort pages, PieceRepositoryPort pieces, ImageLibrary images, Trash trash) {
         this.scribe = scribe;
         this.pages = pages;
         this.pieces = pieces;
         this.images = images;
+        this.trash = trash;
     }
 
     public record NewPiece(PieceId id, PieceKind kind, Content content, Optional<PageId> link) {}
@@ -124,8 +129,17 @@ public class WritePieces {
         scribe.turnOfDm(campaign, who);
         var page = scribe.page(campaign, id);
         var piece = pieceOf(page, which);
-        scribe.change(page, () -> pieces.delete(which));
-        piece.picture().ifPresent(images::delete);
+        trash.keeping(
+                Discard.of(
+                        campaign,
+                        who,
+                        Deletable.PIECE,
+                        which.value(),
+                        piece.nameIn(page.cover().title())),
+                () -> {
+                    scribe.change(page, () -> pieces.delete(which));
+                    piece.picture().ifPresent(images::delete);
+                });
     }
 
     private Piece pieceOf(Page page, PieceId id) {

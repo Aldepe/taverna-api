@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.campaigns.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH_FOR_CAMPAIGNS;
 import static io.github.aldepe.taverna.campaigns.domain.CampaignProblem.CAMPAIGN_NOT_FOUND;
 import static io.github.aldepe.taverna.campaigns.domain.CampaignProblem.DM_CANNOT_LEAVE;
 import static io.github.aldepe.taverna.campaigns.domain.CampaignProblem.INVITATION_NOT_VALID;
@@ -73,7 +74,8 @@ class CampaignRulesTest {
                                 .execute(test.campaign, who, "Otra", "", 0)),
                 thing(
                         "delete",
-                        (test, who) -> new DeleteCampaign(test.campaigns, test.members, List.of(test.others))
+                        (test, who) -> new DeleteCampaign(
+                                        test.campaigns, test.members, List.of(test.others), NO_TRASH_FOR_CAMPAIGNS)
                                 .execute(test.campaign, who)),
                 thing(
                         "invite",
@@ -211,7 +213,7 @@ class CampaignRulesTest {
         new RemovePlayer(members, List.of(others)).execute(campaign, DM, PLAYER);
         accept(invite(), PLAYER);
         new LeaveEveryCampaign(members, List.of(others)).beforeDeleting(PLAYER);
-        new DeleteCampaign(campaigns, members, List.of(others)).execute(campaign, DM);
+        new DeleteCampaign(campaigns, members, List.of(others), NO_TRASH_FOR_CAMPAIGNS).execute(campaign, DM);
 
         // Whoever was already in does not join again.
         assertThat(others.heard).containsExactly("joined", "left", "joined", "left", "joined", "left", "deleted");
