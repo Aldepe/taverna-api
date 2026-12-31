@@ -9,9 +9,12 @@ import java.util.UUID;
 record AccountResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) String email,
-        @Schema(requiredMode = RequiredMode.REQUIRED) String name) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) String name,
+
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Whether they are who has Taverna in their PC")
+        boolean keeper) {
 
     static AccountResponse of(Account account) {
-        return new AccountResponse(account.id().value(), account.email().value(), account.name());
+        return new AccountResponse(account.id().value(), account.email().value(), account.name(), account.keeper());
     }
 }

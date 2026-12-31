@@ -14,4 +14,7 @@ record AnswerMessage(
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean done,
 
         @Schema(description = "The rule that refused it, as in the errors of the requests")
-        String reason) {}
+        String reason,
+
+        @Schema(description = "Only when something has failed. Whoever looks after Taverna finds it with this")
+        String code) {}

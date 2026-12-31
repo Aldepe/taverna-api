@@ -8,6 +8,9 @@ import io.github.aldepe.taverna.rulebook.Beast;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class WrittenAttackTest {
 
@@ -41,6 +44,25 @@ class WrittenAttackTest {
         assertThat(in("El lobo realiza dos ataques de mordisco.")).isEmpty();
         assertThat(in("*Tirada de salvación de Destreza:* CD 12. *Fallo:* 7 (2d6) de daño de fuego."))
                 .isEmpty();
+    }
+
+    @Test
+    void hasNoNumbersThatNobodyCouldHave() {
+        assertThat(in("Bite: +99999999999 to hit. Hit: 5 (1d6 + 2) piercing damage."))
+                .isEmpty();
+        assertThat(in("Bite: +4 to hit. Hit: 99999999999 (1d99999999999 + 2) piercing damage."))
+                .isEmpty();
+    }
+
+    /** One of these took more than a second, and a monster can have sixty. */
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "a", "Attack Roll ", "+1", "1 a", "9/"})
+    @Timeout(10)
+    void isLookedForQuicklyWhateverTheTextIs(String again) {
+        var text = "+4 to hit. 1 (1d" + again.repeat(3900 / again.length());
+        for (var i = 0; i < 60; i++) {
+            assertThat(in(text)).isEmpty();
+        }
     }
 
     @Test

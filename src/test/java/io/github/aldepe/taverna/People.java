@@ -61,9 +61,19 @@ public class People {
         return person;
     }
 
+    /** Whoever has Taverna in their PC. There is only one, so another one leaves its place. */
+    public Person keeper(String name) throws Exception {
+        var person = signedIn(name);
+        database.sql("update account set keeper = false where keeper").update();
+        database.sql("update account set keeper = true where id = :id")
+                .param("id", person.id.value())
+                .update();
+        return person;
+    }
+
     public Account account(String name) {
         var email = new EmailAddress(UUID.randomUUID() + "@example.com");
-        var account = new Account(AccountId.random(), email, name, Instant.now());
+        var account = new Account(AccountId.random(), email, name, Instant.now(), false);
         transaction.executeWithoutResult(status -> accounts.add(account, passwordHash));
         return account;
     }

@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.live.application;
 
 import io.github.aldepe.taverna.live.Listener;
+import io.github.aldepe.taverna.live.WhoIsHere.Comfort;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import java.util.HashMap;
@@ -16,14 +17,32 @@ import java.util.function.Predicate;
  */
 public final class Presence {
 
-    private record Place(CampaignId campaign, Listener listener) {}
+    /** Somebody with a device, and how it goes for them when they have said it. */
+    public record Guest(Listener listener, Optional<Comfort> comfort) {}
+
+    private record Place(CampaignId campaign, Guest guest) {
+
+        Listener listener() {
+            return guest.listener();
+        }
+    }
 
     private final Map<String, Place> places = new HashMap<>();
 
     /** Gives back the campaign it was in before, if it was in another one. */
     public synchronized Optional<CampaignId> enter(CampaignId campaign, Listener listener) {
-        var before = places.put(listener.device(), new Place(campaign, listener));
+        var before = places.put(listener.device(), new Place(campaign, new Guest(listener, Optional.empty())));
         return Optional.ofNullable(before).map(Place::campaign).filter(Predicate.not(campaign::equals));
+    }
+
+    /** Whoever is not in any campaign has nothing to say. */
+    public synchronized void feels(String device, Comfort comfort) {
+        places.computeIfPresent(
+                device, (id, place) -> new Place(place.campaign(), new Guest(place.listener(), Optional.of(comfort))));
+    }
+
+    public synchronized List<Guest> everywhere() {
+        return places.values().stream().map(Place::guest).toList();
     }
 
     /** Gives back where it was. */

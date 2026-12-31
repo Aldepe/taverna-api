@@ -11,6 +11,7 @@ import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.util.List;
+import java.util.Optional;
 
 /** An image, for whoever can see it at this moment. */
 @UseCase
@@ -29,6 +30,13 @@ public class ReadImage {
     /** To whoever cannot see it, it says the same as if there was none. */
     public Image execute(ImageId id, AccountId who) {
         return images.find(id).filter(image -> canSee(image, who)).orElseThrow(ReadImage::notFound);
+    }
+
+    /** The images of the tokens do not have one, because they are already small. */
+    public Image small(ImageId id, AccountId who) {
+        return Optional.of(execute(id, who))
+                .filter(image -> image.kind().hasSmallOne())
+                .orElseThrow(ReadImage::notFound);
     }
 
     private boolean canSee(Image image, AccountId who) {

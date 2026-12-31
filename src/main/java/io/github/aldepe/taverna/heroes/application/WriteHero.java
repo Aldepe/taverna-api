@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.heroes.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.heroes.domain.Build;
 import io.github.aldepe.taverna.heroes.domain.Hero;
 import io.github.aldepe.taverna.heroes.domain.HeroProblem;
@@ -8,6 +10,7 @@ import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.CreatureId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.Emblem;
 import io.github.aldepe.taverna.shared.ImageId;
 import io.github.aldepe.taverna.shared.RefusedException;
@@ -31,12 +34,14 @@ public class WriteHero {
     private final Figures figures;
     private final HeroRepositoryPort heroes;
     private final ImageLibrary images;
+    private final Trash trash;
 
-    WriteHero(HeroDesk desk, Figures figures, HeroRepositoryPort heroes, ImageLibrary images) {
+    WriteHero(HeroDesk desk, Figures figures, HeroRepositoryPort heroes, ImageLibrary images, Trash trash) {
         this.desk = desk;
         this.figures = figures;
         this.heroes = heroes;
         this.images = images;
+        this.trash = trash;
     }
 
     /** What is written on the sheet. Only the DM says who plays with it. The version does not matter the first time. */
@@ -143,10 +148,12 @@ public class WriteHero {
         }
     }
 
-    /** For good, with its figure. Each player can do it with theirs. */
+    /** With its figure. Each player can do it with theirs. */
     public void delete(CampaignId campaign, AccountId who, CreatureId id) {
         var turn = desk.turnOf(campaign, who);
-        turn.open(id);
-        figures.remove(campaign, who, id);
+        var name = turn.open(id).figure().look().name();
+        trash.keeping(
+                Discard.of(campaign, who, Deletable.CHARACTER, id.value(), name),
+                () -> figures.remove(campaign, who, id));
     }
 }

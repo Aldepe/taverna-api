@@ -40,7 +40,7 @@ public record Monster(
 
     /** In a list of spells: "- **1/día cada uno:** *volar*, *invisibilidad*". */
     private static final Pattern SPELLS_OF_THE_DAY = Pattern.compile(
-            "^- \\*\\*(\\d+)/(?:día|day)[^*]*\\*\\*(.*)$", Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
+            "^- \\*\\*(\\d{1,3})/(?:día|day)[^*]*\\*\\*(.*)$", Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
 
     private static final Pattern SPELL = Pattern.compile("\\*([^*]+)\\*");
 

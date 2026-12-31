@@ -12,6 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
@@ -34,11 +35,18 @@ class SecurityConfiguration {
         "/api/v1/invitations/preview"
     };
 
+    /** What the scripts of this PC ask for. They show a secret in a header, which no website could make a browser send. */
+    private static final String FOR_THE_SCRIPTS = "/api/v1/control/**";
+
     /** Angular writes the styles of each component into the page, so inline styles have to be allowed. */
     private static final String CONTENT_POLICY =
             "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                     + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
                     + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+    /** Taverna never asks for any of this, so nobody can ask for it in its name. */
+    private static final String NOT_NEEDED =
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), display-capture=()";
 
     @Bean
     SecurityFilterChain http(
@@ -54,6 +62,7 @@ class SecurityConfiguration {
                     // Signing out twice is not an error.
                     requests.requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                             .permitAll();
+                    requests.requestMatchers(FOR_THE_SCRIPTS).permitAll();
                     if (docs) {
                         requests.requestMatchers(HttpMethod.GET, API_DOCS).permitAll();
                     }
@@ -64,9 +73,12 @@ class SecurityConfiguration {
                     requests.anyRequest().authenticated();
                 })
                 .securityContext(context -> context.securityContextRepository(whoIsSignedIn))
-                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie()))
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie()).ignoringRequestMatchers(FOR_THE_SCRIPTS))
                 .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(CONTENT_POLICY))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        // No other page can put what is here inside of itself.
+                        .crossOriginResourcePolicy(resource -> resource.policy(CrossOriginResourcePolicy.SAME_ORIGIN))
+                        .permissionsPolicyHeader(permissions -> permissions.policy(NOT_NEEDED))
                         // When it is on the Internet, the search engines find it too.
                         .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex")))
                 .exceptionHandling(

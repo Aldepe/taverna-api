@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.identity.application;
 
+import static io.github.aldepe.taverna.NoLogbook.NOBODY_WRITES;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.EMAIL_TAKEN;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.INVITATION_NEEDED;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.LINK_NOT_VALID;
@@ -33,7 +34,7 @@ class CreatingAnAccountTest {
     private final RequestAccount requestAccount =
             new RequestAccount(world.accounts, check, world.links, Optional.of(world.mail), world.clock);
     private final CreateAccount createAccount =
-            new CreateAccount(world.accounts, check, world.links, world.passwords, world.clock);
+            new CreateAccount(world.accounts, check, world.links, world.passwords, world.clock, NOBODY_WRITES);
 
     @Test
     void theFirstPersonNeedsNoInvitation() {
@@ -42,6 +43,18 @@ class CreatingAnAccountTest {
 
         assertThat(world.accounts.find(NEREA)).contains(account);
         assertThat(world.accounts.passwordHashOf(account.id())).contains("hash of " + PASSWORD);
+    }
+
+    @Test
+    void theFirstPersonIsTheOnlyOneWhoLooksAfterTaverna() {
+        requestAccount.execute(NEREA, null, NEAR);
+        var first = createAccount.execute(world.mail.lastSecret, null, "Nerea", PASSWORD);
+        var jon = new EmailAddress("jon@ejemplo.es");
+        requestAccount.execute(jon, INVITATION, NEAR);
+        var second = createAccount.execute(world.mail.lastSecret, INVITATION, "Jon", PASSWORD);
+
+        assertThat(first.keeper()).isTrue();
+        assertThat(second.keeper()).isFalse();
     }
 
     @Test

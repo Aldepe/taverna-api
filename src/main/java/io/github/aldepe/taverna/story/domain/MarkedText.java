@@ -35,6 +35,16 @@ public record MarkedText(String value) {
         value = Texts.paragraphs(value, MAX_LENGTH, StoryProblem.TEXT_TOO_LONG);
     }
 
+    /** How it begins, for whoever has to recognise it in a list. */
+    public String beginning(int longest) {
+        var line = plain().lines()
+                .filter(it -> !it.isBlank())
+                .findFirst()
+                .orElse("")
+                .strip();
+        return line.length() <= longest ? line : line.substring(0, longest - 1).strip() + "…";
+    }
+
     /** What a person would read, to look for something in it. */
     public String plain() {
         return MARKS.matcher(STARTS.matcher(value).replaceAll("")).replaceAll(found -> quoted(plain(found)));

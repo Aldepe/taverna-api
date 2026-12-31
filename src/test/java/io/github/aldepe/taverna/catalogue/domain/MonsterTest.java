@@ -71,6 +71,14 @@ class MonsterTest {
     }
 
     @Test
+    void nobodyHasSoManySpellsADay() {
+        var monster = Monsters.with(
+                Map.of(Section.TRAITS, List.of(feature("Lanzamiento de conjuros", "- **99999999999/día:** *escudo*"))));
+
+        assertThat(monster.powers(false)).isEmpty();
+    }
+
+    @Test
     void theReactionAndTheLegendaryActionsComeBackWithItsTurn() {
         var knight = Monsters.with(Map.of(Section.REACTIONS, List.of(feature("Parada", "…"))));
         var dragon = Monsters.legendary(new LegendaryUses(3, 4));

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.aldepe.taverna.live.application.MessengerPort.Person;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,7 +14,9 @@ import java.util.UUID;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
     @Type(value = PresenceMessage.PeopleMessage.class, name = "PEOPLE"),
-    @Type(value = PresenceMessage.OutMessage.class, name = "OUT")
+    @Type(value = PresenceMessage.OutMessage.class, name = "OUT"),
+    @Type(value = PresenceMessage.ClosingMessage.class, name = "CLOSING"),
+    @Type(value = PresenceMessage.AgainMessage.class, name = "AGAIN")
 })
 sealed interface PresenceMessage {
 
@@ -32,6 +35,17 @@ sealed interface PresenceMessage {
             description =
                     "There is nothing else to hear: they are not in the campaign any more, or it has been deleted")
     record OutMessage() implements PresenceMessage {}
+
+    @Schema(description = "What is on the screen may be old. It has to be asked for again, as after a cut")
+    record AgainMessage() implements PresenceMessage {}
+
+    @Schema(description = "Whoever has Taverna in their PC is going to close it")
+    record ClosingMessage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant at,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Whether it is only for a moment")
+            boolean comesBack)
+            implements PresenceMessage {}
 
     record PersonView(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID account,

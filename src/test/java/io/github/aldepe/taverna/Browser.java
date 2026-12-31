@@ -89,6 +89,14 @@ public class Browser {
         return perform(request);
     }
 
+    /** Sends a file as it is, without anything around it. */
+    public ResultActions sendFile(String path, byte[] content) throws Exception {
+        return perform(request(HttpMethod.POST, path)
+                .header(CSRF_HEADER, cookies.get(CSRF_COOKIE).getValue())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .content(content));
+    }
+
     /** What another website could get this browser to do. */
     public ResultActions sendWithoutToken(HttpMethod method, String path) throws Exception {
         return perform(request(method, path));

@@ -13,6 +13,7 @@ $TavernaHome = if ($env:TAVERNA_HOME) { $env:TAVERNA_HOME } else { Join-Path $en
 $Instance = if ($env:TAVERNA_INSTANCE) { $env:TAVERNA_INSTANCE } else { 'taverna' }
 
 $AppDir = Join-Path $TavernaHome 'app'
+$AppBeforeDir = Join-Path $TavernaHome 'app-before'
 $ConfigDir = Join-Path $TavernaHome 'config'
 $LogDir = Join-Path $TavernaHome 'logs'
 $ImagesDir = Join-Path $TavernaHome 'images'
@@ -21,11 +22,16 @@ $PidFile = Join-Path $TavernaHome 'taverna.pid'
 $SettingsFile = Join-Path $ConfigDir 'settings.txt'
 $PasswordFile = Join-Path $ConfigDir 'db-password.txt'
 $MailPasswordFile = Join-Path $ConfigDir 'mail-password.txt'
-
+$ControlSecretFile = Join-Path $ConfigDir 'control-secret.txt'
+$CopiesDir = Join-Path $TavernaHome 'copies'
+# It is there while Taverna should be open. If it is there and nobody answers, something has gone wrong.
+$OpenFile = Join-Path $TavernaHome 'open.txt'
 $DockerTimeout = 120
 $StartTimeout = 90
 
 function Write-Step([string]$Text) { Write-Host "- $Text" }
+
+function Write-Hint([string]$Text) { Write-Host $Text -ForegroundColor Yellow }
 
 # Runs a script and explains what went wrong without a wall of red text.
 function Invoke-Main([scriptblock]$Main) {
@@ -37,6 +43,21 @@ function Invoke-Main([scriptblock]$Main) {
         Write-Host $_.Exception.Message -ForegroundColor Red
         exit 1
     }
+}
+
+# Opening, closing and going back cannot happen at the same time, and Windows can want to open it when somebody closes it.
+function Invoke-Alone([scriptblock]$Action) {
+    $turn = New-Object Threading.Mutex $false, "Local\Taverna-$Instance"
+    try { $isMine = $turn.WaitOne(0) } catch [Threading.AbandonedMutexException] { $isMine = $true }
+    if (-not $isMine) { throw 'Another window is opening or closing Taverna. Wait until it finishes, and try again.' }
+    try { & $Action } finally { $turn.ReleaseMutex() }
+}
+
+# A text that nobody can guess.
+function New-Secret {
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
 # Sets variables only while something runs. Left behind, they would point development at the real data.
@@ -67,6 +88,13 @@ LOCAL_NETWORK=false
 # Only needed if the players come in through another one, such as a domain of your own: https://taverna.example.com
 PUBLIC_ADDRESS=
 
+# Where the copies go, besides this PC. Empty means nowhere else. It can be a folder that goes to the cloud, or another
+# disk: D:\Taverna
+COPIES_AWAY=
+
+# With true, Windows looks every minute at whether Taverna still answers, and opens it again if it has closed by itself.
+WATCH=true
+
 # The account that sends the messages. When MAIL_HOST is empty, Taverna does not send any. mail.bat changes it.
 MAIL_HOST=
 MAIL_PORT=587
@@ -76,7 +104,7 @@ MAIL_FROM=
     }
     $settings = @{
         PORT = '8100'; DB_PORT = '5440'; INTERNET = 'false'; LOCAL_NETWORK = 'false'; PUBLIC_ADDRESS = ''
-        MAIL_HOST = ''; MAIL_PORT = '587'; MAIL_USER = ''; MAIL_FROM = ''
+        MAIL_HOST = ''; MAIL_PORT = '587'; MAIL_USER = ''; MAIL_FROM = ''; COPIES_AWAY = ''; WATCH = 'true'
     }
     foreach ($line in Get-Content $SettingsFile -Encoding utf8) {
         if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$') { $settings[$Matches[1]] = $Matches[2] }
@@ -89,6 +117,9 @@ MAIL_FROM=
     }
     if ($settings.PUBLIC_ADDRESS -and $settings.PUBLIC_ADDRESS -notmatch '^https?://[^/\s]+/?$') {
         throw "PUBLIC_ADDRESS has to look like http://my-pc:8100. It is '$($settings.PUBLIC_ADDRESS)' in $SettingsFile"
+    }
+    if ($settings.COPIES_AWAY -and -not [IO.Path]::IsPathRooted($settings.COPIES_AWAY)) {
+        throw "COPIES_AWAY has to be a whole folder, such as D:\Taverna. It is '$($settings.COPIES_AWAY)' in $SettingsFile"
     }
     return $settings
 }
@@ -233,21 +264,41 @@ function Start-Database([hashtable]$Settings) {
     $lostPassword = $false
     if (-not (Test-Path $PasswordFile)) {
         $lostPassword = [bool](docker volume ls --quiet --filter "name=^$($Instance)_data$")
-        $bytes = New-Object byte[] 32
-        $random = [Security.Cryptography.RandomNumberGenerator]::Create()
-        $random.GetBytes($bytes)
-        [IO.File]::WriteAllText($PasswordFile, ([Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', ''))
+        [IO.File]::WriteAllText($PasswordFile, ((New-Secret) -replace '[^A-Za-z0-9]', ''))
     }
     $running = docker ps --quiet --filter "label=com.docker.compose.project=$Instance"
     if (-not $running) { Assert-PortFree $Settings.DB_PORT 'DB_PORT' }
     Invoke-Compose $Settings @('up', '--detach', '--wait', '--wait-timeout', '60')
-    if ($lostPassword) {
-        # Inside the container no password is needed, so a lost one is replaced instead of losing the data.
-        Write-Step 'The password of the database was missing: setting a new one'
-        $container = docker ps --quiet --filter "label=com.docker.compose.project=$Instance"
-        "alter user taverna password '$(Get-Content $PasswordFile)'" | docker exec --interactive $container psql --quiet --username taverna --dbname taverna
-        if ($LASTEXITCODE -ne 0) { throw 'The new password of the database could not be set.' }
-    }
+    if ($lostPassword) { Write-Step 'The password of the database was missing: setting a new one' }
+    Protect-Database
+}
+
+# The server works as somebody who can only touch its own database. The one who can do everything, also outside it, has no
+# password, so nobody comes in as them from out of the container. Inside no password is needed, and that is how a lost one
+# is replaced instead of losing the data.
+function Protect-Database {
+    $container = docker ps --quiet --filter "label=com.docker.compose.project=$Instance"
+    @"
+do `$`$
+declare thing record;
+begin
+    if not exists (select from pg_roles where rolname = 'taverna_server') then create role taverna_server login; end if;
+    alter role taverna_server password '$(Get-Content $PasswordFile)';
+    alter role taverna password null;
+    alter database taverna owner to taverna_server;
+    alter schema public owner to taverna_server;
+    for thing in select relkind, oid::regclass as name from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'S') and pg_get_userbyid(relowner) <> 'taverna_server' order by relkind = 'S' loop
+        begin
+            execute format('alter %s %s owner to taverna_server', case thing.relkind when 'v' then 'view' when 'S' then 'sequence' else 'table' end, thing.name);
+        exception when feature_not_supported then null; -- The sequence of a column goes with its table.
+        end;
+    end loop;
+    for thing in select cfgname as name from pg_ts_config where cfgnamespace = 'public'::regnamespace and pg_get_userbyid(cfgowner) <> 'taverna_server' loop
+        execute format('alter text search configuration public.%I owner to taverna_server', thing.name);
+    end loop;
+end `$`$;
+"@ | docker exec --interactive $container psql --quiet --set ON_ERROR_STOP=1 --username taverna --dbname taverna
+    if ($LASTEXITCODE -ne 0) { throw 'The database could not be prepared for the server.' }
 }
 
 function Stop-Database([hashtable]$Settings) {
@@ -296,8 +347,6 @@ function Read-Answer([string]$Question, [string]$Usual) {
         if ($Usual) { return $Usual }
     }
 }
-
-function Write-Hint([string]$Text) { Write-Host $Text -ForegroundColor Yellow }
 
 # What was answered the last time only has to be accepted with Enter, except for the password.
 function Read-MailAccount([hashtable]$Last) {
@@ -383,17 +432,26 @@ function Get-Server {
     return $null
 }
 
-function Start-Server([hashtable]$Settings) {
+function Start-Server([hashtable]$Settings, [bool]$IsOpen) {
     $variables = @{
         SPRING_PROFILES_ACTIVE = 'prod'
         TAVERNA_PORT           = $Settings.PORT
         TAVERNA_ADDRESS        = if ($Settings.LOCAL_NETWORK -eq 'true') { '0.0.0.0' } else { '127.0.0.1' }
         TAVERNA_DB_PORT        = $Settings.DB_PORT
+        # By its name in Spring, because the versions before this one do not have another for it.
+        SPRING_DATASOURCE_USERNAME = 'taverna_server'
         TAVERNA_DB_PASSWORD    = Get-Content $PasswordFile
         TAVERNA_WEB_ROOT       = Join-Path $AppDir 'web'
         TAVERNA_LOG_DIR        = $LogDir
         TAVERNA_IMAGES_DIR     = $ImagesDir
+        TAVERNA_CAMPAIGN_FILES_DIR = Join-Path $TavernaHome 'files'
         TAVERNA_PUBLIC_URL     = Get-PublicAddress $Settings
+        TAVERNA_INTERNET       = "$IsOpen".ToLower()
+        TAVERNA_COPY_SCRIPT    = Join-Path $PSScriptRoot 'copy.ps1'
+        TAVERNA_COPIES_DIR     = $CopiesDir
+        TAVERNA_COPIES_AWAY    = $Settings.COPIES_AWAY
+        TAVERNA_NOTICE_SCRIPT  = Join-Path $PSScriptRoot 'notice.ps1'
+        TAVERNA_CONTROL_SECRET = Get-ControlSecret
     }
     if (Test-Mail $Settings) {
         $variables += @{
@@ -410,7 +468,7 @@ function Start-Server([hashtable]$Settings) {
     $console = Add-Type -Namespace Taverna -Name ConsoleSetup -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);'
     $console::SetConsoleCtrlHandler([IntPtr]::Zero, $false) | Out-Null
     Use-Environment $variables {
-        $process = Start-Process $java -ArgumentList '-Xmx512m', '-jar', "`"$(Join-Path $AppDir 'taverna-api.jar')`"" `
+        $process = Start-Process $java -ArgumentList '-Xmx512m', '-XX:+ExitOnOutOfMemoryError', "-XX:ErrorFile=`"$(Join-Path $LogDir 'crash-%p.log')`"", '-jar', "`"$(Join-Path $AppDir 'taverna-api.jar')`"" `
             -WorkingDirectory $TavernaHome -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput (Join-Path $LogDir 'console.log') -RedirectStandardError (Join-Path $LogDir 'console-errors.log')
         Set-Content $PidFile "$($process.Id) $($process.StartTime.Ticks)"
@@ -433,6 +491,76 @@ function Wait-Server([Diagnostics.Process]$Process, [string]$Port) {
         }
     }
     throw "Taverna did not finish starting in $StartTimeout seconds. Its log is $LogFile"
+}
+
+# What only the scripts can ask the server for. They show that they are in this PC with a text that is in its settings.
+function Get-ControlSecret {
+    if (-not (Test-Path $ControlSecretFile)) { [IO.File]::WriteAllText($ControlSecretFile, (New-Secret)) }
+    return Get-Content $ControlSecretFile
+}
+
+# Nothing when the server does not answer, or when it is of a version that does not know about this.
+function Invoke-Control([hashtable]$Settings, [string]$Method, [string]$Path, [hashtable]$Body) {
+    $request = @{ Uri = "http://127.0.0.1:$($Settings.PORT)/api/v1/control/$Path"; Method = $Method; UseBasicParsing = $true; TimeoutSec = 10 }
+    $request.Headers = @{ 'X-Taverna-Control' = Get-ControlSecret }
+    if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body }
+    try { return Invoke-RestMethod @request } catch { return $null }
+}
+
+function Get-PeopleInside([hashtable]$Settings) {
+    $answer = Invoke-Control $Settings GET 'people'
+    if ($answer) { return @($answer.people) }
+    return @()
+}
+
+function Test-KeyPressed {
+    try {
+        if ([Console]::KeyAvailable) { [Console]::ReadKey($true) | Out-Null; return $true }
+    } catch { } # Without a window there are no keys.
+    return $false
+}
+
+# Whoever is playing is told, and has a minute to finish what they were doing.
+function Send-Farewell([hashtable]$Settings, [bool]$ComesBack) {
+    $people = Get-PeopleInside $Settings
+    if (-not $people) { return }
+    $seconds = 60
+    Invoke-Control $Settings POST 'closing' @{ seconds = $seconds; comesBack = $ComesBack } | Out-Null
+    Write-Step "$($people -join ', ') $(if ($people.Count -eq 1) { 'is' } else { 'are' }) inside, and now they know that it closes in a minute. Press any key not to wait"
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline -and -not (Test-KeyPressed) -and (Get-PeopleInside $Settings)) { Start-Sleep -Milliseconds 500 }
+}
+
+# Opens everything in order: the database, the server and the door to the Internet. Nothing is left half open.
+function Open-Taverna([hashtable]$Settings, [bool]$IsOpen) {
+    try {
+        Write-Step 'Starting the database'
+        Start-Database $Settings
+        Write-Step 'Starting the server'
+        Wait-Server (Start-Server $Settings $IsOpen) $Settings.PORT
+        if ($IsOpen) {
+            Write-Step 'Opening it to the Internet'
+            Open-Internet $Settings.PORT
+        }
+    } catch {
+        Stop-Server
+        Stop-Database $Settings
+        throw
+    }
+}
+
+# The other way round. The data stays.
+function Close-Taverna([hashtable]$Settings, [bool]$ComesBack) {
+    Remove-Item $OpenFile -ErrorAction SilentlyContinue
+    if (Get-Server) { Send-Farewell $Settings $ComesBack }
+    if ($Settings.INTERNET -eq 'true') {
+        Write-Step 'Closing it to the Internet'
+        Close-Internet
+    }
+    if (Get-Server) {
+        Write-Step 'Stopping the server'
+        Stop-Server
+    }
 }
 
 function Stop-Server {
@@ -500,6 +628,8 @@ function Install-Taverna {
     Copy-Item (Join-Path $ApiRepo 'target\taverna-api.jar') $new
     Copy-Item (Join-Path $WebRepo 'dist\taverna-web\browser') (Join-Path $new 'web') -Recurse
     Set-Content (Join-Path $new 'version.txt') (Get-CodeVersion)
-    if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
-    Rename-Item $new 'app'
+    # The one that there was stays, to be able to go back to it.
+    if (Test-Path $AppBeforeDir) { Remove-Item $AppBeforeDir -Recurse -Force }
+    if (Test-Path $AppDir) { Rename-Item $AppDir (Split-Path $AppBeforeDir -Leaf) }
+    Rename-Item $new (Split-Path $AppDir -Leaf)
 }

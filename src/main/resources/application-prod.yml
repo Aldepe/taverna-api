@@ -2,7 +2,8 @@
 spring:
   datasource:
     url: jdbc:postgresql://127.0.0.1:${TAVERNA_DB_PORT}/taverna
-    username: taverna
+    # The one who can do everything in the database is another one, and only its container can use it.
+    username: taverna_server
     password: ${TAVERNA_DB_PASSWORD}
   mail:
     # All of them are empty when Taverna does not send messages.

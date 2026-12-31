@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.identity.application;
 
+import static io.github.aldepe.taverna.NoLogbook.NOBODY_WRITES;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.LINK_NOT_VALID;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.PASSWORD_TOO_EASY;
 import static io.github.aldepe.taverna.identity.domain.AccountProblem.WRONG_CREDENTIALS;
@@ -45,7 +46,8 @@ class KeepingAnAccountSafeTest {
 
     @Test
     void changingThePasswordClosesTheOtherSessions() {
-        new ChangePassword(world.accounts, world.passwords, world.sessions).execute(nerea.id(), THIS_SESSION, OLD, NEW);
+        new ChangePassword(world.accounts, world.passwords, world.sessions, NOBODY_WRITES)
+                .execute(nerea.id(), THIS_SESSION, OLD, NEW);
 
         assertThat(signIn("nerea@ejemplo.es", NEW)).isEqualTo(nerea);
         assertThat(world.sessions.closed).containsExactly("all of " + nerea.id() + " except " + THIS_SESSION);
@@ -53,7 +55,7 @@ class KeepingAnAccountSafeTest {
 
     @Test
     void changingThePasswordNeedsTheCurrentOneAndAGoodNewOne() {
-        var changePassword = new ChangePassword(world.accounts, world.passwords, world.sessions);
+        var changePassword = new ChangePassword(world.accounts, world.passwords, world.sessions, NOBODY_WRITES);
 
         refused(() -> changePassword.execute(nerea.id(), THIS_SESSION, "wrong", NEW), WRONG_PASSWORD);
         refused(() -> changePassword.execute(nerea.id(), THIS_SESSION, OLD, "nerea nerea nerea"), PASSWORD_TOO_EASY);
@@ -128,7 +130,7 @@ class KeepingAnAccountSafeTest {
     }
 
     private Account signIn(String email, String password) {
-        return new SignIn(world.accounts, world.passwords).execute(new EmailAddress(email), password);
+        return new SignIn(world.accounts, world.passwords, NOBODY_WRITES).execute(new EmailAddress(email), password);
     }
 
     private void request(String email) {
@@ -137,11 +139,13 @@ class KeepingAnAccountSafeTest {
     }
 
     private ResetPassword reset() {
-        return new ResetPassword(world.accounts, world.links, world.passwords, world.sessions, world.clock);
+        return new ResetPassword(
+                world.accounts, world.links, world.passwords, world.sessions, world.clock, NOBODY_WRITES);
     }
 
     private void delete(List<io.github.aldepe.taverna.identity.AccountRemoval> others, String password) {
-        new DeleteAccount(world.accounts, world.passwords, world.sessions, others).execute(nerea.id(), password);
+        new DeleteAccount(world.accounts, world.passwords, world.sessions, others, NOBODY_WRITES)
+                .execute(nerea.id(), password);
     }
 
     private static void refused(ThrowingCallable action, AccountProblem reason) {
