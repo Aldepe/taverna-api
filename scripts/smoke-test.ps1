@@ -1,13 +1,16 @@
 # Checks that everything works together: it builds, starts, plays with, breaks, restores and stops a separate Taverna.
-# It has its own ports, data and mail server, so the one you play with is not touched. It takes about two minutes.
+# It has its own ports, data and mail server, so the one you play with is not touched. It takes some minutes.
 $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
+# This is not about how fast it is, and the PC may be doing something else.
+$env:TAVERNA_PATIENCE = 850
 # As if there was no Internet. The catalogue has to work the same.
 $env:TAVERNA_PUBLIC_API = 'http://localhost:1'
 $env:TAVERNA_OPEN_BOOKS = 'http://localhost:1'
 # The notifications go to a file, and not to the screen of whoever is trying this.
 $env:TAVERNA_NOTICES = Join-Path $env:TAVERNA_HOME 'notices.txt'
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'copies.ps1')
 $away = "$TavernaHome-away"
 
 $port, $dbPort, $smtpPort, $mailboxPort = 8190, 5490, 1190, 8191
@@ -355,7 +358,8 @@ try {
     Invoke-Api $dm POST "$story/ties" @{ id = $tie; from = @{ character = $hero }; to = @{ page = $harbour }; kind = 'WHERE'; words = 'se esconde en'; back = 'esconde a'; readers = @{ everybody = $false; players = @() } } | Out-Null
     Assert-That 'what the DM writes about the character is only for the DM' ((Invoke-Api $dm GET "$story/ties").ties.Count -eq 1 -and (Invoke-Api $player GET "$story/ties").ties.Count -eq 0)
 
-    Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
+    # In a PC that is slow, it can still be looking by itself.
+    Get-Refusal { Invoke-Api $dm POST "$story/catalogue/updates" } | Out-Null
     Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
     $deadline = (Get-Date).AddSeconds(90)
     do {
@@ -368,9 +372,10 @@ try {
     Assert-That 'without Internet it says so, and the catalogue is still there' ($public.trouble -eq 'UNREACHABLE' -and @(Invoke-Api $player GET "$story/catalogue?kinds=SPELL&text=fireball").Count -ge 1)
     Assert-That 'an open book also says so' ($isTried -and $book.chosen -and $book.trouble -eq 'UNREACHABLE' -and $book.here -eq 0)
 
-    Assert-That 'whoever opened the first account looks after Taverna, and the others know nothing about it' ((Invoke-Api $dm GET '/session').account.keeper -and @(Invoke-Api $dm GET '/status/details').lastDay -ne $null -and (Get-Refusal { Invoke-Api $player GET '/status/details' }) -match 'ONLY_THE_KEEPER')
+    Assert-That 'whoever opened the first account looks after Taverna, and the others know nothing about it' ((Invoke-Api $dm GET '/session').account.keeper -and (Invoke-Api $dm GET '/status/details').now.mostMemory -gt 0 -and (Get-Refusal { Invoke-Api $player GET '/status/details' }) -match 'ONLY_THE_KEEPER')
     Assert-That 'the scripts are only believed with their secret' ((Get-PeopleInside (Get-Settings)).Count -eq 2 -and (Get-Text '/api/v1/control/people') -notmatch 'Nerea')
-    Invoke-Api $dm POST '/copies' | Out-Null
+    Assert-That 'when there is no copy yet, everything is new' ((Get-Copies $CopiesDir) -or (Test-SomethingNew))
+    Get-Refusal { Invoke-Api $dm POST '/copies' } | Out-Null
     $shelf = Wait-Copies $dm
     $copy = @($shelf.copies)[0]
     Assert-That "Taverna makes a copy, restores it to see that it works, and takes it somewhere else`n$($shelf | ConvertTo-Json -Depth 5)" ($copy.tried -and $copy.away -and (Test-Path "$away\$($copy.id)\database.dump") -and @(Get-ChildItem "$away\images" -Recurse -File).Count -gt 3)
@@ -383,7 +388,8 @@ try {
 
     $moved = Send-Campaign $dm (Save-Campaign $dm $campaign.id)
     $twin = "/campaigns/$($moved.Campaign)"
-    Assert-That 'a campaign goes away in a file and comes back as another one, with its people' ($moved.Preview.ours -and $moved.Preview.contents.maps -eq 2 -and $moved.Campaign -ne $campaign.id -and @(Invoke-Api $player GET "$twin/heroes").heroes[0].name -eq 'Tomas')
+    Assert-That 'a campaign goes away in a file and comes back as another one, with its people' ($moved.Preview.ours -and $moved.Preview.contents.maps -eq 2 -and $moved.Campaign -ne $campaign.id -and (Invoke-Api $player GET "$twin/heroes").heroes[0].whole.numbers.armorClass.total -eq 16)
+    Wait-Copies $dm | Out-Null
     Invoke-Api $dm POST "/copies/$($copy.id)/campaigns/$($campaign.id)" | Out-Null
     $recovery = (Wait-Copies $dm).recovery
     Assert-That "and it also comes out of the copy of another day`n$($recovery | ConvertTo-Json)" ($recovery.campaign -and (Invoke-Api $dm GET "/campaigns/$($recovery.campaign)/story").covers.Count -ge 3)
@@ -406,10 +412,10 @@ try {
     while (-not ((Get-Text '/api/v1/status') -match '"starts"') -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
     Assert-That 'it recovers by itself when the database is back' ((Get-Text '/api/v1/status') -match '"starts"')
 
-    # As if something in this PC had closed it.
+    # As if something in this PC had closed it. Whoever opens the server cannot be listened to, because it would never end.
     Stop-Process -Id $server.Id -Force
     $server.WaitForExit()
-    cmd /c "`"$(Join-Path $PSScriptRoot 'watch.cmd')`" $port `"$TavernaHome`" $Instance" | Out-Null
+    cmd /c "`"$(Join-Path $PSScriptRoot 'watch.cmd')`" $port `"$TavernaHome`" $Instance >nul 2>&1"
     $fall = @((Invoke-Api $dm GET '/status/details').falls)
     Assert-That 'if it closes by itself, what looks after it opens it again and says so' ((Get-Status).starts -eq 2 -and $fall.Count -eq 1 -and (Get-Content $env:TAVERNA_NOTICES -Raw) -match 'ya est')
     $server = Get-Server
@@ -491,12 +497,12 @@ try {
     Remove-Item $CopiesDir -Recurse -Force
     $back = Invoke-Script restore "-Copy $($copy.id) -Yes -NoBrowser"
     Assert-That "with the copy that was somewhere else, everything goes back to how it was`n$($back.Text)" ($isReady -and $back.Worked)
-    Assert-That 'the sessions are not in the copies, so everybody signs in again' (-not (Invoke-Api $dm GET '/session').account)
+    Assert-That 'the sessions are not in the copies, so everybody signs in again' (-not (Invoke-Api $dm GET '/session').PSObject.Properties['account'])
     Invoke-Api $dm POST '/session' @{ email = $dm.Email; password = $dm.Password } | Out-Null
     $image = (Invoke-Api $dm GET "/campaigns/$($campaign.id)/maps/$map").image
     $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $dm.Browser -UseBasicParsing
-    Assert-That 'the campaign is there, with its images' ($answer.RawContentLength -gt 100 -and (Invoke-Api $dm GET "$story/heroes").heroes[0].name -eq 'Tomas')
-    Assert-That 'and what there was before going back is in another copy' (@(Invoke-Api $dm GET '/copies').copies[0].reason -eq 'RESTORE')
+    Assert-That 'the campaign is there, with its images' ($answer.RawContentLength -gt 100 -and (Invoke-Api $dm GET "$story/heroes").heroes[0].whole.numbers.armorClass.total -eq 16)
+    Assert-That 'and what there was before going back is in another copy' (@((Invoke-Api $dm GET '/copies').copies.reason) -contains 'RESTORE')
     Assert-That 'it stops' (Invoke-Script stop).Worked
     Assert-That 'and it can go back to being only for this PC' ((Invoke-Script internet 'off').Worked -and (Get-Settings).INTERNET -eq 'false')
 

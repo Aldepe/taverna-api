@@ -28,8 +28,8 @@ $CopiesDir = Join-Path $TavernaHome 'copies'
 $OpenFile = Join-Path $TavernaHome 'open.txt'
 $DockerTimeout = 120
 # Usually it takes fifteen seconds, but in a PC that is busy with something else it can be ten times more. If it breaks, it is
-# known at once.
-$StartTimeout = 240
+# known at once. The tests can have even more patience.
+$StartTimeout = if ($env:TAVERNA_PATIENCE) { [int]$env:TAVERNA_PATIENCE } else { 240 }
 
 function Write-Step([string]$Text) { Write-Host "- $Text" }
 
@@ -524,7 +524,8 @@ function Test-KeyPressed {
 
 # Whoever is playing is told, and has a minute to finish what they were doing.
 function Send-Farewell([hashtable]$Settings, [bool]$ComesBack) {
-    $people = Get-PeopleInside $Settings
+    # When there is only one, PowerShell would give the name and not a list.
+    $people = @(Get-PeopleInside $Settings)
     if (-not $people) { return }
     $seconds = 60
     Invoke-Control $Settings POST 'closing' @{ seconds = $seconds; comesBack = $ComesBack } | Out-Null
