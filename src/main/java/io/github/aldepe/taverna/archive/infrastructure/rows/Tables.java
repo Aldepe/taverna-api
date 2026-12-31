@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -49,11 +50,27 @@ record Tables(Map<String, Table> byName) {
 
         /** The identifiers of something that does not have to exist any more, because no foreign key says so. */
         List<String> loose() {
+            return identifiers().stream()
+                    .filter(it -> !key.contains(it)
+                            && ways.stream().noneMatch(way -> way.columns().contains(it)))
+                    .toList();
+        }
+
+        List<String> identifiers() {
             return columns.stream()
                     .filter(it -> it.type().equals("uuid"))
                     .map(Column::name)
-                    .filter(it -> !key.contains(it)
-                            && ways.stream().noneMatch(way -> way.columns().contains(it)))
+                    .toList();
+        }
+
+        /** What tells a row from another, and what can point to something. */
+        List<String> pointing() {
+            return Stream.of(
+                            key,
+                            ways.stream().flatMap(way -> way.columns().stream()).toList(),
+                            loose())
+                    .flatMap(List::stream)
+                    .distinct()
                     .toList();
         }
 

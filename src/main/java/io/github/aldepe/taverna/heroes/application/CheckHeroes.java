@@ -1,6 +1,9 @@
 package io.github.aldepe.taverna.heroes.application;
 
+import static io.github.aldepe.taverna.archive.CampaignReader.mustFit;
+
 import io.github.aldepe.taverna.archive.CampaignReader;
+import io.github.aldepe.taverna.heroes.domain.HeroProblem;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -19,7 +22,8 @@ public class CheckHeroes implements CampaignReader {
 
     @Override
     public void readAll(CampaignId campaign, AccountId dm) {
-        readHeroes.all(campaign, dm);
+        var party = readHeroes.all(campaign, dm).heroes();
+        mustFit(party.size(), WriteHero.MOST_OF_A_CAMPAIGN, HeroProblem.TOO_MANY_HEROES);
         requests.in(campaign);
     }
 }

@@ -32,8 +32,11 @@ final class ForgedFile {
         }
     }
 
+    /** Without the spaces that the database puts, so that it is easier to find something in them. */
     ForgedFile rows(UnaryOperator<String> change) {
-        return part("rows.json", text(change));
+        return part(
+                "rows.json",
+                content -> change.apply(JSON.readTree(content).toString()).getBytes(StandardCharsets.UTF_8));
     }
 
     ForgedFile about(UnaryOperator<String> change) {

@@ -1,8 +1,8 @@
 package io.github.aldepe.taverna.archive.infrastructure.rows;
 
+import io.github.aldepe.taverna.archive.application.RowSource;
 import io.github.aldepe.taverna.archive.domain.ArchiveProblem;
 import io.github.aldepe.taverna.archive.domain.Parcel;
-import io.github.aldepe.taverna.archive.infrastructure.rows.RowStore.Rows;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import java.sql.SQLException;
@@ -32,13 +32,13 @@ class Modernizer {
         this.mapper = mapper;
     }
 
-    Parcel modernise(Parcel parcel, int schema) {
+    RowSource modernise(RowSource rows, int schema) {
         var corner = "arrival_" + UUID.randomUUID().toString().replace("-", "");
         try {
             migrate(corner, String.valueOf(schema));
-            var campaign = put(parcel, corner);
+            var campaign = put(rows, corner);
             migrate(corner, "latest");
-            return take(campaign, corner);
+            return take(campaign, corner)::forEach;
         } finally {
             JdbcClient.create(database)
                     .sql("drop schema if exists " + corner + " cascade")
@@ -56,18 +56,14 @@ class Modernizer {
                 .migrate();
     }
 
-    private CampaignId put(Parcel parcel, String corner) {
+    private CampaignId put(RowSource source, String corner) {
         return in(corner, client -> {
             var store = new RowStore(client, mapper);
-            var rows = new Rows();
-            parcel.rows()
-                    .forEach((table, some) -> some.stream()
-                            .map(store::read)
-                            .forEach(row -> rows.add(table, store.keyOf(table, row), row)));
+            var rows = store.rowsOf(source);
             store.prune(rows, (way, values) -> Set.of());
             store.insert(rows);
             return rows.of(CampaignRows.CAMPAIGN).stream()
-                    .map(row -> new CampaignId(UUID.fromString(row.get("id").asString())))
+                    .map(row -> new CampaignId(UUID.fromString(row.value("id"))))
                     .findFirst()
                     .orElseThrow(() -> new RefusedException(ArchiveProblem.FILE_NOT_VALID));
         });

@@ -21,7 +21,8 @@ public interface Logbook {
         BROUGHT_BACK,
         DELETED_FOR_GOOD,
         CAMPAIGN_SAVED,
-        CAMPAIGN_BROUGHT
+        CAMPAIGN_BROUGHT,
+        CAMPAIGN_RECOVERED
     }
 
     /**

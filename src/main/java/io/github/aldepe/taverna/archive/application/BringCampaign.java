@@ -65,21 +65,31 @@ public class BringCampaign {
     }
 
     public CampaignId execute(Path file, AccountId who) {
+        return bring(file, who, Happening.CAMPAIGN_BROUGHT, who);
+    }
+
+    /** From an old copy, which somebody else can have asked for. */
+    public CampaignId recover(Path file, AccountId dm, AccountId keeper) {
+        return bring(file, dm, Happening.CAMPAIGN_RECOVERED, keeper);
+    }
+
+    private CampaignId bring(Path file, AccountId dm, Happening what, AccountId asked) {
         try (var opened = open(file)) {
-            var campaign = bring(opened, who, whoComesBack(opened.about(), who));
-            logbook.write(Line.in(campaign, Happening.CAMPAIGN_BROUGHT, who));
+            var campaign = bring(opened, dm, whoComesBack(opened.about(), dm));
+            logbook.write(Line.in(campaign, what, asked));
             return campaign;
         }
     }
 
-    CampaignId bring(Opened opened, AccountId dm, Set<AccountId> players) {
+    private CampaignId bring(Opened opened, AccountId dm, Set<AccountId> players) {
         try {
             var planted =
                     rows.plant(rows.modernised(opened.rows(), opened.about().schema()), dm, players);
             for (var image : planted.images()) {
                 copy(opened, image);
             }
-            planted.images().forEach(image -> images.check(image.now().id()));
+            images.check(
+                    planted.images().stream().map(image -> image.now().id()).toList());
             readers.forEach(module -> module.readAll(planted.campaign(), dm));
             return planted.campaign();
         } catch (RefusedException refusal) {

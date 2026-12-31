@@ -34,5 +34,5 @@ What is written twice ends up being different.
 
 ## What it costs
 
-- A whole campaign is in memory while it moves. That is why there is only one at a time, and why they have a limit: 200,000 rows and 48 MB without the images, which is many years of playing.
+- A whole campaign is in memory while it moves, although only once and as text. That is why there is only one at a time, and why they have a limit: 200,000 rows and 48 MB without the images, which is many years of playing. What is bigger is not saved, because nobody could open it again. The copies of everything have no limit.
 - The drawings of a map do not go through the trash one by one. They would fill it.

@@ -1,6 +1,9 @@
 package io.github.aldepe.taverna.catalogue.application;
 
+import static io.github.aldepe.taverna.archive.CampaignReader.mustFit;
+
 import io.github.aldepe.taverna.archive.CampaignReader;
+import io.github.aldepe.taverna.catalogue.domain.CatalogueProblem;
 import io.github.aldepe.taverna.catalogue.domain.EntryKind;
 import io.github.aldepe.taverna.catalogue.domain.Question;
 import io.github.aldepe.taverna.shared.AccountId;
@@ -29,13 +32,16 @@ public class CheckEntries implements CampaignReader {
             Question.MOST);
 
     private final ReadCatalogue readCatalogue;
+    private final EntryRepositoryPort entries;
 
-    CheckEntries(ReadCatalogue readCatalogue) {
+    CheckEntries(ReadCatalogue readCatalogue, EntryRepositoryPort entries) {
         this.readCatalogue = readCatalogue;
+        this.entries = entries;
     }
 
     @Override
     public void readAll(CampaignId campaign, AccountId dm) {
+        mustFit(entries.countOf(dm), WriteEntries.MOST, CatalogueProblem.TOO_MANY_ENTRIES);
         readCatalogue.look(campaign, dm, ALL_OF_THEIRS);
     }
 }

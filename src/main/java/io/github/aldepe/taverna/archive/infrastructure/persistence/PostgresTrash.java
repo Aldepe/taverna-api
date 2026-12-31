@@ -4,22 +4,30 @@ import io.github.aldepe.taverna.archive.application.TrashRepositoryPort;
 import io.github.aldepe.taverna.archive.domain.Discarded;
 import io.github.aldepe.taverna.archive.domain.Parcel;
 import io.github.aldepe.taverna.archive.domain.Parcel.Link;
+import io.github.aldepe.taverna.archive.infrastructure.ParcelJson;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.Deletable;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
@@ -27,7 +35,7 @@ class PostgresTrash implements TrashRepositoryPort {
 
     private static final String ADD = """
             insert into trash (id, kind, name, campaign_id, owner_id, deleted_by, deleted_at, rows, links)
-            values (:id, :kind, :name, :campaign, :owner, :by, :at, cast(:rows as jsonb), cast(:links as jsonb))
+            values (:id, :kind, :name, :campaign, :owner, :by, :at, :rows, cast(:links as jsonb))
             on conflict (id) do update
                 set name = excluded.name, deleted_by = excluded.deleted_by, deleted_at = excluded.deleted_at,
                     rows = excluded.rows, links = excluded.links
@@ -39,10 +47,12 @@ class PostgresTrash implements TrashRepositoryPort {
 
     private final JdbcClient database;
     private final JsonMapper mapper;
+    private final ParcelJson json;
 
-    PostgresTrash(JdbcClient database, JsonMapper mapper) {
+    PostgresTrash(JdbcClient database, JsonMapper mapper, ParcelJson json) {
         this.database = database;
         this.mapper = mapper;
+        this.json = json;
     }
 
     @Override
@@ -55,21 +65,20 @@ class PostgresTrash implements TrashRepositoryPort {
                 .param("owner", what.owner().map(AccountId::value).orElse(null), Types.OTHER)
                 .param("by", what.by().map(AccountId::value).orElse(null), Types.OTHER)
                 .param("at", what.at().atOffset(ZoneOffset.UTC))
-                .param("rows", rowsAsJson(parcel))
+                .param("rows", squeezed(parcel))
                 .param("links", mapper.writeValueAsString(parcel.links()))
                 .update();
     }
 
-    /** They are already JSON, so it is only a matter of putting them together. */
-    private String rowsAsJson(Parcel parcel) {
-        var all = new StringBuilder("{");
-        parcel.rows()
-                .forEach((table, rows) -> all.append(all.length() > 1 ? "," : "")
-                        .append(mapper.writeValueAsString(table))
-                        .append(":[")
-                        .append(String.join(",", rows))
-                        .append(']'));
-        return all.append('}').toString();
+    /** A whole campaign can be here, and it is mostly the same words again and again. */
+    private byte[] squeezed(Parcel parcel) {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new BufferedOutputStream(new GZIPOutputStream(bytes))) {
+            json.write(parcel, out);
+        } catch (IOException impossible) {
+            throw new UncheckedIOException(impossible);
+        }
+        return bytes.toByteArray();
     }
 
     @Override
@@ -82,20 +91,24 @@ class PostgresTrash implements TrashRepositoryPort {
 
     @Override
     public Parcel parcelOf(UUID id) {
-        return database.sql("select rows::text as rows, links::text as links from trash where id = :id")
+        return database.sql("select rows, links::text as links from trash where id = :id")
                 .param("id", id)
-                .query((row, number) -> toParcel(row.getString("rows"), row.getString("links")))
+                .query((row, number) -> toParcel(row.getBytes("rows"), row.getString("links")))
                 .single();
     }
 
-    private Parcel toParcel(String rows, String links) {
-        var tables = new LinkedHashMap<String, List<String>>();
-        mapper.readTree(rows)
-                .properties()
-                .forEach(table -> tables.put(
-                        table.getKey(),
-                        table.getValue().valueStream().map(JsonNode::toString).toList()));
-        return new Parcel(tables, List.of(mapper.readValue(links, Link[].class)));
+    private Parcel toParcel(byte[] rows, String links) {
+        try (var in = new GZIPInputStream(new ByteArrayInputStream(rows))) {
+            var tables = new LinkedHashMap<String, List<String>>();
+            json.read(
+                    in,
+                    Integer.MAX_VALUE,
+                    (table, row) -> tables.computeIfAbsent(table, name -> new ArrayList<>())
+                            .add(row));
+            return new Parcel(tables, List.of(mapper.readValue(links, Link[].class)));
+        } catch (IOException impossible) {
+            throw new UncheckedIOException(impossible);
+        }
     }
 
     @Override

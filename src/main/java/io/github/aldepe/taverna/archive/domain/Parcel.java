@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -44,8 +45,9 @@ public record Parcel(Map<String, List<String>> rows, List<Link> links) {
         return rows.values().stream().mapToInt(List::size).sum();
     }
 
-    public Stream<String> all() {
-        return rows.values().stream().flatMap(List::stream);
+    /** One by one, with the table where it goes. */
+    public void forEach(BiConsumer<String, String> what) {
+        rows.forEach((table, some) -> some.forEach(row -> what.accept(table, row)));
     }
 
     /** With the rows of another one behind the ones that it has. */

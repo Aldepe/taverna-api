@@ -1,6 +1,9 @@
 package io.github.aldepe.taverna.atlas.application;
 
+import static io.github.aldepe.taverna.archive.CampaignReader.mustFit;
+
 import io.github.aldepe.taverna.archive.CampaignReader;
+import io.github.aldepe.taverna.atlas.domain.AtlasProblem;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -19,7 +22,12 @@ public class CheckAtlas implements CampaignReader {
 
     @Override
     public void readAll(CampaignId campaign, AccountId dm) {
-        readAtlas.execute(campaign, dm);
+        var maps = readAtlas.execute(campaign, dm);
+        mustFit(maps.size(), AddWorldMap.MAX_MAPS, AtlasProblem.TOO_MANY_WORLD_MAPS);
+        maps.forEach(map -> {
+            mustFit(map.pins().size(), PlacePins.MAX_PINS, AtlasProblem.TOO_MANY_PINS);
+            mustFit(map.routes().size(), DrawRoutes.MAX_ROUTES, AtlasProblem.TOO_MANY_ROUTES);
+        });
         atlas.banner(campaign);
     }
 }

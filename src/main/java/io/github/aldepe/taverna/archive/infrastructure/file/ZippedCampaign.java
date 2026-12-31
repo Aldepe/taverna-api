@@ -1,16 +1,19 @@
 package io.github.aldepe.taverna.archive.infrastructure.file;
 
 import io.github.aldepe.taverna.archive.application.CampaignFilePort;
+import io.github.aldepe.taverna.archive.application.RowSource;
 import io.github.aldepe.taverna.archive.domain.ArchiveProblem;
 import io.github.aldepe.taverna.archive.domain.Parcel;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign.Contents;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign.Person;
+import io.github.aldepe.taverna.archive.infrastructure.ParcelJson;
 import io.github.aldepe.taverna.images.ImageFiles;
 import io.github.aldepe.taverna.images.ImageFiles.Stored;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,11 +25,11 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.DigestInputStream;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,8 +40,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.JsonToken;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -54,7 +55,9 @@ class ZippedCampaign implements CampaignFilePort {
     private static final String ROWS = "rows.json";
     private static final String IMAGES = "images/";
 
-    /** More than anybody could write in years, and a limit for whoever wants to fill the memory. */
+    /** More than anybody could play in years, and a limit for whoever wants to fill the memory. */
+    private static final int MOST_ROWS = 200_000;
+
     private static final int MOST_ROWS_BYTES = 48 * 1024 * 1024;
 
     private static final int MOST_ABOUT_BYTES = 8 * 1024 * 1024;
@@ -105,18 +108,24 @@ class ZippedCampaign implements CampaignFilePort {
     record ContentsRow(int pages, int maps, int images, int characters, int ties, int notes) {}
 
     private final JsonMapper mapper;
+    private final ParcelJson json;
     private final Seal seal;
 
-    ZippedCampaign(JsonMapper mapper, Seal seal) {
+    ZippedCampaign(JsonMapper mapper, ParcelJson json, Seal seal) {
         this.mapper = mapper;
+        this.json = json;
         this.seal = seal;
     }
 
     @Override
     public void write(Path file, SavedCampaign campaign, Parcel rows, List<Stored> images, ImageFiles from) {
+        // Nobody could open it again.
+        if (rows.size() > MOST_ROWS) {
+            throw new RefusedException(ArchiveProblem.FILE_TOO_BIG);
+        }
         var digests = new LinkedHashMap<String, String>();
-        try (var zip = new ZipOutputStream(Files.newOutputStream(file))) {
-            digests.put(ROWS, add(zip, ROWS, out -> writeRows(rows, out)));
+        try (var zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(file)))) {
+            digests.put(ROWS, add(zip, ROWS, out -> json.write(rows, Counted.to(out, MOST_ROWS_BYTES))));
             // The images are already as small as they can be.
             zip.setLevel(Deflater.NO_COMPRESSION);
             for (var image : images) {
@@ -162,24 +171,6 @@ class ZippedCampaign implements CampaignFilePort {
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("Every Java has SHA-256", impossible);
         }
-    }
-
-    /** They are already JSON, so it is only a matter of putting them one behind another. */
-    private void writeRows(Parcel rows, OutputStream out) throws IOException {
-        var first = true;
-        out.write('{');
-        for (var table : rows.rows().entrySet()) {
-            out.write(((first ? "" : ",\n") + mapper.writeValueAsString(table.getKey()) + ":[")
-                    .getBytes(StandardCharsets.UTF_8));
-            first = false;
-            var separator = "\n";
-            for (var row : table.getValue()) {
-                out.write((separator + row).getBytes(StandardCharsets.UTF_8));
-                separator = ",\n";
-            }
-            out.write(']');
-        }
-        out.write('}');
     }
 
     private static About aboutOf(SavedCampaign campaign, Map<String, String> digests) {
@@ -251,19 +242,18 @@ class ZippedCampaign implements CampaignFilePort {
         }
     }
 
-    /** What a file says about its own size can be a lie, so it is counted. */
     private static byte[] read(ZipFile zip, String name, int most) throws IOException {
+        try (var in = stream(zip, name, most)) {
+            return in.readAllBytes();
+        }
+    }
+
+    private static InputStream stream(ZipFile zip, String name, int most) throws IOException {
         var entry = zip.getEntry(name);
         if (entry == null) {
             throw new RefusedException(ArchiveProblem.FILE_NOT_VALID);
         }
-        try (var in = zip.getInputStream(entry)) {
-            var content = in.readNBytes(most + 1);
-            if (content.length > most) {
-                throw new RefusedException(ArchiveProblem.FILE_TOO_BIG);
-            }
-            return content;
-        }
+        return Counted.from(zip.getInputStream(entry), most);
     }
 
     private final class OpenedZip implements Opened {
@@ -285,24 +275,22 @@ class ZippedCampaign implements CampaignFilePort {
             return campaign;
         }
 
+        /** Whether they are the ones that the file says is only known after the last one. */
         @Override
-        public Parcel rows() {
-            var tables = new LinkedHashMap<String, List<String>>();
-            try (var parser = mapper.createParser(content(ROWS, MOST_ROWS_BYTES))) {
-                expect(parser.nextToken() == JsonToken.START_OBJECT);
-                while (parser.nextToken() == JsonToken.PROPERTY_NAME) {
-                    var table = parser.currentName();
-                    var rows = new ArrayList<String>();
-                    expect(parser.nextToken() == JsonToken.START_ARRAY);
-                    while (parser.nextToken() == JsonToken.START_OBJECT) {
-                        rows.add(parser.readValueAsTree().toString());
-                    }
-                    expect(parser.currentToken() == JsonToken.END_ARRAY && tables.put(table, rows) == null);
+        public RowSource rows() {
+            return what -> {
+                try (var in = new DigestInputStream(stream(zip, ROWS, MOST_ROWS_BYTES), sha256())) {
+                    json.read(in, MOST_ROWS, what);
+                    in.transferTo(OutputStream.nullOutputStream());
+                    expect(looksLike(ROWS, in.getMessageDigest()));
+                } catch (IOException nonsense) {
+                    throw new RefusedException(ArchiveProblem.FILE_NOT_VALID, nonsense);
                 }
-            } catch (JacksonException | IOException nonsense) {
-                throw new RefusedException(ArchiveProblem.FILE_NOT_VALID, nonsense);
-            }
-            return new Parcel(tables, List.of());
+            };
+        }
+
+        private boolean looksLike(String name, MessageDigest content) {
+            return HexFormat.of().formatHex(content.digest()).equals(digests.get(name));
         }
 
         private static void expect(boolean what) {
@@ -319,8 +307,9 @@ class ZippedCampaign implements CampaignFilePort {
         /** Only if it is what the file says that it is. */
         private byte[] content(String name, int most) throws IOException {
             var content = read(zip, name, most);
-            var digest = HexFormat.of().formatHex(sha256().digest(content));
-            expect(digest.equals(digests.get(name)));
+            var digest = sha256();
+            digest.update(content);
+            expect(looksLike(name, digest));
             return content;
         }
 

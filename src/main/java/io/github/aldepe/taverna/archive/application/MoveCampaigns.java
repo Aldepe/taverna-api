@@ -77,7 +77,7 @@ public class MoveCampaigns implements OldCampaigns {
 
     public Ready take(AccountId who, UUID id) {
         var file = find(who, id);
-        var saved = bringCampaign.look(file.path(), who).campaign();
+        var saved = alone(() -> bringCampaign.look(file.path(), who)).campaign();
         return new Ready(id, saved, file.path(), file.bytes());
     }
 
@@ -85,7 +85,7 @@ public class MoveCampaigns implements OldCampaigns {
         var id = UUID.randomUUID();
         room.receive(who, id, content);
         try {
-            return new Arrived(id, bringCampaign.look(find(who, id).path(), who));
+            return new Arrived(id, alone(() -> bringCampaign.look(find(who, id).path(), who)));
         } catch (RefusedException notGood) {
             room.forget(who, id);
             throw notGood;
@@ -112,7 +112,7 @@ public class MoveCampaigns implements OldCampaigns {
                         path -> saveCampaign.from(others.in(database), images.in(pictures), campaign, taverna, path));
                 var before = saved.dm().account();
                 var dm = accounts.namesOf(Set.of(before)).isEmpty() ? keeper : before;
-                return new Brought(bringCampaign.execute(find(keeper, id).path(), dm), saved.name(), dm);
+                return new Brought(bringCampaign.recover(find(keeper, id).path(), dm, keeper), saved.name(), dm);
             } finally {
                 room.forget(keeper, id);
             }

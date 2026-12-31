@@ -29,9 +29,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
@@ -300,6 +303,15 @@ class MovedCampaignTest {
                         change(file ->
                                 file.rows(it -> it.replaceAll("\"build\":\\{", "\"build\":{\"classes\":7,\"was\":")))),
                 Arguments.of(
+                        "with more walls than anybody could build",
+                        change(file -> file.rows(MovedCampaignTest::fullOfWalls))),
+                Arguments.of(
+                        "with an identifier written in another way",
+                        change(file -> file.rows(it -> Pattern.compile("(\"map_id\":\")([^\"]+)")
+                                .matcher(it)
+                                .replaceFirst(id -> id.group(1) + id.group(2).toUpperCase(Locale.ROOT))))),
+                Arguments.of("with a page inside of itself", change(file -> file.rows(MovedCampaignTest::goRound))),
+                Arguments.of(
                         "with a page instead of an image",
                         change(file -> file.images(
                                 it -> "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8)))),
@@ -307,6 +319,36 @@ class MovedCampaignTest {
                 Arguments.of(
                         "with something changed by somebody careless",
                         change(file -> file.carelessly().rows(it -> it.replace("Trasgo", "Ogro")))));
+    }
+
+    /** Each one is one more thing to look around in every move. */
+    private static String fullOfWalls(String rows) {
+        var wall = Pattern.compile("\"wall\":\\[\\s*(\\{[^{}]*})").matcher(rows);
+        assertThat(wall.find()).isTrue();
+        var one = wall.group(1);
+        var many = Stream.generate(() -> one.replaceFirst("\"id\":\"[^\"]+\"", "\"id\":\"" + UUID.randomUUID() + "\""))
+                .limit(2001)
+                .collect(Collectors.joining(","));
+        return rows.replace(one, many);
+    }
+
+    /** The cave is in the lighthouse, and now the lighthouse is in the cave. */
+    private static String goRound(String rows) {
+        var cave = Pattern.compile("\\{[^{}]*\"title\":\"La cueva de la marea\"[^{}]*}")
+                .matcher(rows);
+        assertThat(cave.find()).isTrue();
+        var caveId = textIn(cave.group(), "id");
+        var lighthouse = textIn(cave.group(), "parent_id");
+        return Pattern.compile("\\{[^{}]*\"id\":\"" + lighthouse + "\"[^{}]*}")
+                .matcher(rows)
+                .replaceFirst(row -> Matcher.quoteReplacement(
+                        row.group().replaceFirst("\"parent_id\":null", "\"parent_id\":\"" + caveId + "\"")));
+    }
+
+    private static String textIn(String row, String column) {
+        var value = Pattern.compile("\"" + column + "\":\"([^\"]+)\"").matcher(row);
+        assertThat(value.find()).isTrue();
+        return value.group(1);
     }
 
     @FunctionalInterface
@@ -321,6 +363,10 @@ class MovedCampaignTest {
     @ParameterizedTest(name = "a file {0}")
     @MethodSource("nonsense")
     void nothingStaysOfAFileThatIsNotGood(String what, Change change) throws Exception {
+        nothingStaysOf(change, "FILE_NOT_VALID");
+    }
+
+    private void nothingStaysOf(Change change, String reason) throws Exception {
         var file = change.of(new ForgedFile(save(whole))).bytes();
         var campaignsBefore = count("campaign");
         var imagesBefore = count("image");
@@ -332,10 +378,52 @@ class MovedCampaignTest {
         }
 
         answer.andExpect(status().is4xxClientError())
-                .andExpect(jsonPath("$.reason").value("FILE_NOT_VALID"));
+                .andExpect(jsonPath("$.reason").value(reason));
         assertThat(count("campaign")).isEqualTo(campaignsBefore);
         assertThat(count("image")).isEqualTo(imagesBefore);
         assertThat(files(".")).isEqualTo(foldersBefore);
+    }
+
+    static Stream<Arguments> tooMuch() {
+        return Stream.of(
+                Arguments.of(
+                        "with a million things",
+                        change(file -> file.rows(it -> "{\"wall\":" + things(1_000_000) + "}"))),
+                Arguments.of(
+                        "with a thing that does not end",
+                        change(file -> file.rows(it -> "{\"wall\":[{\"id\":" + things(1_000_000) + "}]}"))),
+                Arguments.of(
+                        "with a lot of nothing", change(file -> file.rows(it -> it + " ".repeat(49 * 1024 * 1024)))));
+    }
+
+    /** They are very few bytes in a file, and a lot in the memory. */
+    private static String things(int howMany) {
+        return "[" + "{},".repeat(howMany) + "{}]";
+    }
+
+    @ParameterizedTest(name = "a file {0}")
+    @MethodSource("tooMuch")
+    void nobodyFillsTheMemoryWithAFile(String what, Change change) throws Exception {
+        nothingStaysOf(change, "FILE_TOO_BIG");
+    }
+
+    /** It would be a file that cannot come back, and whoever has it would not know until they needed it. */
+    @Test
+    void whatCouldNotComeBackIsNotSaved() throws Exception {
+        database.sql("""
+                        insert into wall (id, map_id, from_x, from_y, to_x, to_y, kind, open)
+                        select gen_random_uuid(), :map, i, 0, i, 9, 'WALL', false from generate_series(1, 200000) i
+                        """).param("map", whole.the("map")).update();
+        try {
+            whole.dm()
+                    .post(whole.address() + "/files", Map.of())
+                    .andExpect(status().is4xxClientError())
+                    .andExpect(jsonPath("$.reason").value("FILE_TOO_BIG"));
+        } finally {
+            database.sql("delete from wall where map_id = :map")
+                    .param("map", whole.the("map"))
+                    .update();
+        }
     }
 
     private int count(String table) {

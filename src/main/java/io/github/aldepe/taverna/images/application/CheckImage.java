@@ -1,5 +1,7 @@
 package io.github.aldepe.taverna.images.application;
 
+import static java.util.stream.Collectors.toSet;
+
 import io.github.aldepe.taverna.images.application.ImageFilesPort.Version;
 import io.github.aldepe.taverna.images.domain.Image;
 import io.github.aldepe.taverna.images.domain.ImageKind;
@@ -10,10 +12,11 @@ import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Collection;
 
 /**
- * An image that has not come through the usual door, because it was in a file with a whole campaign. It has to be as
- * checked as the ones that somebody uploads.
+ * Some images that have not come through the usual door, because they were in a file with a whole campaign. They have to be
+ * as checked as the ones that somebody uploads.
  */
 @UseCase
 public class CheckImage {
@@ -26,8 +29,19 @@ public class CheckImage {
         this.files = files;
     }
 
-    public void execute(ImageId id) {
-        var image = images.find(id).orElseThrow(CheckImage::notAnImage);
+    public void execute(Collection<ImageId> ids) {
+        var all = ids.stream()
+                .map(id -> images.find(id).orElseThrow(CheckImage::notAnImage))
+                .toList();
+        for (var shelf : all.stream().map(Image::shelf).collect(toSet())) {
+            if (images.count(shelf) > NewImages.MAX_IMAGES) {
+                throw new RefusedException(ImageProblem.TOO_MANY_IMAGES);
+            }
+        }
+        all.forEach(this::check);
+    }
+
+    private void check(Image image) {
         if (!Image.checked(image.kind(), read(image, Version.WHOLE)).equals(image.file())) {
             throw notAnImage();
         }

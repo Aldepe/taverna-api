@@ -30,7 +30,7 @@ public record SavedCampaign(
     public static final String EXTENSION = ".taverna";
 
     private static final int LONGEST_NAME = 80;
-    private static final Pattern NOT_FOR_A_FILE = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}\\s.]+");
+    private static final Pattern NOT_FOR_A_FILE = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}\\p{Cf}\\s.]+");
 
     public record Person(AccountId account, String name, boolean dm) {}
 
@@ -53,6 +53,6 @@ public record SavedCampaign(
     public String fileName() {
         var clean = NOT_FOR_A_FILE.matcher(name).replaceAll(" ").strip();
         var day = LocalDate.ofInstant(savedAt, ZoneId.systemDefault());
-        return clean.substring(0, Math.min(LONGEST_NAME, clean.length())).strip() + " " + day + EXTENSION;
+        return (clean.substring(0, Math.min(LONGEST_NAME, clean.length())).strip() + " " + day).strip() + EXTENSION;
     }
 }

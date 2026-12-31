@@ -5,6 +5,7 @@ import io.github.aldepe.taverna.images.ImageFiles.Stored;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.ImageId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,8 +21,13 @@ final class StoredImages {
     private StoredImages() {}
 
     static List<Stored> in(Parcel parcel, JsonMapper mapper) {
-        return parcel.of(TABLE).stream()
-                .map(mapper::readTree)
+        return in(parcel.of(TABLE), mapper);
+    }
+
+    /** @param rows the ones of the table of the images, each one as a JSON object */
+    static List<Stored> in(Collection<?> rows, JsonMapper mapper) {
+        return rows.stream()
+                .map(row -> mapper.readTree(row.toString()))
                 .map(StoredImages::toStored)
                 .toList();
     }

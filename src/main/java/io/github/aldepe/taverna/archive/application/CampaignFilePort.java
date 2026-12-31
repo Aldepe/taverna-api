@@ -22,7 +22,7 @@ public interface CampaignFilePort {
 
         SavedCampaign about();
 
-        Parcel rows();
+        RowSource rows();
 
         InputStream image(Stored image, String part) throws IOException;
 

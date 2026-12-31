@@ -34,8 +34,8 @@ public interface ImageFiles {
     /** If the transaction does not end well, the file goes away. */
     void write(Stored image, String part, InputStream content) throws IOException;
 
-    /** Refuses when any of its files is not an image, or is not the one that the database says. */
-    void check(ImageId image);
+    /** Refuses when there are too many, or when any of their files is not an image or is not the one that the database says. */
+    void check(Collection<ImageId> images);
 
     /** The rows of these ones are deleted in this transaction, and their files have to stay. */
     void spare(Collection<ImageId> images);

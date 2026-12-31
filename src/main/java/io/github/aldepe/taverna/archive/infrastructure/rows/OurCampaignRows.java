@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.archive.infrastructure.rows;
 
 import io.github.aldepe.taverna.archive.application.CampaignRowsPort;
+import io.github.aldepe.taverna.archive.application.RowSource;
 import io.github.aldepe.taverna.archive.domain.Parcel;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign.Contents;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign.Person;
@@ -54,9 +55,9 @@ class OurCampaignRows implements CampaignRowsPort {
     }
 
     @Override
-    public Planted plant(Parcel parcel, AccountId dm, Set<AccountId> players) {
+    public Planted plant(RowSource rows, AccountId dm, Set<AccountId> players) {
         entities.flush();
-        return rows().plant(parcel, dm, players);
+        return rows().plant(rows, dm, players);
     }
 
     @Override
@@ -85,7 +86,7 @@ class OurCampaignRows implements CampaignRowsPort {
     }
 
     @Override
-    public Parcel modernised(Parcel parcel, int schema) {
-        return rows().modernised(parcel, schema);
+    public RowSource modernised(RowSource rows, int schema) {
+        return rows().modernised(rows, schema);
     }
 }

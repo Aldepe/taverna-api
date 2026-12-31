@@ -114,8 +114,8 @@ final class DiskImageFiles implements ImageFilesPort, ImageFiles {
     }
 
     @Override
-    public void check(ImageId image) {
-        checkImage.getObject().execute(image);
+    public void check(Collection<ImageId> images) {
+        checkImage.getObject().execute(images);
     }
 
     @Override

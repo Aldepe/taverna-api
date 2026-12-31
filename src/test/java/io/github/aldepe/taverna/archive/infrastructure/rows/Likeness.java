@@ -23,9 +23,9 @@ final class Likeness {
         var names = new HashMap<String, String>();
         for (var table : rows.tables()) {
             for (var row : rows.of(table)) {
-                if (row.has("id")) {
+                if (!row.value("id").isEmpty()) {
                     names.put(
-                            row.get("id").asString(),
+                            row.value("id"),
                             table
                                     + IDENTIFIER
                                             .matcher(row.toString())

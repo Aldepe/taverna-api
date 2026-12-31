@@ -20,9 +20,7 @@ import java.util.function.Supplier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 /** What goes away with something is what the database deletes with it, and that is known by its foreign keys. */
 @Component
@@ -50,7 +48,7 @@ class TrashRows implements TrashRowsPort {
         this.mapper = mapper;
     }
 
-    private record Pointer(Way way, List<String> key, ObjectNode row) {}
+    private record Pointer(Way way, List<String> key, Row row) {}
 
     private static String tableOf(Deletable kind) {
         return switch (kind) {
@@ -88,7 +86,7 @@ class TrashRows implements TrashRowsPort {
             for (var way : store.tables().table(table).ways()) {
                 if (MAY_GO_TOO.contains(way.to())) {
                     var used = rows.of(table).stream()
-                            .map(row -> RowStore.valueOf(row, way.columns()))
+                            .map(row -> row.values(way.columns()))
                             .filter(value -> !value.isEmpty() && !rows.has(way.to(), value))
                             .map(List::getFirst)
                             .distinct()
@@ -132,7 +130,7 @@ class TrashRows implements TrashRowsPort {
         var links = new ArrayList<Link>();
         for (var pointer : pointers) {
             var way = pointer.way();
-            var target = RowStore.valueOf(pointer.row(), way.columns());
+            var target = pointer.row().values(way.columns());
             if (!stays.has(way.to(), target)) {
                 var column = way.columns().getLast();
                 store.find(way.from(), store.tables().table(way.from()).key(), List.of(pointer.key()))
@@ -140,31 +138,25 @@ class TrashRows implements TrashRowsPort {
                                 way.from(),
                                 keyAsJson(store, way.from(), now),
                                 column,
-                                pointer.row().get(column).asString(),
-                                textOf(now.get(column)))));
+                                pointer.row().value(column),
+                                now.value(column).isEmpty() ? null : now.value(column))));
             }
         }
         return new Parcel(gone, links);
     }
 
-    private String keyAsJson(RowStore store, String table, ObjectNode row) {
+    private String keyAsJson(RowStore store, String table, Row row) {
+        var open = store.open(row.toString());
         var key = mapper.createObjectNode();
-        store.tables().table(table).key().forEach(column -> key.set(column, row.get(column)));
+        store.tables().table(table).key().forEach(column -> key.set(column, open.get(column)));
         return key.toString();
-    }
-
-    private static String textOf(JsonNode value) {
-        return value == null || value.isNull() ? null : value.asString();
     }
 
     @Override
     public void putBack(Deletable kind, UUID id, Parcel parcel) {
         entities.flush();
         var store = new RowStore(database, mapper);
-        var rows = new Rows();
-        parcel.rows()
-                .forEach((table, some) ->
-                        some.stream().map(store::read).forEach(row -> rows.add(table, store.keyOf(table, row), row)));
+        var rows = store.rowsOf(parcel::forEach);
         store.prune(rows, (way, values) -> store.existing(way.to(), way.toColumns(), values));
         if (!rows.has(tableOf(kind), List.of(id.toString()))) {
             throw new RefusedException(ArchiveProblem.NOWHERE_TO_GO_BACK);

@@ -11,7 +11,8 @@ create table trash (
     owner_id    uuid references account (id) on delete cascade,
     deleted_by  uuid references account (id) on delete set null,
     deleted_at  timestamptz not null,
-    rows        jsonb not null,
+    -- A JSON of what there was in each table, compressed because it can be a whole campaign.
+    rows        bytea not null,
     links       jsonb not null,
     check ((campaign_id is null) = (owner_id is not null))
 );

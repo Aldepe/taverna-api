@@ -1,6 +1,7 @@
 package io.github.aldepe.taverna.archive.infrastructure.rows;
 
 import io.github.aldepe.taverna.archive.application.CampaignRowsPort;
+import io.github.aldepe.taverna.archive.application.RowSource;
 import io.github.aldepe.taverna.archive.domain.ArchiveProblem;
 import io.github.aldepe.taverna.archive.domain.Parcel;
 import io.github.aldepe.taverna.archive.domain.SavedCampaign.Contents;
@@ -11,7 +12,6 @@ import io.github.aldepe.taverna.images.ImageFiles.Stored;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
 import io.github.aldepe.taverna.shared.RefusedException;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,7 +26,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -52,8 +51,6 @@ final class CampaignRows implements CampaignRowsPort {
     /** What says where an entry comes from, when somebody has published it. */
     private static final List<String> OF_THE_PUBLISHED = List.of(
             "source", "original_id", "covers", "ruleset", "edition", "language", "licence", "page", "synced_at");
-
-    private static final int MOST_ROWS = 200_000;
 
     private final JdbcClient database;
     private final JsonMapper mapper;
@@ -93,7 +90,7 @@ final class CampaignRows implements CampaignRowsPort {
         while (true) {
             var mentioned = rows.tables().stream()
                     .flatMap(table -> rows.of(table).stream())
-                    .flatMap(row -> IDENTIFIER.matcher(row.toString()).results().map(MatchResult::group))
+                    .flatMap(CampaignRows::othersIn)
                     .filter(asked::add)
                     .map(List::of)
                     .toList();
@@ -103,6 +100,15 @@ final class CampaignRows implements CampaignRowsPort {
             }
             found.forEach(row -> rows.add(ENTRY, store.keyOf(ENTRY, row), row));
         }
+    }
+
+    private static Stream<String> othersIn(Row row) {
+        var own = row.value("id");
+        return IDENTIFIER
+                .matcher(row.toString())
+                .results()
+                .map(MatchResult::group)
+                .filter(id -> !id.equals(own));
     }
 
     /** The face of a monster is of its DM and not of the campaign, but its tokens have it. */
@@ -116,7 +122,7 @@ final class CampaignRows implements CampaignRowsPort {
         return rows.tables().stream()
                 .flatMap(table -> store.tables().table(table).ways().stream()
                         .filter(way -> way.to().equals(target))
-                        .flatMap(way -> rows.of(table).stream().map(row -> RowStore.valueOf(row, way.columns()))))
+                        .flatMap(way -> rows.of(table).stream().map(row -> row.values(way.columns()))))
                 .filter(value -> !value.isEmpty() && !rows.has(target, value))
                 .collect(Collectors.toSet());
     }
@@ -124,11 +130,13 @@ final class CampaignRows implements CampaignRowsPort {
     /** The rows need somebody to be of, but nobody has to know their addresses, and much less their passwords. */
     private void nameTheAccounts(Rows rows) {
         for (var account : store.find(ACCOUNT, List.of("id"), List.copyOf(pointedAt(rows, ACCOUNT)))) {
-            var id = account.get("id").asString();
-            account.put("email", id + "@taverna.invalid");
-            account.put("password_hash", "-");
-            account.put("keeper", false);
-            rows.add(ACCOUNT, List.of(id), account);
+            var nobody = store.with(
+                    ACCOUNT,
+                    account,
+                    open -> open.put("email", account.value("id") + "@taverna.invalid")
+                            .put("password_hash", "-")
+                            .put("keeper", false));
+            rows.add(ACCOUNT, store.keyOf(ACCOUNT, nobody), nobody);
         }
     }
 
@@ -136,7 +144,7 @@ final class CampaignRows implements CampaignRowsPort {
         var all = new LinkedHashMap<String, List<String>>();
         rows.tables()
                 .forEach(table -> all.put(
-                        table, rows.of(table).stream().map(JsonNode::toString).toList()));
+                        table, rows.of(table).stream().map(Row::toString).toList()));
         return new Parcel(all, List.of());
     }
 
@@ -149,22 +157,26 @@ final class CampaignRows implements CampaignRowsPort {
         if (parcel.count(table) != 1) {
             throw new RefusedException(ArchiveProblem.FILE_NOT_VALID);
         }
-        return store.read(parcel.of(table).getFirst());
+        return store.open(parcel.of(table).getFirst());
     }
 
     @Override
     public List<Person> peopleIn(Parcel parcel) {
         var names = parcel.of(ACCOUNT).stream()
-                .map(store::read)
+                .map(store::open)
                 .collect(Collectors.toMap(
                         row -> row.get("id").asString(), row -> row.get("name").asString()));
         return parcel.of(MEMBER).stream()
-                .map(store::read)
+                .map(store::open)
                 .sorted(Comparator.comparing((ObjectNode row) -> !isDm(row))
                         .thenComparing(row -> row.get("joined_at").asString()))
                 .map(row -> new Person(
                         accountIn(row), names.get(row.get("account_id").asString()), isDm(row)))
                 .toList();
+    }
+
+    private boolean isDm(Row member) {
+        return isDm(store.open(member.toString()));
     }
 
     private static boolean isDm(ObjectNode member) {
@@ -178,7 +190,7 @@ final class CampaignRows implements CampaignRowsPort {
     @Override
     public Contents contentsOf(Parcel parcel) {
         var characters = parcel.of("creature").stream()
-                .map(store::read)
+                .map(store::open)
                 .filter(row -> !row.get("owner_id").isNull()
                         || !row.get("bond").asString().equals("NONE"))
                 .count();
@@ -197,16 +209,14 @@ final class CampaignRows implements CampaignRowsPort {
     }
 
     @Override
-    public Parcel modernised(Parcel parcel, int schema) {
-        return schema == schema() ? parcel : modernizer.modernise(parcel, schema);
+    public RowSource modernised(RowSource rows, int schema) {
+        return schema == schema() ? rows : modernizer.modernise(rows, schema);
     }
 
     @Override
-    public Planted plant(Parcel parcel, AccountId dm, Set<AccountId> players) {
-        if (parcel.size() > MOST_ROWS) {
-            throw new RefusedException(ArchiveProblem.FILE_TOO_BIG);
-        }
-        var before = rowsOf(parcel);
+    public Planted plant(RowSource rows, AccountId dm, Set<AccountId> players) {
+        var before = rowsOf(rows);
+        var images = StoredImages.in(before.of(IMAGE), mapper);
         var here = whatIsHere(before, dm);
         var ids = newIdentifiers(before, here, dm);
         var now = renamed(before, here, ids);
@@ -219,27 +229,34 @@ final class CampaignRows implements CampaignRowsPort {
         } catch (DataAccessException nonsense) {
             throw new RefusedException(ArchiveProblem.FILE_NOT_VALID, nonsense);
         }
-        var campaign = now.of(CAMPAIGN).iterator().next().get("id").asString();
-        return new Planted(new CampaignId(UUID.fromString(campaign)), moved(parcel, now, ids));
+        var campaign = now.of(CAMPAIGN).iterator().next().value("id");
+        return new Planted(new CampaignId(UUID.fromString(campaign)), moved(images, now, ids));
     }
 
     /**
      * Only the tables of a campaign. A file can say whatever it wants, and with another one somebody could write a session
      * for themselves.
      */
-    private Rows rowsOf(Parcel parcel) {
+    private Rows rowsOf(RowSource source) {
         var ofACampaign = store.tables().under(CAMPAIGN);
-        var rows = new Rows();
-        parcel.rows().forEach((table, some) -> {
+        var rows = store.rowsOf(what -> source.forEach((table, row) -> {
             if (!ofACampaign.contains(table) && !BROUGHT_ALONG.contains(table) || LEFT_BEHIND.contains(table)) {
                 throw new RefusedException(ArchiveProblem.FILE_NOT_VALID);
             }
-            some.stream().map(store::read).forEach(row -> rows.add(table, store.keyOf(table, row), row));
-        });
-        if (rows.of(CAMPAIGN).size() != 1) {
+            what.accept(table, row);
+        }));
+        if (rows.of(CAMPAIGN).size() != 1 || rows.tables().stream().anyMatch(table -> hasOddIdentifiers(rows, table))) {
             throw new RefusedException(ArchiveProblem.FILE_NOT_VALID);
         }
         return rows;
+    }
+
+    /** The database understands more ways of writing one, and then nobody would see that it has to change. */
+    private boolean hasOddIdentifiers(Rows rows, String table) {
+        var identifiers = store.tables().table(table).identifiers();
+        return rows.of(table).stream()
+                .flatMap(row -> identifiers.stream().map(row::value))
+                .anyMatch(id -> !id.isEmpty() && !IDENTIFIER.matcher(id).matches());
     }
 
     /**
@@ -254,20 +271,20 @@ final class CampaignRows implements CampaignRowsPort {
 
     private Set<List<String>> known(Set<List<String>> entries, AccountId dm) {
         return store.find(ENTRY, List.of("id"), List.copyOf(entries)).stream()
-                .filter(row -> row.get("owner_id").isNull() || isOf(dm, row.get("owner_id")))
-                .map(row -> List.of(row.get("id").asString()))
+                .filter(row -> row.value("owner_id").isEmpty() || isOf(dm, row.value("owner_id")))
+                .map(row -> List.of(row.value("id")))
                 .collect(Collectors.toSet());
     }
 
     private Set<List<String>> picturesOf(AccountId dm, Set<List<String>> images) {
         return store.find(IMAGE, List.of("id"), List.copyOf(images)).stream()
-                .filter(row -> isOf(dm, row.get("account_id")))
-                .map(row -> List.of(row.get("id").asString()))
+                .filter(row -> isOf(dm, row.value("account_id")))
+                .map(row -> List.of(row.value("id")))
                 .collect(Collectors.toSet());
     }
 
-    private static boolean isOf(AccountId dm, JsonNode account) {
-        return textOf(account).equals(dm.toString());
+    private static boolean isOf(AccountId dm, String account) {
+        return account.equals(dm.toString());
     }
 
     /** Nothing in the new campaign is called as before, so it has nothing to do with the one that it came from. */
@@ -276,7 +293,7 @@ final class CampaignRows implements CampaignRowsPort {
         for (var table : rows.tables()) {
             if (!table.equals(ACCOUNT)) {
                 rows.of(table).stream()
-                        .map(row -> textOf(row.get("id")))
+                        .map(row -> row.value("id"))
                         .filter(id -> !id.isEmpty() && !here.contains(List.of(id)))
                         .forEach(id -> ids.put(id, UUID.randomUUID().toString()));
             }
@@ -296,7 +313,7 @@ final class CampaignRows implements CampaignRowsPort {
         for (var table : rows.tables()) {
             for (var column : store.tables().table(table).loose()) {
                 var lost = rows.of(table).stream()
-                        .map(row -> textOf(row.get(column)))
+                        .map(row -> row.value(column))
                         .filter(id -> !id.isEmpty() && !ids.containsKey(id) && !here.contains(List.of(id)))
                         .map(List::of)
                         .collect(Collectors.toSet());
@@ -306,33 +323,29 @@ final class CampaignRows implements CampaignRowsPort {
         }
     }
 
-    private static String textOf(JsonNode value) {
-        return value == null || value.isNull() ? "" : value.asString();
-    }
-
-    private static String theDmOf(Rows rows) {
+    private String theDmOf(Rows rows) {
         return rows.of(MEMBER).stream()
-                .filter(CampaignRows::isDm)
-                .map(row -> row.get("account_id").asString())
+                .filter(this::isDm)
+                .map(row -> row.value("account_id"))
                 .findFirst()
                 .orElseThrow(() -> new RefusedException(ArchiveProblem.FILE_NOT_VALID));
     }
 
-    /** In the whole text of each row, because the sheets and the texts also mention the others. */
+    /**
+     * In the whole text of each row, because the sheets and the texts also mention the others. The rows of before go away
+     * as there are new ones.
+     */
     private Rows renamed(Rows before, Set<List<String>> here, Map<String, String> ids) {
         var now = new Rows();
-        for (var table : before.tables()) {
-            if (table.equals(ACCOUNT)) {
-                continue;
-            }
-            for (var row : before.of(table)) {
-                if (here.contains(store.keyOf(table, row))) {
+        for (var table : List.copyOf(before.tables())) {
+            for (var row : before.take(table)) {
+                if (table.equals(ACCOUNT) || here.contains(store.keyOf(table, row))) {
                     continue;
                 }
                 var text = IDENTIFIER
                         .matcher(row.toString())
                         .replaceAll(found -> ids.getOrDefault(found.group(), found.group()));
-                var renamed = store.read(text);
+                var renamed = store.read(table, text);
                 now.add(table, store.keyOf(table, renamed), renamed);
             }
         }
@@ -340,31 +353,36 @@ final class CampaignRows implements CampaignRowsPort {
     }
 
     private void seat(Rows rows, AccountId dm, Set<AccountId> players) {
-        for (var member : List.copyOf(rows.of(MEMBER))) {
-            var isTheDm = isDm(member) && isOf(dm, member.get("account_id"));
-            if (!isTheDm && (isDm(member) || !players.contains(accountIn(member)))) {
-                rows.remove(MEMBER, store.keyOf(MEMBER, member));
-            }
-        }
+        var seated = players.stream().map(AccountId::toString).collect(Collectors.toSet());
+        rows.of(MEMBER)
+                .removeIf(member -> isDm(member)
+                        ? !isOf(dm, member.value("account_id"))
+                        : !seated.contains(member.value("account_id")));
     }
 
     /** What was in a book that is not here becomes something that the DM has, and so do the faces of their monsters. */
     private void belongTo(Rows rows, AccountId dm) {
-        for (var entry : rows.of(ENTRY)) {
-            OF_THE_PUBLISHED.forEach(entry::putNull);
-            entry.put("book", "");
-            entry.put("owner_id", dm.toString());
-        }
-        rows.of(IMAGE).stream()
-                .filter(image -> image.get("campaign_id").isNull())
-                .forEach(image -> image.put("account_id", dm.toString()));
+        rows.change(
+                ENTRY,
+                entry -> store.with(ENTRY, entry, open -> {
+                    OF_THE_PUBLISHED.forEach(open::putNull);
+                    open.put("book", "").put("owner_id", dm.toString());
+                }));
+        rows.change(
+                IMAGE,
+                image -> image.value("campaign_id").isEmpty()
+                        ? store.with(IMAGE, image, open -> open.put("account_id", dm.toString()))
+                        : image);
     }
 
     /** What somebody wrote stays when they do not come back. The DM could already read it, and it is theirs from now on. */
-    private static void giveTheNotesToTheDm(Rows rows, AccountId dm, Set<AccountId> players) {
-        rows.of(NOTE).stream()
-                .filter(note -> players.stream().noneMatch(player -> isOf(player, note.get("author_id"))))
-                .forEach(note -> note.put("author_id", dm.toString()));
+    private void giveTheNotesToTheDm(Rows rows, AccountId dm, Set<AccountId> players) {
+        var writers = players.stream().map(AccountId::toString).collect(Collectors.toSet());
+        rows.change(
+                NOTE,
+                note -> writers.contains(note.value("author_id"))
+                        ? note
+                        : store.with(NOTE, note, open -> open.put("author_id", dm.toString())));
     }
 
     /** Outside of what comes in the file, the rows can only point to who is in the campaign and to what they can use. */
@@ -380,16 +398,12 @@ final class CampaignRows implements CampaignRowsPort {
         };
     }
 
-    private List<Moved> moved(Parcel parcel, Rows now, Map<String, String> ids) {
-        var images = StoredImages.in(parcelOf(now), mapper).stream()
+    private List<Moved> moved(List<Stored> before, Rows now, Map<String, String> ids) {
+        var images = StoredImages.in(now.of(IMAGE), mapper).stream()
                 .collect(Collectors.toMap(image -> image.id().toString(), image -> image));
-        var moved = new ArrayList<Moved>();
-        for (var before : StoredImages.in(parcel, mapper)) {
-            var image = images.get(ids.getOrDefault(before.id().toString(), ""));
-            if (image != null) {
-                moved.add(new Moved(before, image));
-            }
-        }
-        return moved;
+        return before.stream()
+                .filter(image -> images.containsKey(ids.getOrDefault(image.id().toString(), "")))
+                .map(image -> new Moved(image, images.get(ids.get(image.id().toString()))))
+                .toList();
     }
 }

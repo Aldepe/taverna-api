@@ -30,7 +30,7 @@ public interface CampaignRowsPort {
     int schema();
 
     /** The same rows as they would be now, when they are from an older version. */
-    Parcel modernised(Parcel parcel, int schema);
+    RowSource modernised(RowSource rows, int schema);
 
     /**
      * Writes them as another campaign, with other identifiers, so that they have nothing to do with the ones that they
@@ -39,7 +39,7 @@ public interface CampaignRowsPort {
      * @param dm who brings it, and directs it from now on
      * @param players who else of the ones that were in it comes back. What was of the others stays without an owner
      */
-    Planted plant(Parcel parcel, AccountId dm, Set<AccountId> players);
+    Planted plant(RowSource rows, AccountId dm, Set<AccountId> players);
 
     /** The new campaign, and what each image was called and is called now. */
     record Planted(CampaignId campaign, List<Moved> images) {}
