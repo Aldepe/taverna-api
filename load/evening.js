@@ -12,13 +12,13 @@ import { WebSocket } from 'k6/websockets';
 
 const TAVERNA = __ENV.TAVERNA || 'http://localhost:8195';
 const PEOPLE = Number(__ENV.PEOPLE || 8);
-const SECONDS = Number(__ENV.SECONDS || 60);
+const SECONDS = Number(__ENV.SECONDS || 90);
 const API = `${TAVERNA}/api/v1`;
 const MAP = open('map.png', 'b');
 const SMALL = open('small.png', 'b');
 const PASSWORD = 'solo para probar esta noche';
 /** Java gets faster while it works, and in an evening nobody notices the first seconds. */
-const WARM_UP = 15;
+const WARM_UP = 30;
 
 /** From what somebody does until the server says that it is done, with everybody already told. */
 const answer = new Trend('answer', true);
@@ -141,8 +141,10 @@ export function setup() {
 
 /** The connection of somebody who is playing. */
 class Table {
-  constructor({ campaign, map }, { name, cookies }) {
+  constructor({ campaign, map }, { name, cookies, token }) {
     this.waiting = new Map();
+    this.token = token;
+    this.hasToken = false;
     this.began = Date.now();
     this.campaign = campaign;
     this.map = `/app/campaigns/${campaign}/maps/${map}`;
@@ -180,6 +182,7 @@ class Table {
       this.write('SUBSCRIBE', { id: 1, destination: '/user/queue/news' });
       this.send(`/app/campaigns/${this.campaign}/enter`, {}).then(this.ready);
     } else if (text.startsWith('MESSAGE')) {
+      this.hasToken ||= text.includes(this.token);
       const message = JSON.parse(text.slice(text.indexOf('\n\n') + 2, text.lastIndexOf('\0')));
       if (message.command) {
         this.waiting.get(message.command)?.(message);
@@ -222,6 +225,7 @@ class Table {
 
   leave() {
     this.isOver = true;
+    clearInterval(this.beat);
     this.socket.close();
   }
 }
@@ -248,8 +252,9 @@ export default async function (data) {
       }
       await table.do('PUT_TOKEN', { id: monster, creature: figure(monster, 'Trasgo'), ...place() });
     }
-  } else {
-    await wait(4_000);
+  }
+  while (!isDm && !table.hasToken) {
+    await wait(50);
   }
   const end = Date.now() + SECONDS * 1000;
   for (let turn = 0; Date.now() < end; turn++) {
