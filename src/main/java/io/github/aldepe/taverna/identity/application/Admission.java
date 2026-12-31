@@ -29,11 +29,15 @@ final class Admission {
         return null;
     }
 
-    /** Two people who arrive at the same time cannot both be the first. */
-    void checkBeforeCreating(String invitation) {
-        if (!hasInvitation(invitation) && !accounts.isEmptyAndStaysSo()) {
+    /** Gives back whether they are the first. Two people who arrive at the same time cannot both be it. */
+    boolean checkBeforeCreating(String invitation) {
+        if (hasInvitation(invitation)) {
+            return false;
+        }
+        if (!accounts.isEmptyAndStaysSo()) {
             throw new RefusedException(AccountProblem.INVITATION_NEEDED);
         }
+        return true;
     }
 
     private boolean hasInvitation(String invitation) {

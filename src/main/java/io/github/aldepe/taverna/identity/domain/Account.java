@@ -5,8 +5,11 @@ import io.github.aldepe.taverna.shared.Texts;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Somebody who can sign in. The hash of the password is kept apart, so that it does not travel around with this. */
-public record Account(AccountId id, EmailAddress email, String name, Instant createdAt) {
+/**
+ * Somebody who can sign in. The keeper is the one who has Taverna in their PC. The hash of the password is kept apart, so
+ * that it does not travel around with this.
+ */
+public record Account(AccountId id, EmailAddress email, String name, Instant createdAt, boolean keeper) {
 
     public static final int MAX_NAME_LENGTH = 40;
 
@@ -18,7 +21,11 @@ public record Account(AccountId id, EmailAddress email, String name, Instant cre
     }
 
     public Account withName(String newName) {
-        return new Account(id, email, newName, createdAt);
+        return new Account(id, email, newName, createdAt, keeper);
+    }
+
+    public Account asKeeper() {
+        return new Account(id, email, name, createdAt, true);
     }
 
     static String cleanName(String name) {

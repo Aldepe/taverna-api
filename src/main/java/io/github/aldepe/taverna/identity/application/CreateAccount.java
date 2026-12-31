@@ -8,7 +8,10 @@ import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.UseCase;
 import java.time.Clock;
 
-/** The second half of creating an account: the link has been opened, so the address is real. */
+/**
+ * The second half of creating an account: the link has been opened, so the address is real. The first one is for whoever
+ * has Taverna in their PC, who looks after it from then on.
+ */
 @UseCase
 public class CreateAccount {
 
@@ -33,9 +36,11 @@ public class CreateAccount {
 
     public Account execute(String secret, String invitation, String name, String password) {
         var link = links.read(secret, Purpose.CREATE_ACCOUNT);
-        var account = new Account(AccountId.random(), link.email(), name, clock.instant());
+        var account = new Account(AccountId.random(), link.email(), name, clock.instant(), false);
         PasswordRules.check(password, account.email(), account.name());
-        admission.checkBeforeCreating(invitation);
+        if (admission.checkBeforeCreating(invitation)) {
+            account = account.asKeeper();
+        }
         links.use(secret, link);
         accounts.add(account, passwords.hash(password));
         return account;

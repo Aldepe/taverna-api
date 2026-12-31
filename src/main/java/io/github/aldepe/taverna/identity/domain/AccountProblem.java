@@ -14,7 +14,8 @@ public enum AccountProblem implements Reason {
     PASSWORD_TOO_LONG(Kind.NOT_ACCEPTABLE, "The password cannot have more than 128 characters."),
     PASSWORD_TOO_EASY(Kind.NOT_ACCEPTABLE, "The password is too easy to guess."),
     MAIL_NOT_SENT(Kind.UNAVAILABLE, "The mail server did not accept the message."),
-    WITHOUT_MAIL(Kind.CONFLICT, "This Taverna does not send messages. The link is made in its PC.");
+    WITHOUT_MAIL(Kind.CONFLICT, "This Taverna does not send messages. The link is made in its PC."),
+    ONLY_THE_KEEPER(Kind.NOT_ALLOWED, "Only whoever has this Taverna in their PC can do this.");
 
     private final Kind kind;
     private final String explanation;

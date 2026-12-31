@@ -1,9 +1,10 @@
 package io.github.aldepe.taverna.identity.infrastructure.session;
 
+import io.github.aldepe.taverna.identity.SignedInAccount;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.context.DeferredSecurityContext;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,6 +42,35 @@ class BrowserSessionContextRepository implements SecurityContextRepository {
         return sessions.read(request).isPresent();
     }
 
+    /** Whoever only has to tell people apart can use its name, which is their account. */
+    private static final class SignedIn extends AbstractAuthenticationToken {
+
+        private static final long serialVersionUID = 1L;
+
+        private final transient SignedInAccount who;
+
+        SignedIn(SignedInAccount who) {
+            super(List.of());
+            this.who = who;
+            setAuthenticated(true);
+        }
+
+        @Override
+        public Object getCredentials() {
+            return null;
+        }
+
+        @Override
+        public Object getPrincipal() {
+            return who;
+        }
+
+        @Override
+        public String getName() {
+            return who.id().toString();
+        }
+    }
+
     private final class DeferredContext implements DeferredSecurityContext {
 
         private final HttpServletRequest request;
@@ -56,8 +86,7 @@ class BrowserSessionContextRepository implements SecurityContextRepository {
             if (context == null) {
                 context = SecurityContextHolder.createEmptyContext();
                 var account = sessions.read(request);
-                account.ifPresent(who -> context.setAuthentication(
-                        UsernamePasswordAuthenticationToken.authenticated(who, null, List.of())));
+                account.map(SignedIn::new).ifPresent(context::setAuthentication);
                 generated = account.isEmpty();
             }
             return context;

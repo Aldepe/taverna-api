@@ -45,6 +45,18 @@ class CreatingAnAccountTest {
     }
 
     @Test
+    void theFirstPersonIsTheOnlyOneWhoLooksAfterTaverna() {
+        requestAccount.execute(NEREA, null, NEAR);
+        var first = createAccount.execute(world.mail.lastSecret, null, "Nerea", PASSWORD);
+        var jon = new EmailAddress("jon@ejemplo.es");
+        requestAccount.execute(jon, INVITATION, NEAR);
+        var second = createAccount.execute(world.mail.lastSecret, INVITATION, "Jon", PASSWORD);
+
+        assertThat(first.keeper()).isTrue();
+        assertThat(second.keeper()).isFalse();
+    }
+
+    @Test
     void butTheyHaveToBeNear() {
         refused(() -> requestAccount.execute(NEREA, null, FAR), INVITATION_NEEDED);
         assertThat(world.mail.sent).isEmpty();
