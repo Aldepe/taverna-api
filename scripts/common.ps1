@@ -28,8 +28,8 @@ $CopiesDir = Join-Path $TavernaHome 'copies'
 $OpenFile = Join-Path $TavernaHome 'open.txt'
 $DockerTimeout = 120
 # Usually it takes fifteen seconds, but in a PC that is busy with something else it can be ten times more. If it breaks, it is
-# known at once.
-$StartTimeout = 240
+# known at once. The tests can have even more patience.
+$StartTimeout = if ($env:TAVERNA_PATIENCE) { [int]$env:TAVERNA_PATIENCE } else { 240 }
 
 function Write-Step([string]$Text) { Write-Host "- $Text" }
 

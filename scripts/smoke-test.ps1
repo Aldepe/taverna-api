@@ -1,7 +1,9 @@
 # Checks that everything works together: it builds, starts, plays with, breaks, restores and stops a separate Taverna.
-# It has its own ports, data and mail server, so the one you play with is not touched. It takes about two minutes.
+# It has its own ports, data and mail server, so the one you play with is not touched. It takes some minutes.
 $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
+# This is not about how fast it is, and the PC may be doing something else.
+$env:TAVERNA_PATIENCE = 850
 # As if there was no Internet. The catalogue has to work the same.
 $env:TAVERNA_PUBLIC_API = 'http://localhost:1'
 $env:TAVERNA_OPEN_BOOKS = 'http://localhost:1'
@@ -495,7 +497,7 @@ try {
     Remove-Item $CopiesDir -Recurse -Force
     $back = Invoke-Script restore "-Copy $($copy.id) -Yes -NoBrowser"
     Assert-That "with the copy that was somewhere else, everything goes back to how it was`n$($back.Text)" ($isReady -and $back.Worked)
-    Assert-That 'the sessions are not in the copies, so everybody signs in again' (-not (Invoke-Api $dm GET '/session').account)
+    Assert-That 'the sessions are not in the copies, so everybody signs in again' (-not (Invoke-Api $dm GET '/session').PSObject.Properties['account'])
     Invoke-Api $dm POST '/session' @{ email = $dm.Email; password = $dm.Password } | Out-Null
     $image = (Invoke-Api $dm GET "/campaigns/$($campaign.id)/maps/$map").image
     $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $dm.Browser -UseBasicParsing

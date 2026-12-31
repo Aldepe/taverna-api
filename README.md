@@ -144,7 +144,7 @@ To debug from an editor, run `TavernaApplication` with the profile `dev`.
 | `./mvnw test -DexcludedGroups=integration` | Only the quick tests, without Docker |
 | `./mvnw spotless:apply` | Fixes the format |
 | `./mvnw test -Dtest=ApiContractTest -Dcontract.update=true` | Accepts a change in the API and writes it to `docs/openapi.json` |
-| `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks, restores and stops a separate copy of everything, in about two minutes |
+| `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks, restores and stops a separate copy of everything. It takes some minutes |
 | `./mvnw -Pmutations test-compile pitest:mutationCoverage` | Changes the code on purpose, to see whether a test notices. It takes some minutes |
 | `k6 run load/evening.js` | An evening with eight people. [docs/performance.md](docs/performance.md) says how |
 
