@@ -127,7 +127,7 @@ class ImageController {
     @Operation(operationId = "getSmallImage", summary = "The image of a map or a picture, small enough for a list")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/*"))
     ResponseEntity<Resource> readSmall(@AuthenticationPrincipal SignedInAccount me, @PathVariable UUID image) {
-        var found = readImage.execute(new ImageId(image), me.id());
+        var found = readImage.small(new ImageId(image), me.id());
         return give(found, Version.SMALL);
     }
 

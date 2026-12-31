@@ -62,6 +62,16 @@ class ImageApiTest {
     }
 
     @Test
+    void theImageOfATokenIsAlreadySmall() throws Exception {
+        var id = idOf(upload(table.dm(), "Esqueleto", Pictures.webp()));
+
+        table.dm()
+                .get("/api/v1/images/" + id + "/small")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.reason").value("IMAGE_NOT_FOUND"));
+    }
+
+    @Test
     void whatIsNotAnImageLeavesNothingBehind() throws Exception {
         upload(table.dm(), "Un truco", "<svg onload='alert(1)'/> and more".getBytes())
                 .andExpect(status().isUnprocessableContent())

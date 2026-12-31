@@ -17,6 +17,11 @@ public enum ImageKind {
         this.maxBytes = maxMegabytes * MEGABYTE;
     }
 
+    /** To show many of them in a list. */
+    public boolean hasSmallOne() {
+        return this != TOKEN;
+    }
+
     boolean accepts(ImageFile file) {
         return file.width() <= maxSide && file.height() <= maxSide && file.bytes() <= maxBytes;
     }
