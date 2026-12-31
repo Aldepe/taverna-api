@@ -98,11 +98,11 @@ class LiveTableTest {
         try {
             statistics.clear();
             assertDone(dm, Map.of("type", "TAKE_TOKEN", "token", aldric));
-            assertThat(statistics.getPrepareStatementCount()).as("taking it").isLessThanOrEqualTo(6);
+            assertThat(statistics.getPrepareStatementCount()).as("taking it").isLessThanOrEqualTo(5);
 
             statistics.clear();
             assertDone(dm, Map.of("type", "MOVE_TOKEN", "token", aldric, "x", 30, "y", 12, "version", 0));
-            assertThat(statistics.getPrepareStatementCount()).as("moving it").isLessThanOrEqualTo(9);
+            assertThat(statistics.getPrepareStatementCount()).as("moving it").isLessThanOrEqualTo(8);
         } finally {
             statistics.setStatisticsEnabled(false);
         }
