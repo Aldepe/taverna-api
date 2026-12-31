@@ -18,6 +18,30 @@
 
 **Solution.** Delete the file if it is still there and start Taverna: it creates another password and gives it to the database. The data is not affected.
 
+## Windows says that there is no copy
+
+**Cause.** «Cómo va Taverna» says which one of the two it is. Either the copy could not be made, and below it there is what the script said, or it is only in this PC, because the folder of `COPIES_AWAY` was not there: a disk that is not connected, or OneDrive without any space left.
+
+**Solution.** When what was missing is there again, it goes on by itself within an hour. To try it now, press «Hacer una copia ahora».
+
+## Taverna opens again by itself
+
+**Cause.** The task that looks after it thinks that it should be open. That happens when it was closed in another way than with `stop.bat`, such as from the Task Manager.
+
+**Solution.** Close it with `stop.bat`. If it should never open by itself, write `WATCH=false` in the settings and open it once more: the task goes away.
+
+## Nobody can open «Cómo va Taverna»
+
+**Cause.** It is only for the account that looks after Taverna, which is the first one that was made in it. If that person has deleted it, there is none.
+
+**Solution.** Open `recover.bat` with your address. When nobody looks after Taverna, it asks whether you want to do it.
+
+## A campaign came from a file, and its players are not in it
+
+**Cause.** The file was saved by another Taverna, or somebody has changed it. A name inside of a file is not enough to put anybody in a campaign.
+
+**Solution.** Invite them again. When they are in, the DM gives each one their character in «El grupo».
+
 ## The messages stop arriving
 
 **Cause.** With Gmail, changing the password of the account [cancels its app passwords](https://support.google.com/accounts/answer/185833). `taverna.log` says `Refused: MAIL_NOT_SENT` and what the mail server answered.
