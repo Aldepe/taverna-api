@@ -524,7 +524,8 @@ function Test-KeyPressed {
 
 # Whoever is playing is told, and has a minute to finish what they were doing.
 function Send-Farewell([hashtable]$Settings, [bool]$ComesBack) {
-    $people = Get-PeopleInside $Settings
+    # When there is only one, PowerShell would give the name and not a list.
+    $people = @(Get-PeopleInside $Settings)
     if (-not $people) { return }
     $seconds = 60
     Invoke-Control $Settings POST 'closing' @{ seconds = $seconds; comesBack = $ComesBack } | Out-Null

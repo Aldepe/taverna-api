@@ -165,7 +165,7 @@ function Get-Copies([string[]]$Places) {
 
 # Whether there is something that is in no copy yet.
 function Test-SomethingNew {
-    $last = @(Get-Copies $CopiesDir)[0]
+    $last = Get-Copies $CopiesDir | Select-Object -First 1
     return -not $last -or $last.About.mark -ne "$(Read-Database 'select mark from content_mark')"
 }
 
