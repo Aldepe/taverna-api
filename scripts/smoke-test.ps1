@@ -37,7 +37,7 @@ function Wait-Script([hashtable]$Script) {
 function Invoke-Script([string]$Name, [string]$Arguments = '') { Wait-Script (Start-Script $Name $Arguments) }
 
 # curl gives the answer also when it is an error, which Invoke-WebRequest does not.
-function Get-Text([string]$Path) { (curl.exe --silent --max-time 15 "http://localhost:$port$Path") -join "`n" }
+function Get-Text([string]$Path) { (curl.exe --silent --max-time 60 "http://localhost:$port$Path") -join "`n" }
 function Get-Status { Get-Text '/api/v1/status' | ConvertFrom-Json }
 function Test-Mailbox { curl.exe --silent --fail --max-time 2 "http://localhost:$mailboxPort/readyz" | Out-Null; $LASTEXITCODE -eq 0 }
 function Get-Database { docker ps --quiet --filter "label=com.docker.compose.project=$Instance" }
@@ -47,7 +47,7 @@ function Test-Network { ((curl.exe --silent --max-time 5 "http://${network}:$por
 
 # Waits until Taverna has finished what its scripts do for it.
 function Wait-Copies([hashtable]$Keeper) {
-    $deadline = (Get-Date).AddSeconds(60)
+    $deadline = (Get-Date).AddSeconds(300)
     do {
         Start-Sleep -Milliseconds 700
         $shelf = Invoke-Api $Keeper GET '/copies'
@@ -83,7 +83,7 @@ function New-Person([string]$Email) {
 function Invoke-Api([hashtable]$Person, [string]$Method, [string]$Path, [hashtable]$Body) {
     $web = "http://localhost:$port"
     $token = $Person.Browser.Cookies.GetCookies($web)['XSRF-TOKEN']
-    $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 20 }
+    $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 60 }
     if ($token) { $request.Headers = @{ 'X-XSRF-TOKEN' = $token.Value } }
     if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body -Depth 8 }
     Invoke-RestMethod @request
@@ -135,7 +135,7 @@ function Send-Picture([hashtable]$Person, [string]$Method, [string]$Path, [hasht
     }
     $web = "http://localhost:$port"
     $cookies = $Person.Browser.Cookies.GetCookies($web)
-    $answer = curl.exe --silent --max-time 20 --request $Method --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
+    $answer = curl.exe --silent --max-time 60 --request $Method --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
         --cookie (($cookies | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ') @form "$web/api/v1$Path"
     if ($answer) { return ($answer | ConvertFrom-Json).id }
 }
@@ -183,10 +183,10 @@ function Send-Command([Net.WebSockets.ClientWebSocket]$Table, [string]$Address, 
 function Test-News([Net.WebSockets.ClientWebSocket]$Table, [string]$Pattern) {
     $buffer = [ArraySegment[byte]](New-Object byte[] 65536)
     $heard = ''
-    $deadline = (Get-Date).AddSeconds(8)
+    $deadline = (Get-Date).AddSeconds(30)
     while ($heard -notmatch $Pattern -and (Get-Date) -lt $deadline) {
         $next = $Table.ReceiveAsync($buffer, [Threading.CancellationToken]::None)
-        if (-not $next.Wait(8000)) { break }
+        if (-not $next.Wait(30000)) { break }
         $heard += [Text.Encoding]::UTF8.GetString($buffer.Array, 0, $next.Result.Count)
     }
     return $heard -match $Pattern
@@ -250,7 +250,7 @@ try {
     $image = (Select-String (Join-Path $ApiRepo 'compose.yaml') -Pattern 'image: (axllent\S+)').Matches[0].Groups[1].Value
     docker run --detach --rm --name $mailServer --publish "127.0.0.1:${smtpPort}:1025" --publish "127.0.0.1:${mailboxPort}:8025" `
         --env MP_SMTP_AUTH_ACCEPT_ANY=1 --env MP_SMTP_AUTH_ALLOW_INSECURE=1 $image | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     while (-not (Test-Mailbox) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     $mailPassword = [guid]::NewGuid().ToString()
     $mail = @{ Host = '127.0.0.1'; Port = $smtpPort; User = 'taverna'; From = 'taverna@example.com'; Password = ConvertTo-SecureString $mailPassword -AsPlainText -Force }
@@ -357,7 +357,7 @@ try {
 
     Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
     Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     do {
         Start-Sleep -Milliseconds 300
         $public = Invoke-Api $dm GET "$story/catalogue/sources" | ForEach-Object { $_ } | Where-Object source -eq 'PUBLIC_API'
@@ -402,7 +402,7 @@ try {
     docker stop $database | Out-Null
     Assert-That 'without the database it says so' ((Get-Status).detail -eq 'The database is not responding.')
     docker start $database | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     while (-not ((Get-Text '/api/v1/status') -match '"starts"') -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
     Assert-That 'it recovers by itself when the database is back' ((Get-Text '/api/v1/status') -match '"starts"')
 

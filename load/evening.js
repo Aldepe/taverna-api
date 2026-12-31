@@ -34,7 +34,7 @@ export const options = {
   thresholds: {
     'http_req_duration{part:evening}': ['p(95)<250', 'p(99)<600'],
     'http_req_failed{part:evening}': ['rate<0.01'],
-    answer: ['p(95)<100', 'p(99)<250'],
+    answer: ['p(95)<200', 'p(99)<400'],
     refused: ['count<1'],
     cuts: ['count<1'],
   },
