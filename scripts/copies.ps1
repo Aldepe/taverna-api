@@ -205,6 +205,14 @@ function Switch-Version {
 function Restore-Copy([hashtable]$Copy, [bool]$IsSaved) {
     $new = 'taverna_new'
     Open-Dump (Join-Path $Copy.Folder 'database.dump') $new
+    # It was made while Taverna was open, and that is not a fall.
+    Read-Database @'
+do $$ begin
+    if exists (select from information_schema.columns where table_name = 'server_start' and column_name = 'stopped_at') then
+        update server_start set stopped_at = last_seen_at where stopped_at is null;
+    end if;
+end $$;
+'@ $new | Out-Null
     $names = @(Get-Content (Join-Path $Copy.Folder 'images.txt') -Encoding utf8)
     Copy-NewImages (Join-Path $Copy.Place 'images') $ImagesDir $names
     if ($IsSaved) {
