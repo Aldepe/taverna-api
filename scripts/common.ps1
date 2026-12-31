@@ -27,7 +27,9 @@ $CopiesDir = Join-Path $TavernaHome 'copies'
 # It is there while Taverna should be open. If it is there and nobody answers, something has gone wrong.
 $OpenFile = Join-Path $TavernaHome 'open.txt'
 $DockerTimeout = 120
-$StartTimeout = 90
+# Usually it takes fifteen seconds, but in a PC that is busy with something else it can be ten times more. If it breaks, it is
+# known at once.
+$StartTimeout = 240
 
 function Write-Step([string]$Text) { Write-Host "- $Text" }
 

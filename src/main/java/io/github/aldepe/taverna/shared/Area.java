@@ -147,15 +147,16 @@ public final class Area {
 
     private IntStream rowsOf(int pieceRow) {
         var each = Mesh.PIECE / mesh.cell();
-        return IntStream.range(pieceRow * each, Math.min(mesh.rows(), (pieceRow + 1) * each));
+        var first = Math.multiplyExact(pieceRow, each);
+        return IntStream.range(first, Math.min(mesh.rows(), Math.addExact(first, each)));
     }
 
     private int firstColumnOf(int pieceColumn) {
-        return pieceColumn * (Mesh.PIECE / mesh.cell());
+        return Math.multiplyExact(pieceColumn, Mesh.PIECE / mesh.cell());
     }
 
     private int lastColumnOf(int pieceColumn) {
-        return Math.min(mesh.columns(), firstColumnOf(pieceColumn + 1));
+        return Math.min(mesh.columns(), Math.addExact(firstColumnOf(pieceColumn), Mesh.PIECE / mesh.cell()));
     }
 
     /**
