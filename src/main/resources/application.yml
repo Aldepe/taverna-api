@@ -79,7 +79,25 @@ management:
         readiness:
           include: readinessState,db
 
+# The file is for programs that look for something in it, with the mark of each request. What the console says is for people.
+logging:
+  structured:
+    format:
+      file: ecs
+  pattern:
+    correlation: "[%X{request:-}] "
+
 taverna:
+  # Whether it should be possible to come in from the Internet. Then it checks it from time to time.
+  internet: ${TAVERNA_INTERNET:false}
+  # The scripts say where the copies are and how to make one. Without them, this Taverna does not make any.
+  copies:
+    script: ${TAVERNA_COPY_SCRIPT:}
+    dir: ${TAVERNA_COPIES_DIR:}
+    away: ${TAVERNA_COPIES_AWAY:}
+  # What the scripts have to say to be believed, and how to show a notification. Without them, nobody is, and there are none.
+  control-secret: ${TAVERNA_CONTROL_SECRET:}
+  notice-script: ${TAVERNA_NOTICE_SCRIPT:}
   catalogue:
     # Where to look for what is not in the Spanish document yet. Empty, to never ask anybody.
     public-api: ${TAVERNA_PUBLIC_API:https://www.dnd5eapi.co}
