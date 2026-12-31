@@ -34,6 +34,9 @@ class SecurityConfiguration {
         "/api/v1/invitations/preview"
     };
 
+    /** What the scripts of this PC ask for. They show a secret in a header, which no website could make a browser send. */
+    private static final String FOR_THE_SCRIPTS = "/api/v1/control/**";
+
     /** Angular writes the styles of each component into the page, so inline styles have to be allowed. */
     private static final String CONTENT_POLICY =
             "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -54,6 +57,7 @@ class SecurityConfiguration {
                     // Signing out twice is not an error.
                     requests.requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                             .permitAll();
+                    requests.requestMatchers(FOR_THE_SCRIPTS).permitAll();
                     if (docs) {
                         requests.requestMatchers(HttpMethod.GET, API_DOCS).permitAll();
                     }
@@ -64,7 +68,7 @@ class SecurityConfiguration {
                     requests.anyRequest().authenticated();
                 })
                 .securityContext(context -> context.securityContextRepository(whoIsSignedIn))
-                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie()))
+                .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfCookie()).ignoringRequestMatchers(FOR_THE_SCRIPTS))
                 .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(CONTENT_POLICY))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
                         // When it is on the Internet, the search engines find it too.

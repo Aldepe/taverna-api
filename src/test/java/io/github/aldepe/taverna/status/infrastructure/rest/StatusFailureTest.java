@@ -8,7 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.aldepe.taverna.platform.FailureBook;
+import io.github.aldepe.taverna.platform.RunningVersion;
+import io.github.aldepe.taverna.platform.Stopwatch;
+import io.github.aldepe.taverna.status.application.ReadDetails;
 import io.github.aldepe.taverna.status.application.ReadServerHistory;
+import io.github.aldepe.taverna.status.application.ReadTroubles;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +33,21 @@ class StatusFailureTest {
 
     @MockitoBean
     ReadServerHistory readServerHistory;
+
+    @MockitoBean
+    ReadDetails readDetails;
+
+    @MockitoBean
+    ReadTroubles readTroubles;
+
+    @MockitoBean
+    FailureBook failures;
+
+    @MockitoBean
+    Stopwatch stopwatch;
+
+    @MockitoBean
+    RunningVersion version;
 
     @Test
     void saysTheDatabaseIsDownWithoutGivingDetails() throws Exception {

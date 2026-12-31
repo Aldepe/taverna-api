@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.live.application;
 
 import io.github.aldepe.taverna.live.Listener;
 import io.github.aldepe.taverna.shared.AccountId;
+import java.time.Instant;
 import java.util.List;
 
 /** Takes the messages to the devices. If one has just gone, there is nothing to do. */
@@ -16,4 +17,7 @@ public interface MessengerPort {
 
     /** The campaign does not exist any more, or this person is not in it. */
     void tellThatTheyAreOut(Listener to);
+
+    /** Taverna closes at that moment, and maybe it comes back at once. */
+    void tellThatItCloses(Listener to, Instant at, boolean comesBack);
 }

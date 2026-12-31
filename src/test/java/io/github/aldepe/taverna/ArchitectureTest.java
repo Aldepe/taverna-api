@@ -31,6 +31,7 @@ class ArchitectureTest {
         "io.github.aldepe.taverna.images",
         "io.github.aldepe.taverna.live",
         "io.github.aldepe.taverna.rulebook",
+        "io.github.aldepe.taverna.status",
         "io.github.aldepe.taverna.story",
         "io.github.aldepe.taverna.tabletop"
     };

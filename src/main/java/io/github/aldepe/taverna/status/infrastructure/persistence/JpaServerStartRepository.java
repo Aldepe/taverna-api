@@ -1,8 +1,10 @@
 package io.github.aldepe.taverna.status.infrastructure.persistence;
 
 import io.github.aldepe.taverna.status.application.ServerStartRepositoryPort;
+import io.github.aldepe.taverna.status.domain.Fall;
 import io.github.aldepe.taverna.status.domain.ServerHistory;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -18,6 +20,23 @@ class JpaServerStartRepository implements ServerStartRepositoryPort {
     @Override
     public void add(Instant startedAt) {
         starts.save(new ServerStartEntity(startedAt));
+    }
+
+    @Override
+    public void seen(Instant when) {
+        starts.seen(when);
+    }
+
+    @Override
+    public void stopped(Instant when) {
+        starts.stopped(when);
+    }
+
+    @Override
+    public List<Fall> fallsSince(Instant when) {
+        return starts.falls(when).stream()
+                .map(row -> new Fall(row.getAt(), row.getBackAt()))
+                .toList();
     }
 
     @Override

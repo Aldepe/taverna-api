@@ -4,10 +4,12 @@ import io.github.aldepe.taverna.identity.SessionEnd;
 import io.github.aldepe.taverna.identity.SignedInAccount;
 import java.io.IOException;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -52,6 +54,13 @@ class Devices implements SessionEnd {
         open.values().stream()
                 .filter(device -> device.who().session().equals(session))
                 .forEach(device -> close(device, SIGNED_OUT));
+    }
+
+    /** What it says about itself, or nothing when it has just gone. */
+    String browserOf(String id) {
+        return Optional.ofNullable(open.get(id))
+                .map(device -> device.connection().getHandshakeHeaders().getFirst(HttpHeaders.USER_AGENT))
+                .orElse("");
     }
 
     void throwOut(String id) {

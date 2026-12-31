@@ -23,6 +23,7 @@ import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = WebClientTest.NoController.class)
@@ -47,6 +48,12 @@ class WebClientTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    FailureBook failures;
+
+    @MockitoBean
+    Stopwatch stopwatch;
 
     @DynamicPropertySource
     static void aBuiltWeb(DynamicPropertyRegistry properties) throws IOException {

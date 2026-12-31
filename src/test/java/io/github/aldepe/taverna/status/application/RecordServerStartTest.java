@@ -2,6 +2,7 @@ package io.github.aldepe.taverna.status.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.aldepe.taverna.status.domain.Fall;
 import io.github.aldepe.taverna.status.domain.ServerHistory;
 import java.time.Clock;
 import java.time.Instant;
@@ -34,6 +35,17 @@ class RecordServerStartTest {
         @Override
         public Optional<ServerHistory> history() {
             return Optional.empty();
+        }
+
+        @Override
+        public void seen(Instant when) {}
+
+        @Override
+        public void stopped(Instant when) {}
+
+        @Override
+        public List<Fall> fallsSince(Instant when) {
+            return List.of();
         }
     }
 }

@@ -46,6 +46,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     private final Devices devices;
     private final Doorkeeper doorkeeper;
     private final Pace pace;
+    private final AnswerTimes answerTimes;
     private final Answers answers;
     private final TaskScheduler heartbeats;
 
@@ -53,11 +54,13 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
             Devices devices,
             Doorkeeper doorkeeper,
             Pace pace,
+            AnswerTimes answerTimes,
             @Lazy Answers answers,
             @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeats) {
         this.devices = devices;
         this.doorkeeper = doorkeeper;
         this.pace = pace;
+        this.answerTimes = answerTimes;
         this.answers = answers;
         this.heartbeats = heartbeats;
     }
@@ -82,7 +85,7 @@ class StompConfiguration implements WebSocketMessageBrokerConfigurer {
     /** They go before the ones of the security, because this configuration has the highest precedence. */
     @Override
     public void configureClientInboundChannel(ChannelRegistration channel) {
-        channel.interceptors(doorkeeper, pace);
+        channel.interceptors(doorkeeper, pace, answerTimes);
     }
 
     @Override
