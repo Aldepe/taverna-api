@@ -103,7 +103,10 @@ public record Toss(
             return hurting(RollKind.DAMAGE, weapon.get().name(), dice, critical, bonus, Optional.empty());
         }
         var spell = spell(sheet, key);
-        var dice = Stream.concat(Damage.of(spell, slot, sheet.level()).stream(), more)
+        // Whatever the page says, nobody has paid with a slot that they do not have.
+        var least = spell.card().level();
+        var paid = Math.clamp(slot, least, Math.max(least, sheet.magic().bestSlot()));
+        var dice = Stream.concat(Damage.of(spell, paid, sheet.level()).stream(), more)
                 .toList();
         if (dice.isEmpty()) {
             throw new RefusedException(HeroProblem.CANNOT_ROLL_THAT);

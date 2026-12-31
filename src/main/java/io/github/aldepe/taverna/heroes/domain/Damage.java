@@ -20,6 +20,9 @@ public final class Damage {
     /** From these levels of a character, a cantrip has its dice once more. */
     private static final List<Integer> STRONGER = List.of(5, 11, 17);
 
+    /** There are no better slots. */
+    private static final int BEST_SLOT = 9;
+
     private Damage() {}
 
     public static Dice of(Attack attack, boolean twoHands) {
@@ -50,7 +53,7 @@ public final class Damage {
             KnownSpell spell, SpellDeed deed, SpellRoll roll, boolean isFirst, int slot, int characterLevel) {
         var card = spell.card();
         var dice = parse(roll.dice()).times(deed.stronger() ? timesAt(characterLevel) : 1);
-        var better = Math.max(0, slot - card.level()) / Math.max(1, roll.every());
+        var better = (Math.clamp(slot, card.level(), BEST_SLOT) - card.level()) / Math.max(1, roll.every());
         var whole = better > 0 && !roll.higher().isEmpty()
                 ? dice.and(parse(roll.higher()).times(better))
                 : dice;
