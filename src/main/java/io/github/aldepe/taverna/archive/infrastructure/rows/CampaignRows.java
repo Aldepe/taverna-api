@@ -337,17 +337,16 @@ final class CampaignRows implements CampaignRowsPort {
      */
     private Rows renamed(Rows before, Set<List<String>> here, Map<String, String> ids) {
         var now = new Rows();
-        for (var table : List.copyOf(before.tables())) {
-            for (var row : before.take(table)) {
-                if (table.equals(ACCOUNT) || here.contains(store.keyOf(table, row))) {
-                    continue;
+        for (var table : before.tables()) {
+            before.empty(table, row -> {
+                if (!table.equals(ACCOUNT) && !here.contains(store.keyOf(table, row))) {
+                    var text = IDENTIFIER
+                            .matcher(row.toString())
+                            .replaceAll(found -> ids.getOrDefault(found.group(), found.group()));
+                    var renamed = store.read(table, text);
+                    now.add(table, store.keyOf(table, renamed), renamed);
                 }
-                var text = IDENTIFIER
-                        .matcher(row.toString())
-                        .replaceAll(found -> ids.getOrDefault(found.group(), found.group()));
-                var renamed = store.read(table, text);
-                now.add(table, store.keyOf(table, renamed), renamed);
-            }
+            });
         }
         return now;
     }

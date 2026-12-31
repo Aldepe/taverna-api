@@ -10,13 +10,15 @@ import java.util.regex.Pattern;
 /** The numbers of an attack, which in the sheet of a monster are inside of its text, in Spanish or in English. */
 public final class WrittenAttack {
 
-    private static final Pattern HIT =
-            Pattern.compile("(?:Tirada de ataque|Attack Roll)[^*:]*:\\**\\s*([+−-]\\d+)|([+−-]\\d+) to hit");
+    // Each part has an end, because a text that is made on purpose could keep the server busy for a long time.
+    private static final Pattern HIT = Pattern.compile(
+            "(?:Tirada de ataque|Attack Roll)[^*:]{0,60}:\\**\\s*([+−-]\\d{1,3})|([+−-]\\d{1,3}) to hit");
     private static final Pattern NEAR = Pattern.compile("cuerpo a cuerpo|melee", Pattern.CASE_INSENSITIVE);
     private static final Pattern FAR = Pattern.compile("a distancia|ranged", Pattern.CASE_INSENSITIVE);
-    private static final Pattern RANGE = Pattern.compile("([\\d,]+/[\\d,]+) (?:m|ft)");
-    private static final Pattern HURT = Pattern.compile(
-            "(\\d+)(?: \\((\\d+d\\d+)(?:\\s?([+−-])\\s?(\\d+))?\\))? (?:de daño(?: de)? (\\p{L}+)|(\\p{L}+) damage)");
+    private static final Pattern RANGE = Pattern.compile("([\\d,]{1,9}/[\\d,]{1,9}) (?:m|ft)");
+    private static final Pattern HURT =
+            Pattern.compile("(?<!\\d)(\\d{1,4})(?: \\((\\d{1,3}d\\d{1,3})(?:\\s?([+−-])\\s?(\\d{1,4}))?\\))?"
+                    + " (?:de daño(?: de)? (\\p{L}{1,30})|(\\p{L}{1,30}) damage)");
 
     private static final Map<String, String> IN_SPANISH = Map.ofEntries(
             Map.entry("slashing", "cortante"),

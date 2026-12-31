@@ -9,10 +9,11 @@ import java.util.stream.Collectors;
 /** The open books are written with more marks than the ones that Taverna knows, and each one in its own way. */
 final class EnglishText {
 
+    // Each part has an end. The texts come from outside, and one that is made on purpose could take hours.
     private static final Pattern BREAK = Pattern.compile("<br\\s*/?>", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LINK = Pattern.compile("\\[([^\\]\\n]+)]\\([^)\\n]*\\)");
+    private static final Pattern LINK = Pattern.compile("\\[([^\\]\\n]{1,300}+)]\\([^)\\n]{0,500}+\\)");
     private static final Pattern BOLD_AND_ITALIC =
-            Pattern.compile("\\*\\*_([^\\n]+?)_\\*\\*|\\*\\*\\*([^*\\n]+)\\*\\*\\*");
+            Pattern.compile("\\*\\*_([^\\n]{1,300}?)_\\*\\*|\\*\\*\\*([^*\\n]{1,300}+)\\*\\*\\*");
     private static final Pattern ITALIC = Pattern.compile("(?<![\\p{L}\\p{N}_])_([^_\\n]+)_(?![\\p{L}\\p{N}_])");
     private static final Pattern HEADING = Pattern.compile("^#+\\s+(.*)$");
     private static final Pattern BULLET = Pattern.compile("^[*•+–-]\\s+(.*)$");
@@ -20,11 +21,11 @@ final class EnglishText {
 
     /** "3/day each: fly, invisibility (self only)", with or without marks around the beginning. */
     private static final Pattern SPELLS = Pattern.compile(
-            "^(?:- )?\\**((?:at will|constant|\\d+/(?:day|rest)|cantrips?|\\d(?:st|nd|rd|th)[- ]level)[^:*]*)\\**(?: ?\\(([^)]*)\\))?:\\**\\s*(\\S.*)$",
+            "^(?:- )?\\**((?:at will|constant|\\d+/(?:day|rest)|cantrips?|\\d(?:st|nd|rd|th)[- ]level)[^:*]{0,80})\\**(?: ?\\(([^)]{0,80})\\))?:\\**\\s*(\\S.*)$",
             Pattern.CASE_INSENSITIVE);
 
-    private static final Pattern BETWEEN_SPELLS = Pattern.compile(",\\s*(?![^(]*\\))");
-    private static final Pattern SPELL = Pattern.compile("^\\*?([^(*]+?)\\*?(\\s*\\(.*)?$");
+    private static final Pattern BETWEEN_SPELLS = Pattern.compile(",\\s*(?![^()]{0,200}\\))");
+    private static final Pattern SPELL = Pattern.compile("^\\*?([^(*]{1,80}?)\\*?(\\s{0,3}\\(.*)?$");
 
     private EnglishText() {}
 

@@ -177,7 +177,7 @@ final class DiskImageFiles implements ImageFilesPort, ImageFiles {
             return;
         }
         try (Stream<Path> all = Files.list(where)) {
-            all.filter(file -> file.getFileName().toString().startsWith(image.toString()))
+            all.filter(file -> String.valueOf(file.getFileName()).startsWith(image.toString()))
                     .forEach(DiskImageFiles::deleteQuietly);
         } catch (IOException error) {
             LOG.warn("An image that nobody uses is still in {}", where, error);

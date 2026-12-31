@@ -4,4 +4,41 @@
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
+
+    <!-- What find-sec-bugs says and has been looked at. Each one is only for its class, so it goes on looking at the rest. -->
+
+    <!-- The scripts are the ones that come with Taverna. After them there are only words from a list, and the name of a copy
+         that is in the shelf. Each one is an argument of its own, so nothing can be added to it. -->
+    <Match>
+        <Bug pattern="COMMAND_INJECTION"/>
+        <Or>
+            <Class name="io.github.aldepe.taverna.copies.infrastructure.ScriptedCopies"/>
+            <Class name="io.github.aldepe.taverna.status.infrastructure.notices.ScriptedNotices"/>
+        </Or>
+    </Match>
+    <!-- The encryption goes on top of this one, because the address is not where its name says from here. -->
+    <Match>
+        <Bug pattern="UNENCRYPTED_SOCKET"/>
+        <Class name="io.github.aldepe.taverna.status.infrastructure.gauges.FromOutside"/>
+    </Match>
+    <!-- It is only to find a request in the log. Nobody wins anything by guessing it. -->
+    <Match>
+        <Bug pattern="PREDICTABLE_RANDOM"/>
+        <Class name="io.github.aldepe.taverna.platform.RequestTrail"/>
+    </Match>
+    <!-- What went wrong is written for whoever looks after Taverna. The others only get a code. -->
+    <Match>
+        <Bug pattern="INFORMATION_EXPOSURE_THROUGH_AN_ERROR_MESSAGE"/>
+        <Class name="io.github.aldepe.taverna.failures.infrastructure.log.WrittenFailures"/>
+    </Match>
+    <!-- Every part of these patterns has an end, or the whole text does. The tests try them with the worst ones. -->
+    <Match>
+        <Bug pattern="REDOS"/>
+        <Or>
+            <Class name="io.github.aldepe.taverna.catalogue.domain.WrittenAttack"/>
+            <Class name="io.github.aldepe.taverna.catalogue.infrastructure.source.EnglishText"/>
+            <Class name="io.github.aldepe.taverna.identity.domain.EmailAddress"/>
+            <Class name="io.github.aldepe.taverna.rulebook.Formula"/>
+        </Or>
+    </Match>
 </FindBugsFilter>

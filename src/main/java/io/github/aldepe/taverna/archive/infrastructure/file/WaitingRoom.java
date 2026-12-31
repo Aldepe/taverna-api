@@ -23,7 +23,7 @@ import org.springframework.util.unit.DataSize;
 
 /** A folder for each person, with the file that is waiting for them. */
 @Component
-class WaitingRoom implements WaitingRoomPort {
+final class WaitingRoom implements WaitingRoomPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(WaitingRoom.class);
 

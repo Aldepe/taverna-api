@@ -95,13 +95,17 @@ class DiskCopies implements CopyShelfPort {
             // Without it, the copy was never finished.
             if (Files.isRegularFile(about)) {
                 try {
-                    found.put(folder.getFileName().toString(), mapper.readValue(about.toFile(), AboutCopy.class));
+                    found.put(nameOf(folder), mapper.readValue(about.toFile(), AboutCopy.class));
                 } catch (JacksonException error) {
                     LOG.warn("Nobody understands {}: {}", about, error.toString());
                 }
             }
         }
         return found;
+    }
+
+    private static String nameOf(Path folder) {
+        return String.valueOf(folder.getFileName());
     }
 
     /** The other place may be a disk that is not connected now. */
@@ -111,8 +115,8 @@ class DiskCopies implements CopyShelfPort {
         }
         try (var all = Files.list(place.get())) {
             return all.filter(Files::isDirectory)
-                    .filter(folder -> !folder.getFileName().toString().endsWith(".part"))
-                    .filter(folder -> !folder.getFileName().toString().equals(IMAGES))
+                    .filter(folder -> !nameOf(folder).endsWith(".part"))
+                    .filter(folder -> !nameOf(folder).equals(IMAGES))
                     .toList();
         } catch (IOException error) {
             throw new UncheckedIOException(error);

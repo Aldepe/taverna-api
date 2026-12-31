@@ -19,6 +19,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.util.DisconnectedClientHelper;
@@ -50,6 +51,13 @@ class ApiErrorHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(AttemptLimiter.WINDOW.toSeconds()))
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, error.getMessage()));
+    }
+
+    /** It was cut on the way, or no browser has written it. It is nothing that Taverna has done wrong. */
+    @ExceptionHandler
+    ProblemDetail uploadWithoutAnEnd(MultipartException error) {
+        LOG.warn("An upload could not be read", error);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The upload has not arrived whole.");
     }
 
     @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class})

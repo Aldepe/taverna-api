@@ -1,8 +1,9 @@
 package io.github.aldepe.taverna.archive.infrastructure.file;
 
 import java.security.GeneralSecurityException;
-import java.security.SecureRandom;
+import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import javax.crypto.KeyGenerator;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Component;
 class Seal {
 
     private static final String ALGORITHM = "HmacSHA256";
-    private static final int BYTES = 32;
 
     private final JdbcClient database;
 
@@ -35,9 +35,8 @@ class Seal {
     }
 
     /** The first time that it is needed, it is made. */
-    private byte[] secret() {
-        var random = new byte[BYTES];
-        new SecureRandom().nextBytes(random);
+    private byte[] secret() throws NoSuchAlgorithmException {
+        var random = KeyGenerator.getInstance(ALGORITHM).generateKey().getEncoded();
         database.sql("insert into archive_seal (secret) values (:secret) on conflict do nothing")
                 .param("secret", random)
                 .update();

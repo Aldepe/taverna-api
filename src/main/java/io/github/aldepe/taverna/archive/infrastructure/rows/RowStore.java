@@ -69,9 +69,14 @@ final class RowStore {
             all.getOrDefault(table, Map.of()).remove(key);
         }
 
-        /** The rows of a table, which are not here from now on. */
-        Collection<Row> take(String table) {
-            return all.remove(table).values();
+        /** Gives the rows of a table one by one, and forgets each one of them. */
+        void empty(String table, Consumer<Row> what) {
+            var rows = of(table).iterator();
+            while (rows.hasNext()) {
+                var row = rows.next();
+                rows.remove();
+                what.accept(row);
+            }
         }
     }
 

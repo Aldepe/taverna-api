@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 
 /** Most of it is already measured by Micrometer. The rest is only asking Java and the database. */
 @Component
-class MicrometerGauges implements GaugesPort {
+final class MicrometerGauges implements GaugesPort {
 
     private static final int OF_A_HUNDRED = 100;
     private static final double NANOS_OF_A_MILLISECOND = TimeUnit.MILLISECONDS.toNanos(1);
