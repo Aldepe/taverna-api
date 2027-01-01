@@ -1,8 +1,11 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.images.ImageLibrary;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.MapId;
 import io.github.aldepe.taverna.shared.UseCase;
 import io.github.aldepe.taverna.tabletop.domain.TableEvent.TableChanged;
@@ -18,6 +21,7 @@ public class DeleteMap {
     private final HandsPort hands;
     private final ImageLibrary images;
     private final TableEventsPort events;
+    private final Trash trash;
 
     DeleteMap(
             Desk desk,
@@ -25,13 +29,15 @@ public class DeleteMap {
             CreatureRepositoryPort creatures,
             HandsPort hands,
             ImageLibrary images,
-            TableEventsPort events) {
+            TableEventsPort events,
+            Trash trash) {
         this.desk = desk;
         this.maps = maps;
         this.creatures = creatures;
         this.hands = hands;
         this.images = images;
         this.events = events;
+        this.trash = trash;
     }
 
     public void execute(CampaignId campaign, MapId id, AccountId who) {
@@ -43,8 +49,11 @@ public class DeleteMap {
         hands.in(campaign).stream()
                 .filter(held -> held.map().id().equals(id))
                 .forEach(held -> hands.letGo(held.token().id()));
-        maps.delete(id);
-        creatures.deleteAbandoned(campaign);
-        images.delete(open.map().image());
+        trash.keeping(
+                Discard.of(campaign, who, Deletable.MAP, id.value(), open.map().name()), () -> {
+                    maps.delete(id);
+                    creatures.deleteAbandoned(campaign);
+                    images.delete(open.map().image());
+                });
     }
 }

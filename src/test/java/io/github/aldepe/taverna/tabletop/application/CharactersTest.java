@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.CLOCK;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.DM;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.JON;
@@ -263,7 +264,7 @@ class CharactersTest {
         put(creature(aldric), false);
         table.told.clear();
 
-        new DeleteCharacter(table.desk, table.pieces, table.creatures).execute(campaign, DM, aldric);
+        new DeleteCharacter(table.desk, table.pieces, table.creatures, NO_TRASH).execute(campaign, DM, aldric);
 
         assertThat(table.sheets.gone)
                 .singleElement()

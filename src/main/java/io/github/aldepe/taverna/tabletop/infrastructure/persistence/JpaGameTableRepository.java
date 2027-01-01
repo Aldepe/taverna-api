@@ -22,12 +22,16 @@ class JpaGameTableRepository implements GameTableRepositoryPort {
                 .orElseGet(() -> GameTable.empty(campaign));
     }
 
-    /** The row has to be there to be locked, also the first time. */
+    /** The row has to be there to be locked. It is only missing until the first change of a campaign. */
     @Override
     public GameTable hold(CampaignId campaign) {
-        var empty = GameTable.empty(campaign);
-        tables.addIfMissing(campaign.value(), empty.playersDraw(), empty.stamp());
-        return tables.findAndLock(campaign.value()).orElseThrow().toTable();
+        return tables.findAndLock(campaign.value())
+                .orElseGet(() -> {
+                    var empty = GameTable.empty(campaign);
+                    tables.addIfMissing(campaign.value(), empty.playersDraw(), empty.stamp());
+                    return tables.findAndLock(campaign.value()).orElseThrow();
+                })
+                .toTable();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.story.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH;
 import static io.github.aldepe.taverna.story.application.WritingDesk.DM;
 import static io.github.aldepe.taverna.story.application.WritingDesk.JON;
 import static io.github.aldepe.taverna.story.application.WritingDesk.LUCIA;
@@ -53,16 +54,17 @@ class StoryRulesTest {
         throw new RefusedException(Others.NOT_FOUND);
     });
     private final MovePage movePage = new MovePage(desk.scribe, desk.pages);
-    private final DeletePage deletePage = new DeletePage(desk.scribe, desk.pages, desk.pieces, desk.images);
+    private final DeletePage deletePage = new DeletePage(desk.scribe, desk.pages, desk.pieces, desk.images, NO_TRASH);
     private final ShowPage showPage = new ShowPage(desk.scribe, desk.curtain);
     private final ChangePicture changePicture = new ChangePicture(desk.scribe, desk.pages, desk.images);
-    private final WritePieces writePieces = new WritePieces(desk.scribe, desk.pages, desk.pieces, desk.images);
+    private final WritePieces writePieces =
+            new WritePieces(desk.scribe, desk.pages, desk.pieces, desk.images, NO_TRASH);
     private final ShowPiece showPiece = new ShowPiece(desk.scribe, desk.curtain, desk.pages, desk.pieces);
     private final SetTheStage setTheStage = new SetTheStage(desk.scribe, desk.curtain, desk.pieces);
     private final PlaySession playSession =
             new PlaySession(desk.scribe, desk.curtain, desk.seats, desk.pages, desk.stages, desk.listeners);
     private final WriteNotes writeNotes =
-            new WriteNotes(desk.scribe, desk.pages, desk.stages, desk.notes, desk.told::add);
+            new WriteNotes(desk.scribe, desk.pages, desk.stages, desk.notes, desk.told::add, NO_TRASH);
     private final ReadStory readStory = new ReadStory(desk.scribe, desk.pages, desk.pieces, desk.stages);
     private final ReadPage readPage = new ReadPage(desk.scribe, desk.pages, desk.pieces);
 

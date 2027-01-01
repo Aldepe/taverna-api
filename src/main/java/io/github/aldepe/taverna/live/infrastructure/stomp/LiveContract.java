@@ -9,6 +9,6 @@ class LiveContract {
 
     @Bean
     LiveTypes presenceTypes() {
-        return LiveTypes.of(PresenceMessage.class, AnswerMessage.class);
+        return LiveTypes.of(PresenceMessage.class, AnswerMessage.class, ComfortController.ComfortCommand.class);
     }
 }

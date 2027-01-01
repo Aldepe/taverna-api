@@ -285,6 +285,21 @@ class LiveHeroTest {
         lucia.get(campaign + "/rolls").andExpect(jsonPath("$", hasSize(4)));
     }
 
+    /** A page would never ask for it, and not everybody uses the page. */
+    @Test
+    void nobodyPaysForASpellWithASlotThatTheyDoNotHave() throws Exception {
+        cast(lucia, lia, "Bola de fuego", "SLOT", Map.of("slot", 1)).andExpect(status().is4xxClientError());
+        cast(lucia, lia, "Bola de fuego", "SLOT", Map.of("slot", 9)).andExpect(status().is4xxClientError());
+        assertThat(whole(lucia, lia).at("/play/slots").isEmpty()).isTrue();
+
+        var fireball = spellOf(lucia, lia, "Bola de fuego");
+        for (var slot : List.of(20, Integer.MAX_VALUE, Integer.MIN_VALUE)) {
+            roll(lucia, lia, roll("DAMAGE", fireball, Map.of("slot", slot))).andExpect(status().isNoContent());
+            lucia.get(campaign + "/rolls")
+                    .andExpect(jsonPath("$[0].formulas[0]").value("8d6"));
+        }
+    }
+
     @Test
     void theSameSpellTwiceIsOnlyPaidForOnce() throws Exception {
         var body = Map.of(

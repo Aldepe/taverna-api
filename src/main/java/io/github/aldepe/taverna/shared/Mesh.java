@@ -13,15 +13,19 @@ public record Mesh(int width, int height, int cell) {
     private static final int MOST_CELLS = 512;
 
     public Mesh {
-        if (width < 1 || height < 1 || cell < 1 || PIECE % cell != 0) {
+        if (width < 1
+                || height < 1
+                || cell < 1
+                || PIECE % cell != 0
+                || Math.max(howMany(width, cell), howMany(height, cell)) > MOST_CELLS) {
             throw new IllegalArgumentException("There is no such mesh");
         }
     }
 
-    /** The same image always has the same one. */
+    /** The same image always has the same one. No image is so big that it needs cells larger than a piece. */
     public static Mesh over(int width, int height) {
         var cell = SMALLEST_CELL;
-        while (Math.max(width, height) > cell * MOST_CELLS) {
+        while (cell < PIECE && Math.max(width, height) > cell * MOST_CELLS) {
             cell *= 2;
         }
         return new Mesh(width, height, cell);

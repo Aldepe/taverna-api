@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.story.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH;
 import static io.github.aldepe.taverna.story.application.WritingDesk.DM;
 import static io.github.aldepe.taverna.story.application.WritingDesk.JON;
 import static io.github.aldepe.taverna.story.application.WritingDesk.LUCIA;
@@ -47,7 +48,14 @@ class TieRulesTest {
     private final CampaignId campaign = desk.campaign;
     private final ShowPage showPage = new ShowPage(desk.scribe, desk.curtain);
     private final WriteTies writeTies = new WriteTies(
-            desk.scribe, desk.curtain, desk.pages, desk.stages, desk.ties, desk.characters.figures, desk.told::add);
+            desk.scribe,
+            desk.curtain,
+            desk.pages,
+            desk.stages,
+            desk.ties,
+            desk.characters.figures,
+            desk.told::add,
+            NO_TRASH);
     private final ReadTies readTies = new ReadTies(desk.scribe, desk.pages, desk.pieces, desk.ties);
 
     private final PageId brais = person("Brais");
@@ -198,7 +206,7 @@ class TieRulesTest {
 
     private void write(PageId page, PieceKind kind, String text, boolean shown, PageId... link) {
         var id = new PieceId(UUID.randomUUID());
-        new WritePieces(desk.scribe, desk.pages, desk.pieces, desk.images)
+        new WritePieces(desk.scribe, desk.pages, desk.pieces, desk.images, NO_TRASH)
                 .add(
                         campaign,
                         DM,

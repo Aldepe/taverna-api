@@ -2,7 +2,7 @@
 
 Backend of Taverna, a campaign manager and virtual tabletop for D&D 5e that runs on your own PC. It keeps the data, decides who can see and do what, and gives the web to the browser. The web has its own repository, `taverna-web`.
 
-**Where it is now:** accounts, campaigns, the story, the table, the combat, the monsters with their encounters, the character sheets, the dice and the maps of the world. Everybody has an account, and a DM creates campaigns and invites the players with a link. The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The rules come with it, in Spanish: 331 monsters, 339 spells, 415 things, the 12 classes and everything else that the free document has. The DM prepares an encounter with them, and at the table each enemy already has its numbers. The players create their characters step by step, and the server works out their sheets and throws the dice for everybody. A map can be covered with fog, and then the players only get the parts of it that their characters have seen, up to the walls and as far as their light reaches. The places of the story are also on the maps of the world, where the group travels from one to another. What everybody has to do with everybody is written once and read from both sides.
+**Where it is now:** accounts, campaigns, the story, the table, the combat, the monsters with their encounters, the character sheets, the dice, the maps of the world, and the copies of all of it. Everybody has an account, and a DM creates campaigns and invites the players with a link.The DM prepares the story in pages: chapters, scenes, people, places, quests, letters and secrets. Each thing is shown when its moment comes, to everybody or to only one of them, and it stays in the diary of whoever has seen it. All of them play on the same map, where they move their tokens, draw and point at things, and the others see it at once. A combat keeps the order, the turns, the health and the states of everybody, and tells each person only what they can know. What the DM hides never leaves the server. The rules come with it, in Spanish: 331 monsters, 339 spells, 415 things, the 12 classes and everything else that the free document has. The DM prepares an encounter with them, and at the table each enemy already has its numbers. The players create their characters step by step, and the server works out their sheets and throws the dice for everybody. A map can be covered with fog, and then the players only get the parts of it that their characters have seen, up to the walls and as far as their light reaches. The places of the story are also on the maps of the world, where the group travels from one to another. What everybody has to do with everybody is written once and read from both sides. And it looks after itself: it makes copies and tries them, opens again if it closes, and tells whoever has it in their PC what they have to know.
 
 ## Play with it
 
@@ -11,13 +11,40 @@ You need Windows with [Docker Desktop](https://www.docker.com), [Java 21](https:
 | Double click on | What it does |
 |---|---|
 | `start.bat` | Starts the database and the server and opens the browser. The first time it also builds everything, which takes a minute or two. |
-| `stop.bat` | Closes the server and the database. The data stays. |
+| `stop.bat` | Closes the server and the database. The data stays. Whoever is inside is told a minute before. |
 | `internet.bat` | Lets your players come in from their houses, or stops letting them. The first time it prepares everything. |
-| `recover.bat` | Makes a link for somebody who has lost their password, so that you send it to them. |
+| `recover.bat` | Makes a link for somebody who has lost their password, so that you send it to them. It also chooses who looks after Taverna when nobody does. |
+| `copy.bat` | Makes a copy of everything now. Taverna also makes them by itself. |
+| `restore.bat` | Puts everything as it was in one of the copies. |
 | `mail.bat` | Chooses an account that sends messages, or goes back to not sending any. It is optional. |
 | `update.bat` | Builds the code you have now and installs it. Until then, changes in the code do not reach the Taverna you play with. |
 
 The first person to open an account needs no invitation, and the others do. So open yours, create a campaign, and invite the rest from there.
+
+That first account is also the **keeper**: whoever has Taverna in their PC. In the header they have a seal, which is green when all is well and red when something needs them. It opens the page «Cómo va Taverna»: how long it takes to answer, who is in and how it goes for them, the copies, what has failed, and who has come in and what has been deleted. Nobody else sees any of it.
+
+### The copies
+
+Taverna makes a copy of everything by itself: when a game ends, every hour in a long one, once a day if there is something new, and before updating or closing. Each one is restored somewhere else to see that it can be read. The ones of the last day stay, then one for each day, and after two weeks one for each week.
+
+They are in the same PC, so choose another place too. Write a folder in `COPIES_AWAY`: one that goes to the cloud, such as `C:\Users\<you>\OneDrive\Taverna`, or one in another disk. They are not encrypted, so it should be a place that only you can open.
+
+| You want to | What to do |
+|---|---|
+| Have a page, a map or a character back that somebody deleted | «Papelera», in the index of the campaign. It stays there for 30 days |
+| Have a campaign back that was deleted | At the end of «Mis campañas», for 30 days too |
+| See a campaign as it was another day, without touching anything | «Cómo va Taverna», «Ver todas», and the name of the campaign next to that day. It comes as another campaign |
+| Put everything as it was | `restore.bat`. What there is now goes to another copy first |
+| Go back after an update that went wrong | `restore.bat` too. If the copy is from before the update, it also goes back to that version |
+| Have it all in a new PC | Install Taverna there, open it once, close it, and open `restore.bat` with the folder of the copies |
+
+### A campaign in a file
+
+Its DM saves it in «Jugadores», with «Guardar una copia», and brings it in «Mis campañas», here or in another Taverna. It always comes as a new campaign. The file has everything in it, with the secrets, so whoever has it can read them. It has no addresses and no passwords.
+
+### If it closes by itself
+
+Windows looks every minute at whether Taverna answers, and opens it again if it should be open. The players see a fire that has gone out, and when it comes back their page goes on where it was. The log of this is `logs\watch.log`. With `WATCH=false` in the settings it does not look.
 
 ### The email account, which is optional
 
@@ -41,6 +68,7 @@ Nothing important is inside the repositories, so you can move or delete them wit
 |---|---|
 | Installed version, settings and logs | `C:\Users\<you>\Taverna` |
 | Maps and images of the tokens | `C:\Users\<you>\Taverna\images` |
+| Copies | `C:\Users\<you>\Taverna\copies`, and in the folder of `COPIES_AWAY` |
 | Everything else of the campaigns | The Docker volume `taverna_data` |
 
 ### Settings
@@ -54,6 +82,8 @@ They are in `C:\Users\<you>\Taverna\config\settings.txt`. Stop Taverna and start
 | `INTERNET` | false | With `true`, people can come in from the Internet. `internet.bat` changes it |
 | `LOCAL_NETWORK` | false | With `true`, other devices in your network can open Taverna without going through the Internet |
 | `PUBLIC_ADDRESS` | empty | Where the links lead. Empty means that Taverna knows it by itself. It is only needed with a domain of your own |
+| `COPIES_AWAY` | empty | Where the copies go besides this PC: a folder that goes to the cloud, or another disk |
+| `WATCH` | true | With `true`, Windows opens Taverna again if it closes by itself |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_FROM` | empty | The account that sends the messages. `mail.bat` writes them |
 
 ### Playing over the Internet
@@ -92,6 +122,8 @@ Once a week, Taverna looks at whether the [public API](https://www.dnd5eapi.co) 
 
 ### When something goes wrong
 
+When something fails in a page, it shows a code of four letters. With it, whoever has Taverna in their PC finds what happened in «Cómo va Taverna».
+
 The scripts say what happened and what to do. The logs are in `C:\Users\<you>\Taverna\logs`: `taverna.log` for the server, which also says why a message could not be sent, and `build-server.log` or `build-web.log` for an update that failed. Problems that already have a known cause are in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Change it
@@ -108,11 +140,13 @@ To debug from an editor, run `TavernaApplication` with the profile `dev`.
 
 | Command | What it does |
 |---|---|
-| `./mvnw verify` | The same checks as the CI: format, tests and static analysis |
+| `./mvnw verify` | The same checks as the CI: format, tests, and static analysis with a search for holes |
 | `./mvnw test -DexcludedGroups=integration` | Only the quick tests, without Docker |
 | `./mvnw spotless:apply` | Fixes the format |
 | `./mvnw test -Dtest=ApiContractTest -Dcontract.update=true` | Accepts a change in the API and writes it to `docs/openapi.json` |
-| `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks and stops a separate copy of everything, in about a minute |
+| `powershell scripts\smoke-test.ps1` | Builds, starts, plays with, breaks, restores and stops a separate copy of everything. It takes some minutes |
+| `./mvnw -Pmutations test-compile pitest:mutationCoverage` | Changes the code on purpose, to see whether a test notices. It takes some minutes |
+| `k6 run load/evening.js` | An evening with eight people. [docs/performance.md](docs/performance.md) says how |
 
 What happens on the map travels through a WebSocket, at `/api/v1/live`. Its commands and messages are in the contract too. [Decision 0008](docs/decisions/0008-the-table-is-live.md) explains how it works, [0011](docs/decisions/0011-the-combat-is-part-of-the-table.md) what a combat adds, [0014](docs/decisions/0014-the-players-get-what-has-been-shown.md) what each player gets from the story, and [0021](docs/decisions/0021-the-server-throws-the-dice.md) who sees each roll.
 
@@ -134,13 +168,18 @@ campaigns/
 | `images` | The images that the DM uploads. It checks them, keeps them in a folder and gives them to whoever can see them |
 | `tabletop` | The table: maps, grids and drawings, the creatures and their tokens, the combat, and who can see and do what with all of it |
 | `story` | What the DM writes and what the players have been shown of it: the pages, the scene that is on the screen, the sessions, the notes of each one and the search |
+| `atlas` | The maps of the world: the places, the routes, the group on its way, and the lands that nobody knows yet |
+| `archive` | What moves whole: the trash, and the campaigns that go out or come in a file. It follows the tables, so it does not know what a map is |
 | `catalogue` | The monsters, the spells, the things and the rules, where they come from, and the monsters that each DM writes |
 | `encounters` | Who is waiting in each encounter, for how many characters, and how they get to the map |
 | `heroes` | The character sheets: what each player has chosen, the numbers that come from it, what they have spent, the forms, the companions and the loot |
 | `dice` | Throws the dice, keeps what has come out and knows who can see it |
 | `rulebook` | The words that the rules are written with: abilities, changes, choices and formulas. Any module can use it |
 | `live` | The connection with whoever has a campaign open: who is there, and what has to be told to each one |
-| `status` | Says which version is running and since when |
+| `status` | Which version is running, how it is going, and what the keeper has to know |
+| `copies` | When it is time for a copy, which ones stay, and bringing back only one campaign |
+| `failures` | What nobody expected, with its code |
+| `logbook` | Who has come in and what has been deleted |
 | `platform` | What every module needs from Spring: security, errors, transactions and giving the web to the browser |
 | `shared` | The few types that any module can use |
 
@@ -148,7 +187,7 @@ Dependencies go inwards, and a module can only use what is directly in the packa
 
 Flyway creates the tables from `src/main/resources/db/migration` when the server starts. A migration that has reached `main` is never edited: the next change goes in a new file.
 
-The reasons behind all this are in [docs/decisions](docs/decisions), and the way of working in [CONTRIBUTING.md](CONTRIBUTING.md).
+[docs/architecture.md](docs/architecture.md) has the whole drawing, with the tables and the variables, and [docs/security.md](docs/security.md) says what is protected and from whom. The reasons behind it all are in [docs/decisions](docs/decisions), and the way of working in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## The rules
 

@@ -122,6 +122,11 @@ public record Reckoning(
         public int slotsOf(int spellLevel) {
             return spellLevel < 1 || spellLevel > slots.size() ? 0 : slots.get(spellLevel - 1);
         }
+
+        /** The level of the best one that they have, although it is spent. */
+        public int bestSlot() {
+            return Math.max(slots.size(), pact.map(Pact::level).orElse(0));
+        }
     }
 
     public record Pact(int level, int slots) {}

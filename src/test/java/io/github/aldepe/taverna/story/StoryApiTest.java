@@ -280,14 +280,18 @@ class StoryApiTest {
         var piece = addPicture(dm, campaign, door);
         assertThat(filesIn(folder)).isEqualTo(4);
         dm.delete(page(campaign, door) + "/pieces/" + piece).andExpect(status().isNoContent());
+        assertThat(filesIn(folder)).as("they stay while it can come back").isEqualTo(4);
+        dm.delete("/api/v1/trash/" + piece).andExpect(status().isNoContent());
         assertThat(filesIn(folder)).isEqualTo(2);
 
         addPicture(dm, campaign, door);
         dm.delete(page(campaign, door)).andExpect(status().isNoContent());
+        dm.delete("/api/v1/trash/" + door).andExpect(status().isNoContent());
         assertThat(filesIn(folder)).isZero();
 
         addPicture(dm, campaign, addPage(dm, campaign, "PLACE", "El faro"));
         dm.delete(address(campaign)).andExpect(status().isNoContent());
+        dm.delete("/api/v1/trash/" + campaign).andExpect(status().isNoContent());
         assertThat(folder).doesNotExist();
     }
 

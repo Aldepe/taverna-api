@@ -62,6 +62,16 @@ class ImageApiTest {
     }
 
     @Test
+    void theImageOfATokenIsAlreadySmall() throws Exception {
+        var id = idOf(upload(table.dm(), "Esqueleto", Pictures.webp()));
+
+        table.dm()
+                .get("/api/v1/images/" + id + "/small")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.reason").value("IMAGE_NOT_FOUND"));
+    }
+
+    @Test
     void whatIsNotAnImageLeavesNothingBehind() throws Exception {
         upload(table.dm(), "Un truco", "<svg onload='alert(1)'/> and more".getBytes())
                 .andExpect(status().isUnprocessableContent())
@@ -102,8 +112,9 @@ class ImageApiTest {
         table.dm().get("/api/v1/images/" + id).andExpect(status().isOk());
     }
 
+    /** And not before, because it can come back. */
     @Test
-    void theFilesGoAwayWithTheImageAndWithTheCampaign() throws Exception {
+    void theFilesGoAwayWhenTheTrashIsEmptied() throws Exception {
         var first = idOf(upload(table.dm(), "Esqueleto", Pictures.webp()));
         var second = idOf(upload(table.dm(), "Trasgo", Pictures.png(64, 64)));
         var files = folder.resolve(table.id());
@@ -111,10 +122,14 @@ class ImageApiTest {
 
         table.dm().delete(address + "/" + first).andExpect(status().isNoContent());
         table.dm().get("/api/v1/images/" + first).andExpect(status().isNotFound());
+        assertThat(files.resolve(first)).exists();
+        table.dm().delete("/api/v1/trash/" + first).andExpect(status().isNoContent());
         assertThat(files.resolve(first)).doesNotExist();
         assertThat(files.resolve(second)).exists();
 
         table.dm().delete("/api/v1/campaigns/" + table.id()).andExpect(status().isNoContent());
+        assertThat(files.resolve(second)).exists();
+        table.dm().delete("/api/v1/trash/" + table.id()).andExpect(status().isNoContent());
         assertThat(files).doesNotExist();
     }
 

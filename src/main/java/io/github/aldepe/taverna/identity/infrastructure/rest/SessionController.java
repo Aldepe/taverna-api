@@ -10,6 +10,7 @@ import io.github.aldepe.taverna.identity.application.SignIn;
 import io.github.aldepe.taverna.identity.domain.EmailAddress;
 import io.github.aldepe.taverna.identity.infrastructure.session.BrowserSession;
 import io.github.aldepe.taverna.platform.Caller;
+import io.github.aldepe.taverna.platform.RunningVersion;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -48,6 +49,7 @@ class SessionController {
     private final BrowserSession sessions;
     private final AccountLimits limits;
     private final boolean sendsMail;
+    private final RunningVersion version;
 
     SessionController(
             SignIn signIn,
@@ -55,13 +57,15 @@ class SessionController {
             NobodyHasAnAccount nobodyHasAnAccount,
             BrowserSession sessions,
             AccountLimits limits,
-            Optional<AccountMailPort> mail) {
+            Optional<AccountMailPort> mail,
+            RunningVersion version) {
         this.signIn = signIn;
         this.readAccount = readAccount;
         this.nobodyHasAnAccount = nobodyHasAnAccount;
         this.sessions = sessions;
         this.limits = limits;
         this.sendsMail = mail.isPresent();
+        this.version = version;
     }
 
     @GetMapping
@@ -70,8 +74,9 @@ class SessionController {
     SessionResponse current(@AuthenticationPrincipal SignedInAccount me, HttpServletRequest request) {
         var account = me == null ? null : readAccount.execute(me.id()).orElse(null);
         return account == null
-                ? new SessionResponse(null, Caller.of(request).isNear() && nobodyHasAnAccount.execute(), sendsMail)
-                : new SessionResponse(AccountResponse.of(account), false, sendsMail);
+                ? new SessionResponse(
+                        null, Caller.of(request).isNear() && nobodyHasAnAccount.execute(), sendsMail, version.name())
+                : new SessionResponse(AccountResponse.of(account), false, sendsMail, version.name());
     }
 
     @PostMapping
@@ -121,7 +126,12 @@ class SessionController {
                     requiredMode = RequiredMode.REQUIRED,
                     description = "Without messages, an account is created at once, and whoever has the PC of Taverna"
                             + " makes the links for a lost password")
-            boolean sendsMail) {}
+            boolean sendsMail,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "The one of the server. If it changes while a page is open, that page is an old one")
+            String version) {}
 
     record SignInRequest(
             @NotBlank @Size(max = EmailAddress.MAX_LENGTH) String email,

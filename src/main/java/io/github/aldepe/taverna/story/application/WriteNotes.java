@@ -1,7 +1,10 @@
 package io.github.aldepe.taverna.story.application;
 
+import io.github.aldepe.taverna.archive.Trash;
+import io.github.aldepe.taverna.archive.Trash.Discard;
 import io.github.aldepe.taverna.shared.AccountId;
 import io.github.aldepe.taverna.shared.CampaignId;
+import io.github.aldepe.taverna.shared.Deletable;
 import io.github.aldepe.taverna.shared.PageId;
 import io.github.aldepe.taverna.shared.RefusedException;
 import io.github.aldepe.taverna.shared.UseCase;
@@ -25,18 +28,21 @@ public class WriteNotes {
     private final StageRepositoryPort stages;
     private final NoteRepositoryPort notes;
     private final StoryEventsPort events;
+    private final Trash trash;
 
     WriteNotes(
             Scribe scribe,
             PageRepositoryPort pages,
             StageRepositoryPort stages,
             NoteRepositoryPort notes,
-            StoryEventsPort events) {
+            StoryEventsPort events,
+            Trash trash) {
         this.scribe = scribe;
         this.pages = pages;
         this.stages = stages;
         this.notes = notes;
         this.events = events;
+        this.trash = trash;
     }
 
     /** What is written in a note. */
@@ -84,7 +90,7 @@ public class WriteNotes {
         if (!note.isOf(who) && !(viewer.dm() && note.shared())) {
             throw new RefusedException(StoryProblem.NOT_YOUR_NOTE);
         }
-        notes.delete(id);
+        trash.keeping(Discard.of(campaign, who, Deletable.NOTE, id.value(), note.name()), () -> notes.delete(id));
         tell(Optional.of(note), Optional.empty());
     }
 

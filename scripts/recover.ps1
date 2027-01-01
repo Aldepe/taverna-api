@@ -1,12 +1,8 @@
 # Makes a link to choose another password, for somebody who has lost it. Whoever has this PC sends it to them.
+# If nobody looks after Taverna any more, it also asks whether this account should do it from now on.
 param([string]$Email = '', [switch]$NoCopy)
 . (Join-Path $PSScriptRoot 'common.ps1')
-
-function New-Secret {
-    $bytes = New-Object byte[] 32
-    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-}
+. (Join-Path $PSScriptRoot 'copies.ps1')
 
 # The database only keeps this, so nobody who reads it could use the link.
 function Get-Hash([string]$Secret) {
@@ -16,7 +12,7 @@ function Get-Hash([string]$Secret) {
 
 Invoke-Main {
     $settings = Get-Settings
-    $database = docker ps --quiet --filter "label=com.docker.compose.project=$Instance"
+    $database = Get-Container
     if (-not (Get-Server) -or -not $database) { throw 'Taverna has to be running. Open start.bat first.' }
     if (-not $Email) { $Email = Read-Answer 'Email address of the account' }
 
@@ -39,4 +35,16 @@ returning email;
         Write-Host 'It is copied.'
     }
     Write-Host 'Send it to them: it works once, and for one hour.'
+
+    # Whoever looked after it can have deleted their account.
+    if (-not (Read-Database 'select 1 from account where keeper')) {
+        Write-Host ''
+        Write-Host 'Nobody looks after Taverna now, so nobody can see its copies nor what fails.'
+        if ((Read-Answer "Should $Email do it from now on? Only if it is your account (y/n)") -eq 'y') {
+            'update account set keeper = true where email = lower(trim(:''email''));' | docker exec --interactive $database psql --quiet `
+                --variable "email=$Email" --username taverna --dbname taverna
+            if ($LASTEXITCODE -ne 0) { throw 'The database could not write it down.' }
+            Write-Host 'Done. They will find it in their next page.'
+        }
+    }
 }

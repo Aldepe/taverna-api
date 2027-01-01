@@ -1,11 +1,17 @@
-# Checks that everything works together: it builds, starts, breaks and stops a separate copy of Taverna.
-# The copy has its own ports, data and mail server, so the one you play with is not touched. It takes about a minute.
+# Checks that everything works together: it builds, starts, plays with, breaks, restores and stops a separate Taverna.
+# It has its own ports, data and mail server, so the one you play with is not touched. It takes some minutes.
 $env:TAVERNA_INSTANCE = 'taverna-smoke'
 $env:TAVERNA_HOME = Join-Path ([IO.Path]::GetTempPath()) "taverna-smoke-$PID"
+# This is not about how fast it is, and the PC may be doing something else.
+$env:TAVERNA_PATIENCE = 850
 # As if there was no Internet. The catalogue has to work the same.
 $env:TAVERNA_PUBLIC_API = 'http://localhost:1'
 $env:TAVERNA_OPEN_BOOKS = 'http://localhost:1'
+# The notifications go to a file, and not to the screen of whoever is trying this.
+$env:TAVERNA_NOTICES = Join-Path $env:TAVERNA_HOME 'notices.txt'
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'copies.ps1')
+$away = "$TavernaHome-away"
 
 $port, $dbPort, $smtpPort, $mailboxPort = 8190, 5490, 1190, 8191
 $mailServer = "$Instance-mail"
@@ -16,24 +22,58 @@ function Assert-That([string]$What, [bool]$IsTrue) {
     Write-Host ('{0,5:n1} s  ok  {1}' -f $clock.Elapsed.TotalSeconds, $What)
 }
 
-# Runs one of the scripts like a double click would, and gives back what it said.
-function Invoke-Script([string]$Name, [string]$Arguments = '') {
+# Runs one of the scripts like a double click would.
+function Start-Script([string]$Name, [string]$Arguments = '') {
     $output = Join-Path $TavernaHome 'output.txt'
     $process = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy RemoteSigned -File `"$(Join-Path $PSScriptRoot "$Name.ps1")`" $Arguments" `
         -WindowStyle Hidden -PassThru -RedirectStandardOutput $output -RedirectStandardError "$output.errors"
     $null = $process.Handle
-    if (-not $process.WaitForExit(170000)) { throw "$Name.ps1 did not finish" }
-    return @{ Worked = $process.ExitCode -eq 0; Text = (Get-Content $output -Raw) }
+    return @{ Name = $Name; Process = $process; Output = $output }
 }
 
+# Whether it went well, and what it said.
+function Wait-Script([hashtable]$Script) {
+    if (-not $Script.Process.WaitForExit(900000)) { throw "$($Script.Name).ps1 did not finish" }
+    return @{ Worked = $Script.Process.ExitCode -eq 0; Text = (Get-Content $Script.Output -Raw) }
+}
+
+function Invoke-Script([string]$Name, [string]$Arguments = '') { Wait-Script (Start-Script $Name $Arguments) }
+
 # curl gives the answer also when it is an error, which Invoke-WebRequest does not.
-function Get-Text([string]$Path) { (curl.exe --silent --max-time 15 "http://localhost:$port$Path") -join "`n" }
+function Get-Text([string]$Path) { (curl.exe --silent --max-time 60 "http://localhost:$port$Path") -join "`n" }
 function Get-Status { Get-Text '/api/v1/status' | ConvertFrom-Json }
 function Test-Mailbox { curl.exe --silent --fail --max-time 2 "http://localhost:$mailboxPort/readyz" | Out-Null; $LASTEXITCODE -eq 0 }
 function Get-Database { docker ps --quiet --filter "label=com.docker.compose.project=$Instance" }
 
 $network = Get-NetworkAddress
 function Test-Network { ((curl.exe --silent --max-time 5 "http://${network}:$port/") -join "") -match '<app-root>' }
+
+# Waits until Taverna has finished what its scripts do for it.
+function Wait-Copies([hashtable]$Keeper) {
+    $deadline = (Get-Date).AddSeconds(300)
+    do {
+        Start-Sleep -Milliseconds 700
+        $shelf = Invoke-Api $Keeper GET '/copies'
+    } while ($shelf.busy -and (Get-Date) -lt $deadline)
+    return $shelf
+}
+
+# Takes a whole campaign away in a file.
+function Save-Campaign([hashtable]$Person, [string]$Campaign) {
+    $file = Join-Path $TavernaHome 'campaign.taverna'
+    $ready = Invoke-Api $Person POST "/campaigns/$Campaign/files"
+    Invoke-WebRequest "http://localhost:$port/api/v1/campaign-files/$($ready.id)" -WebSession $Person.Browser -UseBasicParsing -OutFile $file
+    return $file
+}
+
+# Leaves the file there and says yes to what is in it.
+function Send-Campaign([hashtable]$Person, [string]$File) {
+    $web = "http://localhost:$port"
+    $token = $Person.Browser.Cookies.GetCookies($web)['XSRF-TOKEN'].Value
+    $arrived = Invoke-RestMethod "$web/api/v1/campaign-files" -Method POST -InFile $File -ContentType 'application/octet-stream' `
+        -Headers @{ 'X-XSRF-TOKEN' = $token } -WebSession $Person.Browser -UseBasicParsing
+    return @{ Preview = $arrived; Campaign = (Invoke-Api $Person POST "/campaign-files/$($arrived.id)/campaign").id }
+}
 
 # Somebody with their own browser, which has already opened the web and has its cookies.
 function New-Person([string]$Email) {
@@ -46,7 +86,7 @@ function New-Person([string]$Email) {
 function Invoke-Api([hashtable]$Person, [string]$Method, [string]$Path, [hashtable]$Body) {
     $web = "http://localhost:$port"
     $token = $Person.Browser.Cookies.GetCookies($web)['XSRF-TOKEN']
-    $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 20 }
+    $request = @{ Uri = "$web/api/v1$Path"; Method = $Method; WebSession = $Person.Browser; UseBasicParsing = $true; TimeoutSec = 60 }
     if ($token) { $request.Headers = @{ 'X-XSRF-TOKEN' = $token.Value } }
     if ($Body) { $request.ContentType = 'application/json'; $request.Body = ConvertTo-Json $Body -Depth 8 }
     Invoke-RestMethod @request
@@ -98,7 +138,7 @@ function Send-Picture([hashtable]$Person, [string]$Method, [string]$Path, [hasht
     }
     $web = "http://localhost:$port"
     $cookies = $Person.Browser.Cookies.GetCookies($web)
-    $answer = curl.exe --silent --max-time 20 --request $Method --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
+    $answer = curl.exe --silent --max-time 60 --request $Method --header "X-XSRF-TOKEN: $($cookies['XSRF-TOKEN'].Value)" `
         --cookie (($cookies | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ') @form "$web/api/v1$Path"
     if ($answer) { return ($answer | ConvertFrom-Json).id }
 }
@@ -146,10 +186,10 @@ function Send-Command([Net.WebSockets.ClientWebSocket]$Table, [string]$Address, 
 function Test-News([Net.WebSockets.ClientWebSocket]$Table, [string]$Pattern) {
     $buffer = [ArraySegment[byte]](New-Object byte[] 65536)
     $heard = ''
-    $deadline = (Get-Date).AddSeconds(8)
+    $deadline = (Get-Date).AddSeconds(30)
     while ($heard -notmatch $Pattern -and (Get-Date) -lt $deadline) {
         $next = $Table.ReceiveAsync($buffer, [Threading.CancellationToken]::None)
-        if (-not $next.Wait(8000)) { break }
+        if (-not $next.Wait(30000)) { break }
         $heard += [Text.Encoding]::UTF8.GetString($buffer.Array, 0, $next.Result.Count)
     }
     return $heard -match $Pattern
@@ -206,13 +246,14 @@ $listener = $null
 $table, $desk = $null, $null
 try {
     New-Item -ItemType Directory -Force $ConfigDir | Out-Null
-    Set-Content $SettingsFile "PORT=$port", "DB_PORT=$dbPort"
+    # Nobody looks after this one but the test itself.
+    Set-Content $SettingsFile "PORT=$port", "DB_PORT=$dbPort", "COPIES_AWAY=$away", 'WATCH=false'
 
     Start-Docker
     $image = (Select-String (Join-Path $ApiRepo 'compose.yaml') -Pattern 'image: (axllent\S+)').Matches[0].Groups[1].Value
     docker run --detach --rm --name $mailServer --publish "127.0.0.1:${smtpPort}:1025" --publish "127.0.0.1:${mailboxPort}:8025" `
         --env MP_SMTP_AUTH_ACCEPT_ANY=1 --env MP_SMTP_AUTH_ALLOW_INSECURE=1 $image | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     while (-not (Test-Mailbox) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     $mailPassword = [guid]::NewGuid().ToString()
     $mail = @{ Host = '127.0.0.1'; Port = $smtpPort; User = 'taverna'; From = 'taverna@example.com'; Password = ConvertTo-SecureString $mailPassword -AsPlainText -Force }
@@ -317,9 +358,10 @@ try {
     Invoke-Api $dm POST "$story/ties" @{ id = $tie; from = @{ character = $hero }; to = @{ page = $harbour }; kind = 'WHERE'; words = 'se esconde en'; back = 'esconde a'; readers = @{ everybody = $false; players = @() } } | Out-Null
     Assert-That 'what the DM writes about the character is only for the DM' ((Invoke-Api $dm GET "$story/ties").ties.Count -eq 1 -and (Invoke-Api $player GET "$story/ties").ties.Count -eq 0)
 
-    Invoke-Api $dm POST "$story/catalogue/updates" | Out-Null
+    # In a PC that is slow, it can still be looking by itself.
+    Get-Refusal { Invoke-Api $dm POST "$story/catalogue/updates" } | Out-Null
     Invoke-Api $dm PUT "$story/catalogue/books/kp" | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     do {
         Start-Sleep -Milliseconds 300
         $public = Invoke-Api $dm GET "$story/catalogue/sources" | ForEach-Object { $_ } | Where-Object source -eq 'PUBLIC_API'
@@ -329,6 +371,32 @@ try {
     } while (($public.state -eq 'RUNNING' -or -not $isTried) -and (Get-Date) -lt $deadline)
     Assert-That 'without Internet it says so, and the catalogue is still there' ($public.trouble -eq 'UNREACHABLE' -and @(Invoke-Api $player GET "$story/catalogue?kinds=SPELL&text=fireball").Count -ge 1)
     Assert-That 'an open book also says so' ($isTried -and $book.chosen -and $book.trouble -eq 'UNREACHABLE' -and $book.here -eq 0)
+
+    Assert-That 'whoever opened the first account looks after Taverna, and the others know nothing about it' ((Invoke-Api $dm GET '/session').account.keeper -and (Invoke-Api $dm GET '/status/details').now.mostMemory -gt 0 -and (Get-Refusal { Invoke-Api $player GET '/status/details' }) -match 'ONLY_THE_KEEPER')
+    Assert-That 'the scripts are only believed with their secret' ((Get-PeopleInside (Get-Settings)).Count -eq 2 -and (Get-Text '/api/v1/control/people') -notmatch 'Nerea')
+    Assert-That 'when there is no copy yet, everything is new' ((Get-Copies $CopiesDir) -or (Test-SomethingNew))
+    Get-Refusal { Invoke-Api $dm POST '/copies' } | Out-Null
+    $shelf = Wait-Copies $dm
+    $copy = @($shelf.copies)[0]
+    Assert-That "Taverna makes a copy, restores it to see that it works, and takes it somewhere else`n$($shelf | ConvertTo-Json -Depth 5)" ($copy.tried -and $copy.away -and (Test-Path "$away\$($copy.id)\database.dump") -and @(Get-ChildItem "$away\images" -Recurse -File).Count -gt 3)
+
+    Invoke-Api $dm DELETE "$story/pages/$cave" | Out-Null
+    $thrown = @(Invoke-Api $dm GET "$story/trash" | ForEach-Object { $_ })
+    $isGone = @(Invoke-Api $dm GET "$story/atlas" | ForEach-Object { $_ })[0].pins.Count -eq 1
+    Invoke-Api $dm POST "/trash/$cave/return" | Out-Null
+    Assert-That 'what is deleted waits in the trash, and comes back to where it was' ($isGone -and $thrown[0].name -eq 'La cueva de la marea' -and @(Invoke-Api $dm GET "$story/atlas" | ForEach-Object { $_ })[0].pins.Count -eq 2)
+
+    $moved = Send-Campaign $dm (Save-Campaign $dm $campaign.id)
+    $twin = "/campaigns/$($moved.Campaign)"
+    Assert-That 'a campaign goes away in a file and comes back as another one, with its people' ($moved.Preview.ours -and $moved.Preview.contents.maps -eq 2 -and $moved.Campaign -ne $campaign.id -and (Invoke-Api $player GET "$twin/heroes").heroes[0].whole.numbers.armorClass.total -eq 16)
+    Wait-Copies $dm | Out-Null
+    Invoke-Api $dm POST "/copies/$($copy.id)/campaigns/$($campaign.id)" | Out-Null
+    $recovery = (Wait-Copies $dm).recovery
+    Assert-That "and it also comes out of the copy of another day`n$($recovery | ConvertTo-Json)" ($recovery.campaign -and (Invoke-Api $dm GET "/campaigns/$($recovery.campaign)/story").covers.Count -ge 3)
+    foreach ($spare in $moved.Campaign, $recovery.campaign) {
+        Invoke-Api $dm DELETE "/campaigns/$spare" | Out-Null
+        Invoke-Api $dm DELETE "/trash/$spare" | Out-Null
+    }
 
     $server = Get-Server
     $again = Invoke-Script start '-NoBrowser'
@@ -340,11 +408,25 @@ try {
     docker stop $database | Out-Null
     Assert-That 'without the database it says so' ((Get-Status).detail -eq 'The database is not responding.')
     docker start $database | Out-Null
-    $deadline = (Get-Date).AddSeconds(20)
+    $deadline = (Get-Date).AddSeconds(90)
     while (-not ((Get-Text '/api/v1/status') -match '"starts"') -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
     Assert-That 'it recovers by itself when the database is back' ((Get-Text '/api/v1/status') -match '"starts"')
 
-    $stop = Invoke-Script stop
+    # As if something in this PC had closed it. Whoever opens the server cannot be listened to, because it would never end.
+    Stop-Process -Id $server.Id -Force
+    $server.WaitForExit()
+    cmd /c "`"$(Join-Path $PSScriptRoot 'watch.cmd')`" $port `"$TavernaHome`" $Instance >nul 2>&1"
+    $fall = @((Invoke-Api $dm GET '/status/details').falls)
+    Assert-That 'if it closes by itself, what looks after it opens it again and says so' ((Get-Status).starts -eq 2 -and $fall.Count -eq 1 -and (Get-Content $env:TAVERNA_NOTICES -Raw) -match 'ya est')
+    $server = Get-Server
+    foreach ($seat in $table, $desk) { $seat.Dispose() }
+    $table = Open-Table $player $campaign.id
+    Assert-That 'the player goes back to the table' (Test-News $table '"type":"PEOPLE"')
+
+    $stopping = Start-Script stop
+    Assert-That 'whoever is inside knows that it is going to close' (Test-News $table '"type":"CLOSING"')
+    $table.Dispose()
+    $stop = Wait-Script $stopping
     Assert-That 'stop closes the server and the database' ($stop.Worked -and $server.HasExited -and -not (Get-Database))
     Assert-That 'the server had time to finish what it was doing' ((Get-Content $LogFile -Raw) -match 'graceful shutdown')
 
@@ -353,7 +435,7 @@ try {
     Add-Content $SettingsFile 'LOCAL_NETWORK=true'
     $restart = Invoke-Script start '-NoBrowser'
     Assert-That 'it starts again, even without the password of the database and with the mail server down' $restart.Worked
-    Assert-That 'the data is still there' ((Get-Status).starts -eq 2)
+    Assert-That 'the data is still there' ((Get-Status).starts -eq 3)
     Assert-That 'nobody has to sign in again' (@(Invoke-Api $player GET '/campaigns')[0].name -eq 'La sombra del faro')
     $image = (Invoke-Api $player GET "/campaigns/$($campaign.id)/maps/$map").image
     $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $player.Browser -UseBasicParsing
@@ -407,6 +489,21 @@ try {
     Assert-That 'which works' (Invoke-Api $again GET '/session').account.name.Equals('Elvira')
     Assert-That 'and nobody gets one without an account' (-not (Invoke-Script recover "-NoCopy -Email nobody@example.com' or 'a'='a").Worked)
     Assert-That 'stop closes the door too' ((Invoke-Script stop).Worked -and -not (Get-Door))
+
+    # Somebody deletes everything and is sorry.
+    $isReady = (Invoke-Script start '-NoBrowser').Worked
+    Invoke-Api $dm DELETE "/campaigns/$($campaign.id)" | Out-Null
+    Invoke-Api $dm DELETE "/trash/$($campaign.id)" | Out-Null
+    Remove-Item $CopiesDir -Recurse -Force
+    $back = Invoke-Script restore "-Copy $($copy.id) -Yes -NoBrowser"
+    Assert-That "with the copy that was somewhere else, everything goes back to how it was`n$($back.Text)" ($isReady -and $back.Worked)
+    Assert-That 'the sessions are not in the copies, so everybody signs in again' (-not (Invoke-Api $dm GET '/session').PSObject.Properties['account'])
+    Invoke-Api $dm POST '/session' @{ email = $dm.Email; password = $dm.Password } | Out-Null
+    $image = (Invoke-Api $dm GET "/campaigns/$($campaign.id)/maps/$map").image
+    $answer = Invoke-WebRequest "http://localhost:$port/api/v1/images/$image" -WebSession $dm.Browser -UseBasicParsing
+    Assert-That 'the campaign is there, with its images' ($answer.RawContentLength -gt 100 -and (Invoke-Api $dm GET "$story/heroes").heroes[0].whole.numbers.armorClass.total -eq 16)
+    Assert-That 'and what there was before going back is in another copy' (@((Invoke-Api $dm GET '/copies').copies.reason) -contains 'RESTORE')
+    Assert-That 'it stops' (Invoke-Script stop).Worked
     Assert-That 'and it can go back to being only for this PC' ((Invoke-Script internet 'off').Worked -and (Get-Settings).INTERNET -eq 'false')
 
     $listener = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
@@ -422,7 +519,7 @@ try {
     cmd /c "docker rm --force $mailServer >nul 2>&1"
     # Only the data of this test: its project has a name of its own.
     if (Test-Path $PasswordFile) { Invoke-Compose @{ DB_PORT = $dbPort } @('down', '--volumes') }
-    if (-not $problem) { Remove-Item $TavernaHome -Recurse -Force }
+    if (-not $problem) { $TavernaHome, $away | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force }
 }
 if ($problem) {
     Write-Host $problem -ForegroundColor Red

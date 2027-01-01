@@ -305,6 +305,7 @@ class LiveFogTest {
         assertThat(filesOfTheImage()).hasSize(8);
 
         table.dm().delete(address()).andExpect(status().isNoContent());
+        table.dm().delete("/api/v1/trash/" + map).andExpect(status().isNoContent());
 
         assertThat(filesOfTheImage()).isEmpty();
     }

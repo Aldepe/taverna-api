@@ -24,6 +24,8 @@ public record Piece(
         int place,
         int version) {
 
+    private static final int BEGINNING = 60;
+
     public Piece {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(page, "page");
@@ -50,6 +52,12 @@ public record Piece(
 
     public Piece at(int newPlace) {
         return new Piece(id, page, kind, content, link, picture, done, readers, newPlace, version);
+    }
+
+    /** Its title, or how it begins, behind the one of its page. */
+    public String nameIn(String pageTitle) {
+        var name = content.title().isEmpty() ? content.text().beginning(BEGINNING) : content.title();
+        return name.isEmpty() ? pageTitle : pageTitle + " · " + name;
     }
 
     /** Whoever sees it has to see the page too, and that is not known here. */

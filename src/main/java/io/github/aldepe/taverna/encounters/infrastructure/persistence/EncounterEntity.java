@@ -63,6 +63,10 @@ class EncounterEntity {
         this.changedAt = now;
     }
 
+    UUID pageId() {
+        return pageId;
+    }
+
     Party party() {
         return new Party(characters, level);
     }

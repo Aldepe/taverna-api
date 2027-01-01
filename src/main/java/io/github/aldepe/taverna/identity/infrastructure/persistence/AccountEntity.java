@@ -29,6 +29,9 @@ class AccountEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(nullable = false, updatable = false)
+    private boolean keeper;
+
     /** For Hibernate. */
     protected AccountEntity() {}
 
@@ -38,9 +41,10 @@ class AccountEntity {
         this.name = account.name();
         this.passwordHash = passwordHash;
         this.createdAt = account.createdAt();
+        this.keeper = account.keeper();
     }
 
     Account toAccount() {
-        return new Account(new AccountId(id), new EmailAddress(email), name, createdAt);
+        return new Account(new AccountId(id), new EmailAddress(email), name, createdAt, keeper);
     }
 }

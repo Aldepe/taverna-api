@@ -53,7 +53,7 @@ public class CutImages implements ImagePieces {
     }
 
     /** It is a JPEG because every Java knows how to paint on one, and it is exactly the part that it has to be. */
-    private static void check(Mesh mesh, int column, int row, byte[] piece) {
+    static void check(Mesh mesh, int column, int row, byte[] piece) {
         var file = ImageFile.read(piece);
         if (file.format() != ImageFormat.JPEG
                 || file.bytes() > MOST_BYTES

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.CLOCK;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.DM;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.JON;
@@ -108,7 +109,8 @@ class TableRulesTest {
                                         test.table.creatures,
                                         test.table.hands,
                                         test.table.images,
-                                        test.table.told::add)
+                                        test.table.told::add,
+                                        NO_TRASH)
                                 .execute(test.campaign, test.coast, who)),
                 thing("put another map on the table", (test, who) -> test.show(who, test.cave)),
                 thing("let the players draw", (test, who) -> test.letPlayersDraw(who, false)),
@@ -140,7 +142,8 @@ class TableRulesTest {
                                 .execute(test.campaign, who, new HealthRules(HealthShown.BAR, HealthShown.NUMBERS))),
                 thing(
                         "delete a character",
-                        (test, who) -> new DeleteCharacter(test.table.desk, test.table.pieces, test.table.creatures)
+                        (test, who) -> new DeleteCharacter(
+                                        test.table.desk, test.table.pieces, test.table.creatures, NO_TRASH)
                                 .execute(
                                         test.campaign,
                                         who,
@@ -523,7 +526,7 @@ class TableRulesTest {
     void deletingTheMapThatIsOnTheTableClearsTheTable() {
         var image = table.maps.find(campaign, coast).orElseThrow().image();
 
-        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add)
+        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add, NO_TRASH)
                 .execute(campaign, coast, DM);
 
         assertThat(heardBy(JON))

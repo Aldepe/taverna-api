@@ -19,10 +19,17 @@ class ServerStartEntity {
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt;
 
+    @Column(name = "last_seen_at")
+    private Instant lastSeenAt;
+
+    @Column(name = "stopped_at")
+    private Instant stoppedAt;
+
     /** For Hibernate. */
     protected ServerStartEntity() {}
 
     ServerStartEntity(Instant startedAt) {
         this.startedAt = startedAt;
+        this.lastSeenAt = startedAt;
     }
 }

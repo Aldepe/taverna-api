@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class AccountTest {
 
     private static final Account NEREA =
-            new Account(AccountId.random(), new EmailAddress("nerea@ejemplo.es"), " Nerea ", Instant.EPOCH);
+            new Account(AccountId.random(), new EmailAddress("nerea@ejemplo.es"), " Nerea ", Instant.EPOCH, false);
 
     @Test
     void theNameIsCleaned() {

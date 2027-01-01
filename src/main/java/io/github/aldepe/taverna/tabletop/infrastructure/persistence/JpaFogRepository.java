@@ -11,29 +11,29 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JpaFogRepository implements FogRepositoryPort {
 
-    private final FogJpaRepository fogs;
+    private final FogRows fogs;
 
-    JpaFogRepository(FogJpaRepository fogs) {
+    JpaFogRepository(FogRows fogs) {
         this.fogs = fogs;
     }
 
     @Override
     public Optional<Fog> on(MapId map) {
-        return fogs.findById(map.value()).map(FogEntity::toFog);
+        return fogs.find(map.value()).map(FogEntity::toFog);
     }
 
     @Override
     public void save(MapId map, Fog fog) {
-        fogs.findById(map.value()).ifPresentOrElse(row -> row.edit(fog), () -> {
+        fogs.find(map.value()).ifPresentOrElse(row -> row.edit(fog), () -> {
             var row = new FogEntity(map, fog.mesh());
             row.edit(fog);
-            fogs.save(row);
+            fogs.add(map.value(), row);
         });
     }
 
     @Override
     public void delete(MapId map) {
-        fogs.deleteById(map.value());
+        fogs.delete(map.value());
     }
 
     @Override

@@ -32,7 +32,7 @@ final class Doubles {
         final Map<AccountId, String> hashes = new HashMap<>();
 
         Account has(String email, String password) {
-            var account = new Account(AccountId.random(), new EmailAddress(email), "Nerea", Instant.EPOCH);
+            var account = new Account(AccountId.random(), new EmailAddress(email), "Nerea", Instant.EPOCH, false);
             add(account, "hash of " + password);
             return account;
         }

@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.tabletop.application;
 
+import static io.github.aldepe.taverna.archive.NoTrash.NO_TRASH;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.CLOCK;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.DM;
 import static io.github.aldepe.taverna.tabletop.application.PlayTable.JON;
@@ -399,13 +400,13 @@ class CombatRulesTest {
 
     @Test
     void deletingAMapTakesItsMonstersButNotItsCharacters() {
-        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add)
+        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add, NO_TRASH)
                 .execute(campaign, cave, DM);
         assertThat(table.creatures.count(campaign)).isEqualTo(4);
 
         // In the tests nobody takes the tokens away with their map, as the database does.
         table.tokens.on(coast).forEach(token -> table.tokens.delete(token.id()));
-        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add)
+        new DeleteMap(table.desk, table.maps, table.creatures, table.hands, table.images, table.told::add, NO_TRASH)
                 .execute(campaign, coast, DM);
         assertThat(table.creatures.charactersIn(campaign)).hasSize(2);
         assertThat(table.creatures.count(campaign)).isEqualTo(2);
@@ -418,7 +419,7 @@ class CombatRulesTest {
         put(cave, creature, false);
         table.told.clear();
 
-        new DeleteCharacter(table.desk, table.pieces, table.creatures).execute(campaign, DM, creature.id());
+        new DeleteCharacter(table.desk, table.pieces, table.creatures, NO_TRASH).execute(campaign, DM, creature.id());
 
         assertThat(table.tokens.of(creature.id())).isEmpty();
         assertThat(table.creatures.find(creature.id())).isEmpty();
@@ -442,7 +443,7 @@ class CombatRulesTest {
         table.blows.add(foreign, struck.blow());
 
         strike().undo(campaign, coast, DM, List.of(struck.blow().id()));
-        new DeleteCharacter(table.desk, table.pieces, table.creatures).execute(campaign, DM, foreign.id());
+        new DeleteCharacter(table.desk, table.pieces, table.creatures, NO_TRASH).execute(campaign, DM, foreign.id());
 
         // Not even with an error, which would say that there is such a thing.
         assertThat(table.creatures.find(foreign.id())).contains(struck.creature());

@@ -22,14 +22,15 @@ import java.util.regex.Pattern;
  */
 final class WrittenFacts {
 
-    private static final Pattern NUMBER = Pattern.compile("\\d+");
-    private static final Pattern MOST = Pattern.compile("(?:máx\\.|max\\.?) (\\d+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DAMAGE = Pattern.compile("^(\\d+(?:d\\d+)?)\\s*(.*)$");
+    private static final Pattern NUMBER = Pattern.compile("(?<!\\d)\\d{1,4}(?!\\d)");
+    private static final Pattern MOST =
+            Pattern.compile("(?:máx\\.|max\\.?) (\\d{1,3})(?!\\d)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DAMAGE = Pattern.compile("^(\\d{1,3}(?:d\\d{1,3})?)(?!\\d)\\s*(.*)$");
     private static final Pattern WITH_TWO_HANDS =
-            Pattern.compile("(?:versátil|versatile) \\((\\d+d\\d+)\\)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:versátil|versatile) \\((\\d{1,3}d\\d{1,3})\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern RANGE =
-            Pattern.compile("\\((?:alcance|range) ([\\d,]+/[\\d,]+)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern WEIGHT = Pattern.compile("^([\\d,.]+) (kg|g|lb)");
+            Pattern.compile("\\((?:alcance|range) ([\\d,]{1,9}/[\\d,]{1,9})", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WEIGHT = Pattern.compile("^(\\d{1,6}(?:[.,]\\d{1,3})?) (kg|g|lb)");
     private static final Pattern IN_THE_DARK = Pattern.compile(
             "(?:visión en la oscuridad|visión ciega|visión verdadera|darkvision|blindsight|truesight)"
                     + "\\s+(\\d+(?:,\\d+)?) (m|ft)",
@@ -56,7 +57,7 @@ final class WrittenFacts {
             EquipmentCategory.HEAVY_ARMOR, ArmorKind.HEAVY,
             EquipmentCategory.SHIELD, ArmorKind.SHIELD);
 
-    private static final Pattern SKILL = Pattern.compile("(\\p{L}[\\p{L} ]*?) ([+-]\\d+)");
+    private static final Pattern SKILL = Pattern.compile("(\\p{L}[\\p{L} ]*?) ([+-]\\d{1,3})(?!\\d)");
 
     private static final Map<String, Skill> IN_SPANISH = Map.ofEntries(
             Map.entry("acrobacias", Skill.ACROBATICS),

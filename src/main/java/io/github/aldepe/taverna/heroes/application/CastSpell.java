@@ -87,7 +87,8 @@ public class CastSpell {
 
     /** With which level it is cast. The slots of a pact are all of the same one. */
     private static int levelOf(Open hero, KnownSpell spell, Wish wish) {
-        return switch (wish.payment()) {
+        var least = spell.card().level();
+        var level = switch (wish.payment()) {
             case SLOT -> wish.slot();
             case PACT_SLOT ->
                 hero.sheet()
@@ -95,8 +96,12 @@ public class CastSpell {
                         .pact()
                         .map(Pact::level)
                         .orElseThrow(() -> new RefusedException(HeroProblem.NOTHING_LEFT));
-            case FREE, NOTHING -> spell.card().level();
+            case FREE, NOTHING -> least;
         };
+        if (level < least) {
+            throw new RefusedException(HeroProblem.CANNOT_ROLL_THAT);
+        }
+        return level;
     }
 
     private static Play paid(Open hero, KnownSpell spell, Wish wish, int level) {
