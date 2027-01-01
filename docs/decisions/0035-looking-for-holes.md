@@ -36,6 +36,7 @@ None of them finds everything, and each one looks in a different place.
 | ZAP | An upload that was cut counted as a failure of Taverna |
 | Writing nonsense in every column of a file | A page inside of itself, or an image two thousand million pixels wide, and the server never ended |
 | A file with fifteen million empty things | It needed more memory than the server has |
+| PIT | The quick tests notice 86 of each 100 changes in what they run. They did not notice when a page said where somebody is going to come out. The code was right, and only the test was missing |
 
 All of it has a test now.
 
