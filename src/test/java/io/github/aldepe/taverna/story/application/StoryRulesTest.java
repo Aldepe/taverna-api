@@ -365,6 +365,22 @@ class StoryRulesTest {
         assertThat(readPage.execute(campaign, elvira, JON).mentionedIn()).containsExactly(door);
     }
 
+    /** In what Jon knows of a page there can still be something hidden, and a page can be hidden again with what was shown. */
+    @Test
+    void aPageDoesNotSayWhereItIsGoingToComeOut() {
+        var elvira = page(PageKind.PERSON, "Elvira");
+        var door = page(PageKind.SCENE, "La puerta");
+        var cave = page(PageKind.SCENE, "La cueva");
+        showPage.execute(campaign, DM, elvira, true, Set.of());
+        showToAll(door, piece(door, PieceKind.TEXT, "La puerta se abre"));
+        piece(door, PieceKind.TEXT, "Detrás espera [Elvira](page:" + elvira + ")");
+        showToAll(cave, piece(cave, PieceKind.TEXT, "Aquí muere [Elvira](page:" + elvira + ")"));
+        showPage.execute(campaign, DM, cave, false, Set.of());
+
+        assertThat(readPage.execute(campaign, elvira, DM).mentionedIn()).containsExactlyInAnyOrder(door, cave);
+        assertThat(readPage.execute(campaign, elvira, JON).mentionedIn()).isEmpty();
+    }
+
     @Test
     void aPersonHasTheFaceOfAToken() {
         var elvira = page(PageKind.PERSON, "Elvira");

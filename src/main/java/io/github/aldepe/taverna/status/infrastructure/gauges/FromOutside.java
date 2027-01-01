@@ -1,5 +1,6 @@
 package io.github.aldepe.taverna.status.infrastructure.gauges;
 
+import io.github.aldepe.taverna.status.application.LookFromOutside;
 import io.github.aldepe.taverna.status.application.OutsidePort;
 import io.github.aldepe.taverna.status.domain.Outside;
 import java.io.BufferedReader;
@@ -25,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 /**
@@ -51,6 +53,11 @@ class FromOutside implements OutsidePort {
     FromOutside(@Value("${taverna.public-url}") URI address, Clock clock) {
         this.name = address.getHost();
         this.clock = clock;
+    }
+
+    @Bean
+    static LookFromOutside lookFromOutside(OutsidePort outside, Clock clock) {
+        return new LookFromOutside(outside, clock);
     }
 
     @Override

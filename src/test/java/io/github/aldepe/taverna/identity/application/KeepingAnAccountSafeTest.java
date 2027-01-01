@@ -74,6 +74,15 @@ class KeepingAnAccountSafeTest {
     }
 
     @Test
+    void aForgottenPasswordIsNotChangedForAnEasyOne() {
+        request("nerea@ejemplo.es");
+
+        refused(() -> reset().execute(world.mail.lastSecret, "nerea nerea nerea"), PASSWORD_TOO_EASY);
+
+        assertThat(world.accounts.passwordHashOf(nerea.id())).contains("hash of " + OLD);
+    }
+
+    @Test
     void theOlderLinksStopWorkingToo() {
         request("nerea@ejemplo.es");
         var older = world.mail.lastSecret;
