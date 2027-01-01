@@ -2,7 +2,7 @@ package io.github.aldepe.taverna.status.infrastructure;
 
 import io.github.aldepe.taverna.status.application.GiveNotice;
 import io.github.aldepe.taverna.status.application.KeepBeating;
-import io.github.aldepe.taverna.status.application.OutsidePort;
+import io.github.aldepe.taverna.status.application.LookFromOutside;
 import io.github.aldepe.taverna.status.application.ReadTroubles;
 import io.github.aldepe.taverna.status.application.TakePulse;
 import io.github.aldepe.taverna.status.domain.Pulse;
@@ -24,12 +24,11 @@ import org.springframework.stereotype.Component;
 class Heart implements ApplicationRunner, DisposableBean {
 
     private static final Logger LOG = LoggerFactory.getLogger(Heart.class);
-    private static final int MINUTES_BETWEEN_LOOKS_FROM_OUTSIDE = 10;
     private static final int MINUTES_BETWEEN_NOTICES = 15;
 
     private final KeepBeating keepBeating;
     private final TakePulse takePulse;
-    private final Optional<OutsidePort> outside;
+    private final Optional<LookFromOutside> outside;
     private final ReadTroubles troubles;
     private final Optional<GiveNotice> notice;
     private final ScheduledExecutorService aside = new ScheduledThreadPoolExecutor(
@@ -38,7 +37,7 @@ class Heart implements ApplicationRunner, DisposableBean {
     Heart(
             KeepBeating keepBeating,
             TakePulse takePulse,
-            Optional<OutsidePort> outside,
+            Optional<LookFromOutside> outside,
             ReadTroubles troubles,
             Optional<GiveNotice> notice) {
         this.keepBeating = keepBeating;
@@ -54,10 +53,7 @@ class Heart implements ApplicationRunner, DisposableBean {
         every((int) Pulse.EVERY.toMinutes(), "take its pulse", takePulse::execute);
         notice.ifPresent(it ->
                 every(MINUTES_BETWEEN_NOTICES, "say what has to be looked at", () -> it.about(troubles.execute())));
-        outside.ifPresent(door -> {
-            aside.execute(() -> tryTo("see itself from outside", door::tryIt));
-            every(MINUTES_BETWEEN_LOOKS_FROM_OUTSIDE, "see itself from outside", door::tryIt);
-        });
+        outside.ifPresent(it -> every(1, "see itself from outside", it::execute));
     }
 
     private void every(int minutes, String what, Runnable action) {
